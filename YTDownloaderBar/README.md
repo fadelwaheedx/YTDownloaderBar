@@ -1,0 +1,152 @@
+# YT Downloader (Menu Bar)
+
+macOS 14 menu bar agent for yt-dlp with popover status + advanced panel.
+
+## Build (Xcode)
+This repo uses XcodeGen to create the project:
+```
+cd YTDownloaderBar
+xcodegen --version || brew install xcodegen
+xcodegen
+open YTDownloaderBar.xcodeproj
+```
+Then Build & Run in Xcode 15+.
+
+## Dependencies
+Install required tools:
+- `yt-dlp`
+- `ffmpeg` (for merges)
+- `aria2c` (optional)
+
+Example (Homebrew):
+```
+brew install yt-dlp ffmpeg aria2
+```
+
+## Tests
+From Xcode: Product > Test
+
+From CLI (after Xcode project is set up):
+```
+xcodebuild test -scheme YTDownloaderBar -destination 'platform=macOS'
+```
+
+Run strict full coverage via test plan (unit + UI + performance + coverage):
+```
+xcodebuild test \
+  -project "YTDownloaderBar.xcodeproj" \
+  -scheme YTDownloaderBar \
+  -testPlan AllTests \
+  -destination 'platform=macOS,arch=arm64,name=My Mac'
+```
+
+### Focused test runs
+Unit + integration only:
+```
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests
+```
+
+UI tests only:
+```
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests
+```
+
+Performance tests only:
+```
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests/URLParserPerformanceTests
+```
+
+## Release and Notarization
+Export options are checked in at:
+`ExportOptions.plist`
+
+Store notarization credentials in Keychain profile (recommended):
+```
+./scripts/setup_notary_credentials.sh \
+  --profile notary-profile \
+  --apple-id "you@example.com" \
+  --team-id "YOURTEAMID"
+```
+
+Then use the profile with the skill release script:
+```
+/Users/fadelwaheed/.codex/skills/macos-app-testing/scripts/build_sign_notarize.sh \
+  --project /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj \
+  --scheme YTDownloaderBar \
+  --export-options-plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/ExportOptions.plist \
+  --keychain-profile "notary-profile"
+```
+
+## Best Practices
+- Keep signing secrets out of git and use a Keychain profile instead of plaintext password flags.
+- Keep `project.yml` as source of truth and regenerate with `xcodegen` after project-level changes.
+- Keep `AllTests.xctestplan` in version control so repeated runs execute the same test matrix.
+- Run `xcodebuild -showTestPlans -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar` as a local sanity check before release.
+- Use explicit destination (`platform=macOS,arch=arm64,name=My Mac`) to avoid ambiguous destination selection.
+
+## Manual QA Regression Matrix
+Suggested real YouTube URLs (manual only):
+- Single video: https://youtu.be/0X-b60JjHU8?si=qOZ559Y0H4VuzYpH
+- Playlist: https://www.youtube.com/watch?v=o62D7cX3hs4&list=RDo62D7cX3hs4
+- Stable non-RD playlist (deterministic for range/parallel tests): https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw
+
+Full scenario packs and coverage matrix:
+- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/REAL_DATA_80_SCENARIOS.md`
+- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/SCENARIO_EXECUTION_MATRIX.md`
+- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/SCENARIO_AUTOMATION_BACKLOG_TOP10.md`
+
+1. URL handling
+- Empty URL input blocks start.
+- Mixed whitespace URL list splits correctly.
+- Invalid URL token prompts continue/re-enter.
+
+2. Media and format
+- Video path: best, 1080p, 720p.
+- Audio path: mp3, m4a, opus, flac.
+- Apple-compatible and Android workaround presets apply expected behavior.
+
+3. Playlist
+- Single mode downloads one URL.
+- Full playlist mode works with parallel > 1.
+- Range mode validates start/end and enforces end >= start.
+
+4. Subtitles
+- None, auto with language, and all subtitles options.
+
+5. Authentication
+- Anonymous mode.
+- Cookies from browser mode.
+- Cookies file mode with invalid and valid file path.
+
+6. Dependencies and onboarding
+- Missing `yt-dlp` shows onboarding/install guidance.
+- Missing `ffmpeg` warning appears for video jobs.
+- Install banner appears only when tools are missing.
+- "View Install Log" opens `~/Library/Application Support/YTDownloaderBar/install.log`.
+
+7. Runtime behavior
+- Start/Stop menu state changes with job state.
+- Stop cancels single-process runs.
+- Stop cancels multi-process playlist runs.
+- Popover updates state, last line, and progress.
+- Run in background suppresses live progress bar updates.
+
+8. Accessibility
+- Status item is labeled and discoverable by VoiceOver.
+- Popover controls and panel controls are keyboard reachable.
+- Onboarding controls expose accessibility identifiers/labels used by UI tests.
+
+## Release Gate Checklist
+- [ ] `xcodebuild test` passes for unit, integration, and UI tests.
+- [ ] No data races or deadlocks in concurrent playlist runs.
+- [ ] Multi-process cancellation terminates all child processes.
+- [ ] Install banner hides after tools are detected.
+- [ ] `LSUIElement` agent mode verified (no Dock icon on launch).
+- [ ] Settings persist across relaunch.
+- [ ] Recent jobs store updates and remains bounded.
+- [ ] Log files are created and readable from app menu.
+- [ ] Smoke test with real `yt-dlp` + `ffmpeg` on macOS 14.
+
+## Notes
+- App runs in menu bar only (no Dock icon).
+- Offline integration tests use `Fixtures/yt-dlp-stub`.

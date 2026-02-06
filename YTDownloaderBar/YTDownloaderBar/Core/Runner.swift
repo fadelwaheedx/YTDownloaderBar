@@ -1,0 +1,385 @@
+import Foundation
+import Combine
+
+final class Runner: ObservableObject {
+    @Published private(set) var state: JobState = .idle
+    @Published private(set) var progressPercent: Double = 0
+    @Published private(set) var lastLine: String = ""
+    @Published private(set) var eta: String = ""
+    @Published private(set) var speed: String = ""
+
+    private var process: Process?
+    private var fetchProcess: Process?
+    private var workerProcesses: [Process] = []
+    private var isCanceled = false
+    private let controlLock = NSLock()
+    private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .userInitiated)
+    private let parser = ProgressParser()
+    private var simulationTimer: DispatchSourceTimer?
+    private var simulationCompletion: ((Result<Void, Error>) -> Void)?
+    private var isUITest: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitest")
+    }
+    private var isUITestSlowRun: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitest-slow-run")
+    }
+
+    func cancel() {
+        setCanceled(true)
+        if isUITest {
+            simulationTimer?.cancel()
+            simulationTimer = nil
+            state = .canceled
+            simulationCompletion?(.failure(NSError(domain: "Runner", code: 2, userInfo: [NSLocalizedDescriptionKey: "Canceled"])))
+            simulationCompletion = nil
+            return
+        }
+        allTrackedProcesses().forEach { proc in
+            if proc.isRunning { proc.terminate() }
+        }
+    }
+
+    func run(job: DownloadJob, tools: ToolPaths, logURL: URL, completion: @escaping (Result<Void, Error>) -> Void) {
+        setCanceled(false)
+        state = .running
+        progressPercent = 0
+        lastLine = ""
+        eta = ""
+        speed = ""
+
+        if isUITest {
+            simulateRun(completion: completion)
+            return
+        }
+
+        executionQueue.async { [weak self] in
+            guard let self else { return }
+            let builder = CommandBuilder()
+            let plan = builder.build(job: job, tools: tools)
+
+            do {
+                let logger = try LogWriter(logURL: logURL)
+                logger.append("===== \(Date()) =====")
+                logger.append("URLs: \(job.urls.joined(separator: " "))")
+                logger.append("Command: yt-dlp \(plan.args.joined(separator: " "))")
+
+                let emitProgress = !job.runInBackground
+                if !emitProgress {
+                    DispatchQueue.main.async {
+                        self.lastLine = "Running in background. See log for details."
+                    }
+                }
+                if plan.useMultiProcess {
+                    self.runMultiProcess(job: job, tools: tools, plan: plan, logger: logger, emitProgress: emitProgress, completion: completion)
+                } else {
+                    self.runSingleProcess(tools: tools, args: plan.args + job.urls, logger: logger, emitProgress: emitProgress, completion: completion)
+                }
+            } catch {
+                self.finish(error: error, state: .error, completion: completion)
+            }
+        }
+    }
+
+    private func runSingleProcess(tools: ToolPaths, args: [String], logger: LogWriter, emitProgress: Bool, completion: @escaping (Result<Void, Error>) -> Void) {
+        let process = Process()
+        process.executableURL = tools.ytDlp
+        process.arguments = args
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        setMainProcess(process)
+
+        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty, let line = String(data: data, encoding: .utf8) else { return }
+            if emitProgress {
+                self?.handleOutput(line, logger: logger)
+            } else {
+                self?.handleRawOutput(line, logger: logger)
+            }
+        }
+
+        process.terminationHandler = { [weak self] proc in
+            guard let self else { return }
+            pipe.fileHandleForReading.readabilityHandler = nil
+            self.setMainProcess(nil)
+            if self.canceled() {
+                self.finish(error: self.canceledError(), state: .canceled, completion: completion)
+                return
+            }
+            if proc.terminationStatus == 0 {
+                self.finishSuccess(completion: completion)
+            } else {
+                let err = NSError(domain: "Runner", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: "yt-dlp failed"])
+                self.finish(error: err, state: .error, completion: completion)
+            }
+        }
+
+        do {
+            try process.run()
+        } catch {
+            setMainProcess(nil)
+            finish(error: error, state: .error, completion: completion)
+        }
+    }
+
+    private func simulateRun(completion: @escaping (Result<Void, Error>) -> Void) {
+        simulationCompletion = completion
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        let interval = isUITestSlowRun ? 0.5 : 0.3
+        let step = isUITestSlowRun ? 5.0 : 20.0
+        timer.schedule(deadline: .now() + 0.2, repeating: interval)
+        timer.setEventHandler { [weak self] in
+            guard let self else { return }
+            if self.canceled() {
+                timer.cancel()
+                return
+            }
+            self.progressPercent = min(100, self.progressPercent + step)
+            self.lastLine = "[download] \(Int(self.progressPercent))% of 10.00MiB at 5.00MiB/s ETA 00:00"
+            if self.progressPercent >= 100 {
+                timer.cancel()
+                self.state = .success
+                self.simulationCompletion?(.success(()))
+                self.simulationCompletion = nil
+            }
+        }
+        simulationTimer = timer
+        timer.resume()
+    }
+
+    private func runMultiProcess(job: DownloadJob, tools: ToolPaths, plan: CommandPlan, logger: LogWriter, emitProgress: Bool, completion: @escaping (Result<Void, Error>) -> Void) {
+        // 1) Fetch playlist URLs via flat playlist
+        let fetch = Process()
+        fetch.executableURL = tools.ytDlp
+        fetch.arguments = plan.flatPlaylistArgs + job.urls
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        fetch.standardOutput = stdoutPipe
+        fetch.standardError = stderrPipe
+        let stdoutHandle = stdoutPipe.fileHandleForReading
+        let stderrHandle = stderrPipe.fileHandleForReading
+        var stdoutData = Data()
+        var stderrData = Data()
+        let dataLock = NSLock()
+        stdoutHandle.readabilityHandler = { handle in
+            let data = handle.availableData
+            if data.isEmpty { return }
+            dataLock.lock()
+            stdoutData.append(data)
+            dataLock.unlock()
+        }
+        stderrHandle.readabilityHandler = { handle in
+            let data = handle.availableData
+            if data.isEmpty { return }
+            dataLock.lock()
+            stderrData.append(data)
+            dataLock.unlock()
+        }
+        setFetchProcess(fetch)
+        do { try fetch.run() } catch {
+            stdoutHandle.readabilityHandler = nil
+            stderrHandle.readabilityHandler = nil
+            setFetchProcess(nil)
+            finish(error: error, state: .error, completion: completion)
+            return
+        }
+        fetch.waitUntilExit()
+        stdoutHandle.readabilityHandler = nil
+        stderrHandle.readabilityHandler = nil
+        let remainingOut = stdoutHandle.readDataToEndOfFile()
+        let remainingErr = stderrHandle.readDataToEndOfFile()
+        dataLock.lock()
+        stdoutData.append(remainingOut)
+        stderrData.append(remainingErr)
+        dataLock.unlock()
+        setFetchProcess(nil)
+        if canceled() {
+            finish(error: canceledError(), state: .canceled, completion: completion)
+            return
+        }
+        guard fetch.terminationStatus == 0 else {
+            let stderrText = String(data: stderrData, encoding: .utf8)?
+                .split(separator: "\n")
+                .suffix(3)
+                .joined(separator: "\n") ?? "Unknown error"
+            logger.append("[playlist] \(stderrText)")
+            finish(error: NSError(domain: "Runner", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to list playlist"]), state: .error, completion: completion)
+            return
+        }
+        let urls = (String(data: stdoutData, encoding: .utf8) ?? "")
+            .split(separator: "\n")
+            .map { String($0) }
+            .filter { !$0.isEmpty }
+        if urls.isEmpty {
+            finish(error: NSError(domain: "Runner", code: 1, userInfo: [NSLocalizedDescriptionKey: "No playlist items"]), state: .error, completion: completion)
+            return
+        }
+
+        let queue = DispatchQueue(label: "yt.multirun", qos: .userInitiated, attributes: .concurrent)
+        let group = DispatchGroup()
+        let semaphore = DispatchSemaphore(value: max(1, job.concurrentDownloads))
+        var errors = [Error]()
+        let errorsLock = NSLock()
+
+        for url in urls {
+            if canceled() { break }
+            semaphore.wait()
+            if canceled() {
+                semaphore.signal()
+                break
+            }
+            group.enter()
+            queue.async { [weak self] in
+                defer { semaphore.signal(); group.leave() }
+                guard let self else { return }
+                if self.canceled() { return }
+                let args = plan.noPlaylistArgs + [url]
+                let result = self.runSync(tools: tools, args: args, logger: logger, emitProgress: emitProgress)
+                if case .failure(let err) = result {
+                    errorsLock.lock()
+                    errors.append(err)
+                    errorsLock.unlock()
+                }
+            }
+        }
+
+        group.notify(queue: executionQueue) { [weak self] in
+            guard let self else { return }
+            if self.canceled() {
+                self.finish(error: self.canceledError(), state: .canceled, completion: completion)
+                return
+            }
+            if errors.isEmpty {
+                self.finishSuccess(completion: completion)
+            } else {
+                self.finish(error: errors[0], state: .error, completion: completion)
+            }
+        }
+    }
+
+    private func runSync(tools: ToolPaths, args: [String], logger: LogWriter, emitProgress: Bool) -> Result<Void, Error> {
+        let proc = Process()
+        proc.executableURL = tools.ytDlp
+        proc.arguments = args
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        proc.standardError = pipe
+        registerWorkerProcess(proc)
+        defer { unregisterWorkerProcess(proc) }
+        do { try proc.run() } catch { return .failure(error) }
+        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty, let line = String(data: data, encoding: .utf8) else { return }
+            if emitProgress {
+                self?.handleOutput(line, logger: logger)
+            } else {
+                self?.handleRawOutput(line, logger: logger)
+            }
+        }
+        proc.waitUntilExit()
+        pipe.fileHandleForReading.readabilityHandler = nil
+        if canceled() {
+            return .failure(canceledError())
+        }
+        if proc.terminationStatus == 0 {
+            return .success(())
+        }
+        return .failure(NSError(domain: "Runner", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: "yt-dlp failed"]))
+    }
+
+    private func handleOutput(_ text: String, logger: LogWriter) {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        for line in lines where !line.isEmpty {
+            logger.append(line)
+            if let update = parser.parse(line: line) {
+                DispatchQueue.main.async {
+                    if let p = update.percent { self.progressPercent = p }
+                    if let e = update.eta { self.eta = e }
+                    if let s = update.speed { self.speed = s }
+                    self.lastLine = update.rawLine
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.lastLine = line
+                }
+            }
+        }
+    }
+
+    private func handleRawOutput(_ text: String, logger: LogWriter) {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        for line in lines where !line.isEmpty {
+            logger.append(line)
+            DispatchQueue.main.async {
+                self.lastLine = line
+            }
+        }
+    }
+
+    private func canceledError() -> NSError {
+        NSError(domain: "Runner", code: 2, userInfo: [NSLocalizedDescriptionKey: "Canceled"])
+    }
+
+    private func finishSuccess(completion: @escaping (Result<Void, Error>) -> Void) {
+        DispatchQueue.main.async {
+            self.state = .success
+            completion(.success(()))
+        }
+    }
+
+    private func finish(error: Error, state: JobState, completion: @escaping (Result<Void, Error>) -> Void) {
+        DispatchQueue.main.async {
+            self.state = state
+            completion(.failure(error))
+        }
+    }
+
+    private func setCanceled(_ value: Bool) {
+        controlLock.lock()
+        isCanceled = value
+        controlLock.unlock()
+    }
+
+    private func canceled() -> Bool {
+        controlLock.lock()
+        let value = isCanceled
+        controlLock.unlock()
+        return value
+    }
+
+    private func setMainProcess(_ newValue: Process?) {
+        controlLock.lock()
+        process = newValue
+        controlLock.unlock()
+    }
+
+    private func setFetchProcess(_ newValue: Process?) {
+        controlLock.lock()
+        fetchProcess = newValue
+        controlLock.unlock()
+    }
+
+    private func registerWorkerProcess(_ process: Process) {
+        controlLock.lock()
+        workerProcesses.append(process)
+        controlLock.unlock()
+    }
+
+    private func unregisterWorkerProcess(_ process: Process) {
+        controlLock.lock()
+        let target = ObjectIdentifier(process)
+        workerProcesses.removeAll { ObjectIdentifier($0) == target }
+        controlLock.unlock()
+    }
+
+    private func allTrackedProcesses() -> [Process] {
+        controlLock.lock()
+        let current = process
+        let fetch = fetchProcess
+        let workers = workerProcesses
+        controlLock.unlock()
+        return [current, fetch].compactMap { $0 } + workers
+    }
+
+}

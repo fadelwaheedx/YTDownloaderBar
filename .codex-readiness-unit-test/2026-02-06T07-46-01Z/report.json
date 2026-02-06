@@ -1,0 +1,389 @@
+{
+  "schema_version": "1.0",
+  "tool_name": "codex-readiness-unit-test",
+  "tool_version": "0.1.0",
+  "run_context": {
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder",
+    "repo_root": "/Users/fadelwaheed/Desktop/untitled folder",
+    "run_dir": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z",
+    "run_id": "2026-02-06T07-46-01Z",
+    "timestamp": "2026-02-06T07:46:01.204920+00:00"
+  },
+  "enabled_checks": [
+    {
+      "id": "agents_md_exists",
+      "title": "AGENTS.md exists (cwd)",
+      "description": "Verify AGENTS.md exists in the current working directory.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "plans_md_exists",
+      "title": "Referenced planning markdown exists",
+      "description": "Verify AGENTS.md references a planning markdown file (plan-named or with planning headings) and the referenced file exists.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "plans_reference_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "agents_md_under_300_lines",
+      "title": "AGENTS.md is under 300 lines",
+      "description": "AGENTS.md must be 300 lines or fewer.",
+      "priority": 1,
+      "weight": 9.68,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_line_count_under_300",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P1",
+      "priority_multiplier": 3
+    },
+    {
+      "id": "config_toml_exists",
+      "title": "config.toml exists",
+      "description": "config.toml exists at repo root, repo .codex/config.toml, or ~/.codex/config.toml.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "config_toml_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "project_context_specified",
+      "title": "Project directory context is clear",
+      "description": "AGENTS docs include explicit project paths with short context for what each path is used for.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "project_context",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "build_test_commands_exist",
+      "title": "Build/test commands are copy-pastable",
+      "description": "AGENTS docs or referenced skills provide concrete build/test commands with no placeholders.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "commands",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loops_documented",
+      "title": "Dev/build/test loop is documented",
+      "description": "AGENTS docs describe ordering, when to run, and success criteria for one or more dev/build/test loops.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "loop_quality",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loop_execution",
+      "title": "Dev/build/test loop executes",
+      "description": "Execute documented loop (setup/dev/build/test) and validate outcomes.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "HYBRID",
+      "scope": "cwd",
+      "execute_required": true,
+      "evaluator_prompt_id": "execution_explanation",
+      "deterministic_rule_id": "execution_summary_status",
+      "deterministic_rule_params": {
+        "summary_path": "execution_summary.json"
+      },
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    }
+  ],
+  "results": {
+    "agents_md_exists": {
+      "status": "PASS",
+      "rationale": "AGENTS.md exists in the current directory.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "plans_md_exists": {
+      "status": "PASS",
+      "rationale": "Referenced planning markdown file(s) exist and follow planning conventions.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "# AGENTS.md"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Detailed implementation and release plan lives in `PLANS.md` at workspace root."
+        }
+      ],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "agents_md_under_300_lines": {
+      "status": "PASS",
+      "rationale": "AGENTS.md has 39 lines (<= 300).",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "config_toml_exists": {
+      "status": "PASS",
+      "rationale": "config.toml found at: /Users/fadelwaheed/.codex/config.toml.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "project_context_specified": {
+      "status": "PASS",
+      "rationale": "AGENTS.md explicitly lists key project paths and describes what each path is used for, including app source, unit tests, UI tests, and readiness artifacts.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Main app project: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- App source: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Scripts and artifacts for readiness checks: `/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test`"
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.96
+    },
+    "build_test_commands_exist": {
+      "status": "PASS",
+      "rationale": "AGENTS.md contains concrete copy-pastable Xcode commands for full suite, unit/integration-only, and UI-only execution from a defined project directory.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "`xcodegen`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS'`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests`"
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.95
+    },
+    "dev_build_test_loops_documented": {
+      "status": "PASS",
+      "rationale": "The documentation defines a clear ordered loop (edit, targeted tests, UI regression, full gate), states where to run it, and includes explicit success criteria.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "## Dev/Build/Test Loop"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "2. Run targeted tests first: `xcodebuild test ... -only-testing:YTDownloaderBarTests`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "## Success Criteria - No failing tests in unit, integration, or UI suites."
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.93
+    },
+    "dev_build_test_loop_execution": {
+      "status": "PASS",
+      "rationale": "Deterministic status is PASS and execution completed successfully for `xcodegen`, `xcodebuild test ... -testPlan AllTests`, and `xcodebuild test ... -only-testing YTDownloaderBarUITests/YTDownloaderBarUITests/testFullMultipleScenariosWorkflow`.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/execution_summary.json",
+          "quote": "\"overall_status\": \"PASS\""
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/execution_summary.json",
+          "quote": "\"cmd\": \"xcodegen\", \"status\": \"PASS\""
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/execution_summary.json",
+          "quote": "\"cmd\": \"xcodebuild test -project \\\"YTDownloaderBar.xcodeproj\\\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -testPlan AllTests\", \"status\": \"PASS\""
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.98
+    }
+  },
+  "execution_summary": {
+    "plan_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/plan.json",
+    "project_dir": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+    "soft_timeout_seconds": 600,
+    "hard_timeout_multiplier": 3,
+    "steps": [
+      {
+        "cmd": "xcodegen",
+        "status": "PASS",
+        "exit_code": 0,
+        "duration_seconds": 0.08,
+        "soft_timeout_seconds": 600,
+        "hard_timeout_seconds": 1800,
+        "soft_timeout_exceeded": false,
+        "hard_timeout_exceeded": false,
+        "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/01-generate-project.log",
+        "started_at": "2026-02-06T07:48:37.144124+00:00",
+        "ended_at": "2026-02-06T07:48:37.225522+00:00",
+        "label": "generate-project",
+        "denylisted": false
+      },
+      {
+        "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -testPlan AllTests",
+        "status": "PASS",
+        "exit_code": 0,
+        "duration_seconds": 170.16,
+        "soft_timeout_seconds": 600,
+        "hard_timeout_seconds": 1800,
+        "soft_timeout_exceeded": false,
+        "hard_timeout_exceeded": false,
+        "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/02-all-tests-plan.log",
+        "started_at": "2026-02-06T07:48:37.225675+00:00",
+        "ended_at": "2026-02-06T07:51:27.383686+00:00",
+        "label": "all-tests-plan",
+        "denylisted": false
+      },
+      {
+        "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -only-testing YTDownloaderBarUITests/YTDownloaderBarUITests/testFullMultipleScenariosWorkflow",
+        "status": "PASS",
+        "exit_code": 0,
+        "duration_seconds": 19.84,
+        "soft_timeout_seconds": 600,
+        "hard_timeout_seconds": 1800,
+        "soft_timeout_exceeded": false,
+        "hard_timeout_exceeded": false,
+        "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/03-ui-scenario-workflow.log",
+        "started_at": "2026-02-06T07:51:27.388224+00:00",
+        "ended_at": "2026-02-06T07:51:47.231915+00:00",
+        "label": "ui-scenario-workflow",
+        "denylisted": false
+      }
+    ],
+    "overall_status": "PASS",
+    "started_at": "2026-02-06T07:48:37.144124+00:00",
+    "ended_at": "2026-02-06T07:51:47.231915+00:00"
+  },
+  "scorecard": {
+    "score_total_raw": 100.0,
+    "score_total": 100,
+    "per_check_contributions": {
+      "agents_md_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "plans_md_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "agents_md_under_300_lines": {
+        "status": "PASS",
+        "weight": 9.68,
+        "contribution": 9.68,
+        "priority": 1,
+        "priority_label": "P1"
+      },
+      "config_toml_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "project_context_specified": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "build_test_commands_exist": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loops_documented": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loop_execution": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      }
+    },
+    "counts": {
+      "PASS": 8,
+      "WARN": 0,
+      "FAIL": 0,
+      "NOT_RUN": 0
+    },
+    "overall_status": "PASS"
+  }
+}

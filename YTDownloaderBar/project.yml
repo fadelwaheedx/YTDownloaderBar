@@ -1,0 +1,68 @@
+name: YTDownloaderBar
+options:
+  minimumXcodeGenVersion: 2.0.0
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""
+    PRODUCT_BUNDLE_IDENTIFIER: com.fadelwaheed.yt-downloader
+    MACOSX_DEPLOYMENT_TARGET: 14.0
+    CODE_SIGN_STYLE: Automatic
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  YTDownloaderBar:
+    type: application
+    platform: macOS
+    sources:
+      - path: YTDownloaderBar
+    resources:
+      - path: YTDownloaderBar/Resources
+    info:
+      path: YTDownloaderBar/Resources/Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: "YT Downloader"
+    dependencies: []
+
+  YTDownloaderBarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: YTDownloaderBarTests
+    resources:
+      - path: YTDownloaderBarTests/Resources
+    dependencies:
+      - target: YTDownloaderBar
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/YT Downloader.app/Contents/MacOS/YT Downloader"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+
+  YTDownloaderBarUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: YTDownloaderBarUITests
+    dependencies:
+      - target: YTDownloaderBar
+    settings:
+      base:
+        TEST_TARGET_NAME: YTDownloaderBar
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  YTDownloaderBar:
+    build:
+      targets:
+        YTDownloaderBar: all
+    test:
+      gatherCoverageData: true
+      coverageTargets:
+        - YTDownloaderBar
+      testPlans:
+        - path: AllTests.xctestplan
+          defaultPlan: true

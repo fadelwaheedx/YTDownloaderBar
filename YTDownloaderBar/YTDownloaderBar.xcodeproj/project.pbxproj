@@ -1,0 +1,691 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		096952FA00B9A4A7B565D14A /* CommandBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19FC6CA68A39CCEB86485E14 /* CommandBuilderTests.swift */; };
+		17E8B33F299F9E8175216535 /* NetworkTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4FB54508F3B9F16204F36E /* NetworkTabView.swift */; };
+		255D6B56E87AAD45D06767D3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CB7FC22D4DC52D9724EC79C /* Models.swift */; };
+		2B1908D8C46DC71897BEC9F0 /* RunnerIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F92A79F8F2B63EE8288E167 /* RunnerIntegrationTests.swift */; };
+		3CB7BEDC746C08F7376C2E9C /* PanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 054E2679642026E82EB86F2E /* PanelView.swift */; };
+		45D7268D74B1AAB4669D8B61 /* URLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF6FE6954AB86602EF7288A7 /* URLParser.swift */; };
+		48F840CB2B49DA7A31C8668A /* PopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD5BAE58871FAC7F5C30B4E /* PopoverView.swift */; };
+		5292F9D07C62495780AC12FA /* JobFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFC532461A01BAA8326173C /* JobFactory.swift */; };
+		56CAB9903552E445A29F9D93 /* AdvancedTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D2205C15789C0A1B6300F01 /* AdvancedTabView.swift */; };
+		62E0AC4D15A5E12BD7EC6D8B /* YTDownloaderBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED16AAB5F927EA80C789854 /* YTDownloaderBarApp.swift */; };
+		672ACDA775475B793C8F5E55 /* PanelWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD20126D232A78610B3350C2 /* PanelWindowController.swift */; };
+		67DBA3FD652061C88C3FC5C4 /* AboutTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1BDFAD35EC981C4416E49C /* AboutTabView.swift */; };
+		6FA2E2FE555E0229EBEC97C3 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DCE3F897171CE18B5E780A2 /* OnboardingWindowController.swift */; };
+		702035410FB714D4A8465C92 /* URLParserPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526934EF7E41B8A14FA9D2B2 /* URLParserPerformanceTests.swift */; };
+		717AD9F3AC0EC941E3E5A875 /* ProgressParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272047F719FB0168AFA4ED45 /* ProgressParser.swift */; };
+		7229600085D5B4ACF16A3FEC /* LogWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B35AE149C094232E68220F3 /* LogWriter.swift */; };
+		74E229FE6E559040A6E10F66 /* SettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 965EEAF3039A0B6A51C19D42 /* SettingsStoreTests.swift */; };
+		7B4A04C6C30D28B77551CD71 /* URLParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B608D282194B89E54474B7A9 /* URLParserTests.swift */; };
+		8137436A70644272DCFB40CD /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AFE03D879D7DAB84C0B5DAD /* OnboardingView.swift */; };
+		8291B3F5298A454354B2D0A0 /* CommandBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49808194499BC58B8B0DA770 /* CommandBuilder.swift */; };
+		8EA486BDAC0514520D834FE8 /* Runner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA2D261ACCDBC36AD84D802 /* Runner.swift */; };
+		96608EE5ED3496A7C40F2CE0 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 154AB46866A9B2EC07629475 /* DesignTokens.swift */; };
+		96C5E958E84C7F50FF3F2863 /* SettingsRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C94C59FF02E7626862D3DA57 /* SettingsRootView.swift */; };
+		995FA89D38036DE73961EFE8 /* UIStateModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 227E904DC18C93162871A6BE /* UIStateModels.swift */; };
+		A196DB60D028D9392D7C47B6 /* ShortcutsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCBD75EC3B8C38FAB351D808 /* ShortcutsTabView.swift */; };
+		A7A940B4136B4998EBCF946C /* YTDownloaderBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A682679681ABB2163C33B782 /* YTDownloaderBarUITests.swift */; };
+		B0A943E8B7F7835F6C75768A /* GeneralTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB385A1FA9B52EA9DA43E1F8 /* GeneralTabView.swift */; };
+		B90EC5756E9165192EF5817C /* DebugTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F787E7CDCF5561AAFBD4FD7 /* DebugTabView.swift */; };
+		CB882112A2607D78CEA9ADF5 /* RecentJobsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0596286EB79D8076EFE46CCF /* RecentJobsStore.swift */; };
+		D1CB12EA3F217415580C1607 /* ToolLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17A9101DAC79F996ED9918 /* ToolLocator.swift */; };
+		D436F777AAF706C757B3E01B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6571B31F5BFDF50718068110 /* AppDelegate.swift */; };
+		D72B3C0A9C8C2C2920D2F558 /* DSComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C9F46C678A6EB96AA322125 /* DSComponents.swift */; };
+		D8C8E4038BDAB57A70B1D8DD /* RecentJobsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13645667D09EF49ABC54B3D6 /* RecentJobsStoreTests.swift */; };
+		D9F91C88F28ED13921E9C04B /* DownloadsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B187C1DE088F313DF7985FF4 /* DownloadsTabView.swift */; };
+		DCC487EC17BE56B54DC4E8AE /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62E23B1930769BECF388A7BB /* AppViewModel.swift */; };
+		ED3CBA0321B43F7A20F88561 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47C4AAEB76D3EE0B09C89C1 /* SettingsStore.swift */; };
+		ED4299A60A636EC232D95E98 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A8B8008F88F818A819E4A66 /* StatusBarController.swift */; };
+		F934BAFCA37952851BF36489 /* AppViewModelInstallStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4189033818ADCDCAD7E3E94A /* AppViewModelInstallStateTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4F76205DC079ADC5522E289A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0A1C730739EFD5EA7C4F9CC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8119F323D007459E52CCD663;
+			remoteInfo = YTDownloaderBar;
+		};
+		B5C5772AAE0EE683EFDFC91B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0A1C730739EFD5EA7C4F9CC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8119F323D007459E52CCD663;
+			remoteInfo = YTDownloaderBar;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01AFACFBC301DAB05DDC87A4 /* yt-dlp-stub */ = {isa = PBXFileReference; path = "yt-dlp-stub"; sourceTree = "<group>"; };
+		054E2679642026E82EB86F2E /* PanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelView.swift; sourceTree = "<group>"; };
+		0596286EB79D8076EFE46CCF /* RecentJobsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentJobsStore.swift; sourceTree = "<group>"; };
+		13645667D09EF49ABC54B3D6 /* RecentJobsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentJobsStoreTests.swift; sourceTree = "<group>"; };
+		154AB46866A9B2EC07629475 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		19FC6CA68A39CCEB86485E14 /* CommandBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBuilderTests.swift; sourceTree = "<group>"; };
+		227E904DC18C93162871A6BE /* UIStateModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIStateModels.swift; sourceTree = "<group>"; };
+		272047F719FB0168AFA4ED45 /* ProgressParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressParser.swift; sourceTree = "<group>"; };
+		2AFE03D879D7DAB84C0B5DAD /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		3CB7FC22D4DC52D9724EC79C /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		3DCE3F897171CE18B5E780A2 /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWindowController.swift; sourceTree = "<group>"; };
+		3F92A79F8F2B63EE8288E167 /* RunnerIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerIntegrationTests.swift; sourceTree = "<group>"; };
+		4189033818ADCDCAD7E3E94A /* AppViewModelInstallStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModelInstallStateTests.swift; sourceTree = "<group>"; };
+		49808194499BC58B8B0DA770 /* CommandBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBuilder.swift; sourceTree = "<group>"; };
+		4D2205C15789C0A1B6300F01 /* AdvancedTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedTabView.swift; sourceTree = "<group>"; };
+		4ED16AAB5F927EA80C789854 /* YTDownloaderBarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YTDownloaderBarApp.swift; sourceTree = "<group>"; };
+		526934EF7E41B8A14FA9D2B2 /* URLParserPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLParserPerformanceTests.swift; sourceTree = "<group>"; };
+		5A4FB54508F3B9F16204F36E /* NetworkTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkTabView.swift; sourceTree = "<group>"; };
+		5B35AE149C094232E68220F3 /* LogWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogWriter.swift; sourceTree = "<group>"; };
+		5C9F46C678A6EB96AA322125 /* DSComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DSComponents.swift; sourceTree = "<group>"; };
+		5F787E7CDCF5561AAFBD4FD7 /* DebugTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugTabView.swift; sourceTree = "<group>"; };
+		62E23B1930769BECF388A7BB /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
+		6571B31F5BFDF50718068110 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		6EFC532461A01BAA8326173C /* JobFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobFactory.swift; sourceTree = "<group>"; };
+		7BA2D261ACCDBC36AD84D802 /* Runner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Runner.swift; sourceTree = "<group>"; };
+		801ADD86934134760BB5BA1E /* YTDownloaderBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YTDownloaderBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9191BC0F40E19844A31C8DE9 /* YTDownloaderBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YTDownloaderBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		965EEAF3039A0B6A51C19D42 /* SettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStoreTests.swift; sourceTree = "<group>"; };
+		969C56E6B6D13605A8A95CAA /* YTDownloaderBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = YTDownloaderBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A17A9101DAC79F996ED9918 /* ToolLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolLocator.swift; sourceTree = "<group>"; };
+		9A8B8008F88F818A819E4A66 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		A17BB614EE6626293CF04A0E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A682679681ABB2163C33B782 /* YTDownloaderBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YTDownloaderBarUITests.swift; sourceTree = "<group>"; };
+		AC1BDFAD35EC981C4416E49C /* AboutTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutTabView.swift; sourceTree = "<group>"; };
+		B187C1DE088F313DF7985FF4 /* DownloadsTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsTabView.swift; sourceTree = "<group>"; };
+		B608D282194B89E54474B7A9 /* URLParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLParserTests.swift; sourceTree = "<group>"; };
+		BCBD75EC3B8C38FAB351D808 /* ShortcutsTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsTabView.swift; sourceTree = "<group>"; };
+		C94C59FF02E7626862D3DA57 /* SettingsRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRootView.swift; sourceTree = "<group>"; };
+		CAD5BAE58871FAC7F5C30B4E /* PopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverView.swift; sourceTree = "<group>"; };
+		CD53FF8748ABD7B23DC34B24 /* yt-dlp-stub-no-concurrent */ = {isa = PBXFileReference; path = "yt-dlp-stub-no-concurrent"; sourceTree = "<group>"; };
+		DD20126D232A78610B3350C2 /* PanelWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelWindowController.swift; sourceTree = "<group>"; };
+		DF6FE6954AB86602EF7288A7 /* URLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLParser.swift; sourceTree = "<group>"; };
+		E47C4AAEB76D3EE0B09C89C1 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		FB385A1FA9B52EA9DA43E1F8 /* GeneralTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralTabView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0B69C2ED88AE94534BCDDA37 = {
+			isa = PBXGroup;
+			children = (
+				30440D3B4B1BF320FCEED9BC /* YTDownloaderBar */,
+				FDA0ACAFB7C53B4DBDF7B713 /* YTDownloaderBarTests */,
+				B6834F652A738924EE71DB90 /* YTDownloaderBarUITests */,
+				FDDFADBA3B45E28952580BAD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1F080FD4980E629CEDF5729A /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				2AFE03D879D7DAB84C0B5DAD /* OnboardingView.swift */,
+				3DCE3F897171CE18B5E780A2 /* OnboardingWindowController.swift */,
+				054E2679642026E82EB86F2E /* PanelView.swift */,
+				DD20126D232A78610B3350C2 /* PanelWindowController.swift */,
+				CAD5BAE58871FAC7F5C30B4E /* PopoverView.swift */,
+				C94C59FF02E7626862D3DA57 /* SettingsRootView.swift */,
+				9A8B8008F88F818A819E4A66 /* StatusBarController.swift */,
+				D6D0BB2F58AB4B23B0C172A4 /* DesignSystem */,
+				40ED7055C56D33771189661F /* Tabs */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		24E5A17D89B89C0F71F1AD73 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				49808194499BC58B8B0DA770 /* CommandBuilder.swift */,
+				6EFC532461A01BAA8326173C /* JobFactory.swift */,
+				5B35AE149C094232E68220F3 /* LogWriter.swift */,
+				3CB7FC22D4DC52D9724EC79C /* Models.swift */,
+				272047F719FB0168AFA4ED45 /* ProgressParser.swift */,
+				0596286EB79D8076EFE46CCF /* RecentJobsStore.swift */,
+				7BA2D261ACCDBC36AD84D802 /* Runner.swift */,
+				E47C4AAEB76D3EE0B09C89C1 /* SettingsStore.swift */,
+				9A17A9101DAC79F996ED9918 /* ToolLocator.swift */,
+				DF6FE6954AB86602EF7288A7 /* URLParser.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		30440D3B4B1BF320FCEED9BC /* YTDownloaderBar */ = {
+			isa = PBXGroup;
+			children = (
+				6571B31F5BFDF50718068110 /* AppDelegate.swift */,
+				4ED16AAB5F927EA80C789854 /* YTDownloaderBarApp.swift */,
+				24E5A17D89B89C0F71F1AD73 /* Core */,
+				63530EFA96EA791050BD4696 /* Resources */,
+				1F080FD4980E629CEDF5729A /* UI */,
+				F3823D2AAAE578741C9422B1 /* ViewModels */,
+			);
+			path = YTDownloaderBar;
+			sourceTree = "<group>";
+		};
+		40C3B1CA9F32A4565F436BEE /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				01AFACFBC301DAB05DDC87A4 /* yt-dlp-stub */,
+				CD53FF8748ABD7B23DC34B24 /* yt-dlp-stub-no-concurrent */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		40ED7055C56D33771189661F /* Tabs */ = {
+			isa = PBXGroup;
+			children = (
+				AC1BDFAD35EC981C4416E49C /* AboutTabView.swift */,
+				4D2205C15789C0A1B6300F01 /* AdvancedTabView.swift */,
+				5F787E7CDCF5561AAFBD4FD7 /* DebugTabView.swift */,
+				B187C1DE088F313DF7985FF4 /* DownloadsTabView.swift */,
+				FB385A1FA9B52EA9DA43E1F8 /* GeneralTabView.swift */,
+				5A4FB54508F3B9F16204F36E /* NetworkTabView.swift */,
+				BCBD75EC3B8C38FAB351D808 /* ShortcutsTabView.swift */,
+			);
+			path = Tabs;
+			sourceTree = "<group>";
+		};
+		63530EFA96EA791050BD4696 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A17BB614EE6626293CF04A0E /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		B6834F652A738924EE71DB90 /* YTDownloaderBarUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A682679681ABB2163C33B782 /* YTDownloaderBarUITests.swift */,
+			);
+			path = YTDownloaderBarUITests;
+			sourceTree = "<group>";
+		};
+		D6D0BB2F58AB4B23B0C172A4 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				154AB46866A9B2EC07629475 /* DesignTokens.swift */,
+				5C9F46C678A6EB96AA322125 /* DSComponents.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		F3823D2AAAE578741C9422B1 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				62E23B1930769BECF388A7BB /* AppViewModel.swift */,
+				227E904DC18C93162871A6BE /* UIStateModels.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		FDA0ACAFB7C53B4DBDF7B713 /* YTDownloaderBarTests */ = {
+			isa = PBXGroup;
+			children = (
+				4189033818ADCDCAD7E3E94A /* AppViewModelInstallStateTests.swift */,
+				19FC6CA68A39CCEB86485E14 /* CommandBuilderTests.swift */,
+				13645667D09EF49ABC54B3D6 /* RecentJobsStoreTests.swift */,
+				3F92A79F8F2B63EE8288E167 /* RunnerIntegrationTests.swift */,
+				965EEAF3039A0B6A51C19D42 /* SettingsStoreTests.swift */,
+				526934EF7E41B8A14FA9D2B2 /* URLParserPerformanceTests.swift */,
+				B608D282194B89E54474B7A9 /* URLParserTests.swift */,
+				40C3B1CA9F32A4565F436BEE /* Resources */,
+			);
+			path = YTDownloaderBarTests;
+			sourceTree = "<group>";
+		};
+		FDDFADBA3B45E28952580BAD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9191BC0F40E19844A31C8DE9 /* YTDownloaderBar.app */,
+				801ADD86934134760BB5BA1E /* YTDownloaderBarTests.xctest */,
+				969C56E6B6D13605A8A95CAA /* YTDownloaderBarUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		166A38DA87EFA9BDC3508204 /* YTDownloaderBarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9CF01039F6C4D27F0F80778F /* Build configuration list for PBXNativeTarget "YTDownloaderBarTests" */;
+			buildPhases = (
+				D66443F2F553F8D34BEE6173 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				455EFF547A7E69D3BA6D4186 /* PBXTargetDependency */,
+			);
+			name = YTDownloaderBarTests;
+			packageProductDependencies = (
+			);
+			productName = YTDownloaderBarTests;
+			productReference = 801ADD86934134760BB5BA1E /* YTDownloaderBarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8119F323D007459E52CCD663 /* YTDownloaderBar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21EBF00CB0B1F0AB7DA50A9E /* Build configuration list for PBXNativeTarget "YTDownloaderBar" */;
+			buildPhases = (
+				DA94DFFEE6C530F1D9B985BA /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YTDownloaderBar;
+			packageProductDependencies = (
+			);
+			productName = YTDownloaderBar;
+			productReference = 9191BC0F40E19844A31C8DE9 /* YTDownloaderBar.app */;
+			productType = "com.apple.product-type.application";
+		};
+		942B6540E936F98D1D6EE95C /* YTDownloaderBarUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0CF54AE35350B57A52356F /* Build configuration list for PBXNativeTarget "YTDownloaderBarUITests" */;
+			buildPhases = (
+				8303CF0A27E1F267897CC738 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E51C1A2EF0CFF068467987CF /* PBXTargetDependency */,
+			);
+			name = YTDownloaderBarUITests;
+			packageProductDependencies = (
+			);
+			productName = YTDownloaderBarUITests;
+			productReference = 969C56E6B6D13605A8A95CAA /* YTDownloaderBarUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F0A1C730739EFD5EA7C4F9CC /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					166A38DA87EFA9BDC3508204 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					8119F323D007459E52CCD663 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					942B6540E936F98D1D6EE95C = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 8119F323D007459E52CCD663;
+					};
+				};
+			};
+			buildConfigurationList = ED4CF26155E3FE18D08F4E59 /* Build configuration list for PBXProject "YTDownloaderBar" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0B69C2ED88AE94534BCDDA37;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8119F323D007459E52CCD663 /* YTDownloaderBar */,
+				166A38DA87EFA9BDC3508204 /* YTDownloaderBarTests */,
+				942B6540E936F98D1D6EE95C /* YTDownloaderBarUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8303CF0A27E1F267897CC738 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7A940B4136B4998EBCF946C /* YTDownloaderBarUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D66443F2F553F8D34BEE6173 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F934BAFCA37952851BF36489 /* AppViewModelInstallStateTests.swift in Sources */,
+				096952FA00B9A4A7B565D14A /* CommandBuilderTests.swift in Sources */,
+				D8C8E4038BDAB57A70B1D8DD /* RecentJobsStoreTests.swift in Sources */,
+				2B1908D8C46DC71897BEC9F0 /* RunnerIntegrationTests.swift in Sources */,
+				74E229FE6E559040A6E10F66 /* SettingsStoreTests.swift in Sources */,
+				702035410FB714D4A8465C92 /* URLParserPerformanceTests.swift in Sources */,
+				7B4A04C6C30D28B77551CD71 /* URLParserTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA94DFFEE6C530F1D9B985BA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				67DBA3FD652061C88C3FC5C4 /* AboutTabView.swift in Sources */,
+				56CAB9903552E445A29F9D93 /* AdvancedTabView.swift in Sources */,
+				D436F777AAF706C757B3E01B /* AppDelegate.swift in Sources */,
+				DCC487EC17BE56B54DC4E8AE /* AppViewModel.swift in Sources */,
+				8291B3F5298A454354B2D0A0 /* CommandBuilder.swift in Sources */,
+				D72B3C0A9C8C2C2920D2F558 /* DSComponents.swift in Sources */,
+				B90EC5756E9165192EF5817C /* DebugTabView.swift in Sources */,
+				96608EE5ED3496A7C40F2CE0 /* DesignTokens.swift in Sources */,
+				D9F91C88F28ED13921E9C04B /* DownloadsTabView.swift in Sources */,
+				B0A943E8B7F7835F6C75768A /* GeneralTabView.swift in Sources */,
+				5292F9D07C62495780AC12FA /* JobFactory.swift in Sources */,
+				7229600085D5B4ACF16A3FEC /* LogWriter.swift in Sources */,
+				255D6B56E87AAD45D06767D3 /* Models.swift in Sources */,
+				17E8B33F299F9E8175216535 /* NetworkTabView.swift in Sources */,
+				8137436A70644272DCFB40CD /* OnboardingView.swift in Sources */,
+				6FA2E2FE555E0229EBEC97C3 /* OnboardingWindowController.swift in Sources */,
+				3CB7BEDC746C08F7376C2E9C /* PanelView.swift in Sources */,
+				672ACDA775475B793C8F5E55 /* PanelWindowController.swift in Sources */,
+				48F840CB2B49DA7A31C8668A /* PopoverView.swift in Sources */,
+				717AD9F3AC0EC941E3E5A875 /* ProgressParser.swift in Sources */,
+				CB882112A2607D78CEA9ADF5 /* RecentJobsStore.swift in Sources */,
+				8EA486BDAC0514520D834FE8 /* Runner.swift in Sources */,
+				96C5E958E84C7F50FF3F2863 /* SettingsRootView.swift in Sources */,
+				ED3CBA0321B43F7A20F88561 /* SettingsStore.swift in Sources */,
+				A196DB60D028D9392D7C47B6 /* ShortcutsTabView.swift in Sources */,
+				ED4299A60A636EC232D95E98 /* StatusBarController.swift in Sources */,
+				D1CB12EA3F217415580C1607 /* ToolLocator.swift in Sources */,
+				995FA89D38036DE73961EFE8 /* UIStateModels.swift in Sources */,
+				45D7268D74B1AAB4669D8B61 /* URLParser.swift in Sources */,
+				62E0AC4D15A5E12BD7EC6D8B /* YTDownloaderBarApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		455EFF547A7E69D3BA6D4186 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8119F323D007459E52CCD663 /* YTDownloaderBar */;
+			targetProxy = 4F76205DC079ADC5522E289A /* PBXContainerItemProxy */;
+		};
+		E51C1A2EF0CFF068467987CF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8119F323D007459E52CCD663 /* YTDownloaderBar */;
+			targetProxy = B5C5772AAE0EE683EFDFC91B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		17A1110BAA8A218B0AC713ED /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = YTDownloaderBar;
+			};
+			name = Debug;
+		};
+		1FF736EF05E4B83B0D088547 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = YTDownloaderBar/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_NAME = "YT Downloader";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		3BFE197E198C14145E859DE6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = YTDownloaderBar;
+			};
+			name = Release;
+		};
+		49ABE82A03760CC6F62D5817 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YT Downloader.app/Contents/MacOS/YT Downloader";
+			};
+			name = Release;
+		};
+		59DF59B062804D018E7907F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = YTDownloaderBar/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_NAME = "YT Downloader";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		71A34DBF98D861755DD84C2B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/YT Downloader.app/Contents/MacOS/YT Downloader";
+			};
+			name = Debug;
+		};
+		849C9EB03F80FAD187EACF02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.fadelwaheed.yt-downloader";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		89460FDA39B2E844D2E18F4A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.fadelwaheed.yt-downloader";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		21EBF00CB0B1F0AB7DA50A9E /* Build configuration list for PBXNativeTarget "YTDownloaderBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59DF59B062804D018E7907F1 /* Debug */,
+				1FF736EF05E4B83B0D088547 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7A0CF54AE35350B57A52356F /* Build configuration list for PBXNativeTarget "YTDownloaderBarUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				17A1110BAA8A218B0AC713ED /* Debug */,
+				3BFE197E198C14145E859DE6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9CF01039F6C4D27F0F80778F /* Build configuration list for PBXNativeTarget "YTDownloaderBarTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				71A34DBF98D861755DD84C2B /* Debug */,
+				49ABE82A03760CC6F62D5817 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		ED4CF26155E3FE18D08F4E59 /* Build configuration list for PBXProject "YTDownloaderBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				89460FDA39B2E844D2E18F4A /* Debug */,
+				849C9EB03F80FAD187EACF02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F0A1C730739EFD5EA7C4F9CC /* Project object */;
+}

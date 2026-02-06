@@ -1,0 +1,360 @@
+import Foundation
+
+enum MediaType: String, Codable, CaseIterable {
+    case videoWithAudio
+    case audioOnly
+}
+
+enum VideoQuality: String, Codable, CaseIterable {
+    case best
+    case max1440
+    case max1080
+    case max720
+    case max480
+    case max360
+}
+
+enum CompatibilityPreset: String, Codable, CaseIterable {
+    case `default`
+    case appleCompatible
+    case androidWorkaround
+    case forceH264Recode
+}
+
+enum AudioFormat: String, Codable, CaseIterable {
+    case mp3
+    case m4a
+    case opus
+    case flac
+}
+
+enum PlaylistMode: String, Codable, CaseIterable {
+    case single
+    case full
+    case range
+}
+
+enum SubtitleMode: String, Codable, CaseIterable {
+    case none
+    case auto
+    case all
+}
+
+enum AuthMode: String, Codable, CaseIterable {
+    case none
+    case cookiesFromBrowser
+    case cookiesFile
+}
+
+enum PerformanceProfile: String, Codable, CaseIterable {
+    case balanced
+    case highThroughput
+    case batterySaver
+    case custom
+}
+
+enum ProxyType: String, Codable, CaseIterable {
+    case none
+    case http
+    case socks5
+    case socks4
+}
+
+enum JobState: String, Codable {
+    case idle
+    case running
+    case success
+    case error
+    case canceled
+}
+
+struct DownloadJob: Codable, Identifiable {
+    let id: UUID
+    var createdAt: Date
+    var urls: [String]
+
+    var mediaType: MediaType
+    var videoQuality: VideoQuality
+    var compatibility: CompatibilityPreset
+    var audioFormat: AudioFormat
+
+    var playlistMode: PlaylistMode
+    var playlistStart: Int?
+    var playlistEnd: Int?
+
+    var subtitleMode: SubtitleMode
+    var subtitleLanguage: String?
+
+    var authMode: AuthMode
+    var browserName: String?
+    var cookiesFilePath: String?
+
+    var outputFolder: String
+    var outputTemplate: String
+
+    var rateLimit: String?
+    var fragments: Int
+    var concurrentDownloads: Int
+    var aria2cConnections: Int
+
+    var runInBackground: Bool
+    var openFolderWhenDone: Bool
+
+    init(id: UUID = UUID(), createdAt: Date = Date(), urls: [String]) {
+        self.id = id
+        self.createdAt = createdAt
+        self.urls = urls
+
+        self.mediaType = .videoWithAudio
+        self.videoQuality = .best
+        self.compatibility = .default
+        self.audioFormat = .mp3
+
+        self.playlistMode = .single
+        self.playlistStart = nil
+        self.playlistEnd = nil
+
+        self.subtitleMode = .none
+        self.subtitleLanguage = nil
+
+        self.authMode = .none
+        self.browserName = nil
+        self.cookiesFilePath = nil
+
+        self.outputFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
+        self.outputTemplate = "%(title)s.%(ext)s"
+
+        self.rateLimit = nil
+        self.fragments = 16
+        self.concurrentDownloads = 1
+        self.aria2cConnections = 8
+
+        self.runInBackground = false
+        self.openFolderWhenDone = true
+    }
+}
+
+struct SettingsModel: Codable {
+    var performanceProfile: PerformanceProfile
+    var mediaType: MediaType
+    var videoQuality: VideoQuality
+    var compatibility: CompatibilityPreset
+    var audioFormat: AudioFormat
+
+    var playlistMode: PlaylistMode
+    var playlistStart: Int?
+    var playlistEnd: Int?
+
+    var subtitleMode: SubtitleMode
+    var subtitleLanguage: String?
+
+    var authMode: AuthMode
+    var browserName: String?
+    var cookiesFilePath: String?
+
+    var outputFolder: String
+    var outputTemplate: String
+
+    var rateLimit: String?
+    var fragments: Int
+    var concurrentDownloads: Int
+    var aria2cConnections: Int
+
+    var runInBackground: Bool
+    var openFolderWhenDone: Bool
+    var newSettingsUI: Bool
+    var showDebugSettings: Bool
+    var startAtLogin: Bool
+    var hidePersonalInformation: Bool
+    var keyboardShortcutOpenMenu: String?
+    var keyboardShortcutPasteTrimmed: String?
+    var checkForUpdatesAutomatically: Bool
+    var proxyType: ProxyType
+    var proxyAddress: String
+    var proxyPort: Int
+    var proxyUser: String
+    var proxyPassword: String
+
+    init(
+        performanceProfile: PerformanceProfile,
+        mediaType: MediaType,
+        videoQuality: VideoQuality,
+        compatibility: CompatibilityPreset,
+        audioFormat: AudioFormat,
+        playlistMode: PlaylistMode,
+        playlistStart: Int?,
+        playlistEnd: Int?,
+        subtitleMode: SubtitleMode,
+        subtitleLanguage: String?,
+        authMode: AuthMode,
+        browserName: String?,
+        cookiesFilePath: String?,
+        outputFolder: String,
+        outputTemplate: String,
+        rateLimit: String?,
+        fragments: Int,
+        concurrentDownloads: Int,
+        aria2cConnections: Int,
+        runInBackground: Bool,
+        openFolderWhenDone: Bool,
+        newSettingsUI: Bool,
+        showDebugSettings: Bool,
+        startAtLogin: Bool,
+        hidePersonalInformation: Bool,
+        keyboardShortcutOpenMenu: String?,
+        keyboardShortcutPasteTrimmed: String?,
+        checkForUpdatesAutomatically: Bool,
+        proxyType: ProxyType,
+        proxyAddress: String,
+        proxyPort: Int,
+        proxyUser: String,
+        proxyPassword: String
+    ) {
+        self.performanceProfile = performanceProfile
+        self.mediaType = mediaType
+        self.videoQuality = videoQuality
+        self.compatibility = compatibility
+        self.audioFormat = audioFormat
+        self.playlistMode = playlistMode
+        self.playlistStart = playlistStart
+        self.playlistEnd = playlistEnd
+        self.subtitleMode = subtitleMode
+        self.subtitleLanguage = subtitleLanguage
+        self.authMode = authMode
+        self.browserName = browserName
+        self.cookiesFilePath = cookiesFilePath
+        self.outputFolder = outputFolder
+        self.outputTemplate = outputTemplate
+        self.rateLimit = rateLimit
+        self.fragments = fragments
+        self.concurrentDownloads = concurrentDownloads
+        self.aria2cConnections = aria2cConnections
+        self.runInBackground = runInBackground
+        self.openFolderWhenDone = openFolderWhenDone
+        self.newSettingsUI = newSettingsUI
+        self.showDebugSettings = showDebugSettings
+        self.startAtLogin = startAtLogin
+        self.hidePersonalInformation = hidePersonalInformation
+        self.keyboardShortcutOpenMenu = keyboardShortcutOpenMenu
+        self.keyboardShortcutPasteTrimmed = keyboardShortcutPasteTrimmed
+        self.checkForUpdatesAutomatically = checkForUpdatesAutomatically
+        self.proxyType = proxyType
+        self.proxyAddress = proxyAddress
+        self.proxyPort = proxyPort
+        self.proxyUser = proxyUser
+        self.proxyPassword = proxyPassword
+    }
+
+    static func `default`() -> SettingsModel {
+        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
+        return SettingsModel(
+            performanceProfile: .balanced,
+            mediaType: .videoWithAudio,
+            videoQuality: .best,
+            compatibility: .default,
+            audioFormat: .mp3,
+            playlistMode: .single,
+            playlistStart: nil,
+            playlistEnd: nil,
+            subtitleMode: .none,
+            subtitleLanguage: "en",
+            authMode: .none,
+            browserName: "chrome",
+            cookiesFilePath: nil,
+            outputFolder: downloads,
+            outputTemplate: "%(title)s.%(ext)s",
+            rateLimit: nil,
+            fragments: 16,
+            concurrentDownloads: 1,
+            aria2cConnections: 8,
+            runInBackground: false,
+            openFolderWhenDone: true,
+            newSettingsUI: true,
+            showDebugSettings: false,
+            startAtLogin: false,
+            hidePersonalInformation: false,
+            keyboardShortcutOpenMenu: nil,
+            keyboardShortcutPasteTrimmed: nil,
+            checkForUpdatesAutomatically: true,
+            proxyType: .none,
+            proxyAddress: "",
+            proxyPort: 0,
+            proxyUser: "",
+            proxyPassword: ""
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case performanceProfile
+        case mediaType
+        case videoQuality
+        case compatibility
+        case audioFormat
+        case playlistMode
+        case playlistStart
+        case playlistEnd
+        case subtitleMode
+        case subtitleLanguage
+        case authMode
+        case browserName
+        case cookiesFilePath
+        case outputFolder
+        case outputTemplate
+        case rateLimit
+        case fragments
+        case concurrentDownloads
+        case aria2cConnections
+        case runInBackground
+        case openFolderWhenDone
+        case newSettingsUI
+        case showDebugSettings
+        case startAtLogin
+        case hidePersonalInformation
+        case keyboardShortcutOpenMenu
+        case keyboardShortcutPasteTrimmed
+        case checkForUpdatesAutomatically
+        case proxyType
+        case proxyAddress
+        case proxyPort
+        case proxyUser
+        case proxyPassword
+    }
+
+    init(from decoder: Decoder) throws {
+        let defaults = Self.default()
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        performanceProfile = try container.decodeIfPresent(PerformanceProfile.self, forKey: .performanceProfile) ?? defaults.performanceProfile
+        mediaType = try container.decodeIfPresent(MediaType.self, forKey: .mediaType) ?? defaults.mediaType
+        videoQuality = try container.decodeIfPresent(VideoQuality.self, forKey: .videoQuality) ?? defaults.videoQuality
+        compatibility = try container.decodeIfPresent(CompatibilityPreset.self, forKey: .compatibility) ?? defaults.compatibility
+        audioFormat = try container.decodeIfPresent(AudioFormat.self, forKey: .audioFormat) ?? defaults.audioFormat
+        playlistMode = try container.decodeIfPresent(PlaylistMode.self, forKey: .playlistMode) ?? defaults.playlistMode
+        playlistStart = try container.decodeIfPresent(Int.self, forKey: .playlistStart)
+        playlistEnd = try container.decodeIfPresent(Int.self, forKey: .playlistEnd)
+        subtitleMode = try container.decodeIfPresent(SubtitleMode.self, forKey: .subtitleMode) ?? defaults.subtitleMode
+        subtitleLanguage = try container.decodeIfPresent(String.self, forKey: .subtitleLanguage) ?? defaults.subtitleLanguage
+        authMode = try container.decodeIfPresent(AuthMode.self, forKey: .authMode) ?? defaults.authMode
+        browserName = try container.decodeIfPresent(String.self, forKey: .browserName) ?? defaults.browserName
+        cookiesFilePath = try container.decodeIfPresent(String.self, forKey: .cookiesFilePath)
+        outputFolder = try container.decodeIfPresent(String.self, forKey: .outputFolder) ?? defaults.outputFolder
+        outputTemplate = try container.decodeIfPresent(String.self, forKey: .outputTemplate) ?? defaults.outputTemplate
+        rateLimit = try container.decodeIfPresent(String.self, forKey: .rateLimit)
+        fragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
+        concurrentDownloads = try container.decodeIfPresent(Int.self, forKey: .concurrentDownloads) ?? defaults.concurrentDownloads
+        aria2cConnections = try container.decodeIfPresent(Int.self, forKey: .aria2cConnections) ?? defaults.aria2cConnections
+        runInBackground = try container.decodeIfPresent(Bool.self, forKey: .runInBackground) ?? defaults.runInBackground
+        openFolderWhenDone = try container.decodeIfPresent(Bool.self, forKey: .openFolderWhenDone) ?? defaults.openFolderWhenDone
+        newSettingsUI = try container.decodeIfPresent(Bool.self, forKey: .newSettingsUI) ?? defaults.newSettingsUI
+        showDebugSettings = try container.decodeIfPresent(Bool.self, forKey: .showDebugSettings) ?? defaults.showDebugSettings
+        startAtLogin = try container.decodeIfPresent(Bool.self, forKey: .startAtLogin) ?? defaults.startAtLogin
+        hidePersonalInformation = try container.decodeIfPresent(Bool.self, forKey: .hidePersonalInformation) ?? defaults.hidePersonalInformation
+        keyboardShortcutOpenMenu = try container.decodeIfPresent(String.self, forKey: .keyboardShortcutOpenMenu)
+        keyboardShortcutPasteTrimmed = try container.decodeIfPresent(String.self, forKey: .keyboardShortcutPasteTrimmed)
+        checkForUpdatesAutomatically = try container.decodeIfPresent(Bool.self, forKey: .checkForUpdatesAutomatically) ?? defaults.checkForUpdatesAutomatically
+        proxyType = try container.decodeIfPresent(ProxyType.self, forKey: .proxyType) ?? defaults.proxyType
+        proxyAddress = try container.decodeIfPresent(String.self, forKey: .proxyAddress) ?? defaults.proxyAddress
+        proxyPort = try container.decodeIfPresent(Int.self, forKey: .proxyPort) ?? defaults.proxyPort
+        proxyUser = try container.decodeIfPresent(String.self, forKey: .proxyUser) ?? defaults.proxyUser
+        proxyPassword = try container.decodeIfPresent(String.self, forKey: .proxyPassword) ?? defaults.proxyPassword
+    }
+}

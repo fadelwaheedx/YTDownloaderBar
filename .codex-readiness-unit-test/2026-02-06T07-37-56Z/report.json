@@ -1,0 +1,310 @@
+{
+  "schema_version": "1.0",
+  "tool_name": "codex-readiness-unit-test",
+  "tool_version": "0.1.0",
+  "run_context": {
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder",
+    "repo_root": "/Users/fadelwaheed/Desktop/untitled folder",
+    "run_dir": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-37-56Z",
+    "run_id": "2026-02-06T07-37-56Z",
+    "timestamp": "2026-02-06T07:37:56.680109+00:00"
+  },
+  "enabled_checks": [
+    {
+      "id": "agents_md_exists",
+      "title": "AGENTS.md exists (cwd)",
+      "description": "Verify AGENTS.md exists in the current working directory.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "plans_md_exists",
+      "title": "Referenced planning markdown exists",
+      "description": "Verify AGENTS.md references a planning markdown file (plan-named or with planning headings) and the referenced file exists.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "plans_reference_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "agents_md_under_300_lines",
+      "title": "AGENTS.md is under 300 lines",
+      "description": "AGENTS.md must be 300 lines or fewer.",
+      "priority": 1,
+      "weight": 9.68,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_line_count_under_300",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P1",
+      "priority_multiplier": 3
+    },
+    {
+      "id": "config_toml_exists",
+      "title": "config.toml exists",
+      "description": "config.toml exists at repo root, repo .codex/config.toml, or ~/.codex/config.toml.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "config_toml_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "project_context_specified",
+      "title": "Project directory context is clear",
+      "description": "AGENTS docs include explicit project paths with short context for what each path is used for.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "project_context",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "build_test_commands_exist",
+      "title": "Build/test commands are copy-pastable",
+      "description": "AGENTS docs or referenced skills provide concrete build/test commands with no placeholders.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "commands",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loops_documented",
+      "title": "Dev/build/test loop is documented",
+      "description": "AGENTS docs describe ordering, when to run, and success criteria for one or more dev/build/test loops.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "loop_quality",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loop_execution",
+      "title": "Dev/build/test loop executes",
+      "description": "Execute documented loop (setup/dev/build/test) and validate outcomes.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "HYBRID",
+      "scope": "cwd",
+      "execute_required": true,
+      "evaluator_prompt_id": "execution_explanation",
+      "deterministic_rule_id": "execution_summary_status",
+      "deterministic_rule_params": {
+        "summary_path": "execution_summary.json"
+      },
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    }
+  ],
+  "results": {
+    "agents_md_exists": {
+      "status": "PASS",
+      "rationale": "AGENTS.md exists in the current directory.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "plans_md_exists": {
+      "status": "PASS",
+      "rationale": "Referenced planning markdown file(s) exist and follow planning conventions.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "# AGENTS.md"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Detailed implementation and release plan lives in `PLANS.md` at workspace root."
+        }
+      ],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "agents_md_under_300_lines": {
+      "status": "PASS",
+      "rationale": "AGENTS.md has 39 lines (<= 300).",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "config_toml_exists": {
+      "status": "PASS",
+      "rationale": "config.toml found at: /Users/fadelwaheed/.codex/config.toml.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "project_context_specified": {
+      "status": "PASS",
+      "rationale": "AGENTS.md clearly defines workspace root, project path, source path, and test target locations, providing sufficient context for an agent to operate deterministically.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Workspace root: `/Users/fadelwaheed/Desktop/untitled folder`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "- Main app project: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar`"
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.95
+    },
+    "build_test_commands_exist": {
+      "status": "PASS",
+      "rationale": "AGENTS.md includes explicit and runnable commands for project generation, full suite tests, and split test lanes.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "`xcodegen`"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS'`"
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.95
+    },
+    "dev_build_test_loops_documented": {
+      "status": "PASS",
+      "rationale": "The workflow defines an ordered loop from implementation through targeted tests, full-suite gate, and release criteria.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+          "quote": "## Dev/Build/Test Loop"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/PLANS.md",
+          "quote": "### Execution Order"
+        }
+      ],
+      "recommendations": [],
+      "confidence": 0.92
+    },
+    "dev_build_test_loop_execution": {
+      "status": "NOT_RUN",
+      "rationale": "Read-only mode selected; no execution plan was run.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Run execute mode when you want readiness to validate loop execution behavior."
+      ],
+      "confidence": 1.0
+    }
+  },
+  "execution_summary": null,
+  "scorecard": {
+    "score_total_raw": 87.1,
+    "score_total": 87,
+    "per_check_contributions": {
+      "agents_md_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "plans_md_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "agents_md_under_300_lines": {
+        "status": "PASS",
+        "weight": 9.68,
+        "contribution": 9.68,
+        "priority": 1,
+        "priority_label": "P1"
+      },
+      "config_toml_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "project_context_specified": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "build_test_commands_exist": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loops_documented": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loop_execution": {
+        "status": "NOT_RUN",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      }
+    },
+    "counts": {
+      "PASS": 7,
+      "WARN": 0,
+      "FAIL": 0,
+      "NOT_RUN": 1
+    },
+    "overall_status": "WARN"
+  }
+}

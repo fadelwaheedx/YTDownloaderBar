@@ -1,0 +1,4 @@
+# Netscape HTTP Cookie File
+# This is a QA sample in correct cookie-file format.
+.youtube.com	TRUE	/	TRUE	2145916800	CONSENT	PENDING+999
+.youtube.com	TRUE	/	TRUE	2145916800	SOCS	CAI

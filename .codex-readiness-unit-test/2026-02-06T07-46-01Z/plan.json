@@ -1,0 +1,19 @@
+{
+  "project_dir": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+  "cwd": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+  "commands": [
+    {
+      "label": "generate-project",
+      "cmd": "xcodegen"
+    },
+    {
+      "label": "all-tests-plan",
+      "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -testPlan AllTests"
+    },
+    {
+      "label": "ui-scenario-workflow",
+      "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -only-testing YTDownloaderBarUITests/YTDownloaderBarUITests/testFullMultipleScenariosWorkflow"
+    }
+  ],
+  "env": {}
+}

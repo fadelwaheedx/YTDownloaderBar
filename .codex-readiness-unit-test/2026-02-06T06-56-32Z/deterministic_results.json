@@ -1,0 +1,47 @@
+{
+  "results": {
+    "agents_md_exists": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing in the current directory.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md in the current directory with onboarding context."
+      ],
+      "confidence": 1.0
+    },
+    "plans_md_exists": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing; cannot resolve referenced plans file.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md that references a plans markdown file."
+      ],
+      "confidence": 1.0
+    },
+    "agents_md_under_300_lines": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing; cannot verify line count.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md in the current directory with onboarding context."
+      ],
+      "confidence": 1.0
+    },
+    "config_toml_exists": {
+      "status": "PASS",
+      "rationale": "config.toml found at: /Users/fadelwaheed/.codex/config.toml.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "dev_build_test_loop_execution": {
+      "status": "NOT_RUN",
+      "rationale": "Execution summary not found; execution was not run.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Run execute mode to validate the documented dev/build/test loop."
+      ],
+      "confidence": 1.0
+    }
+  }
+}

@@ -1,0 +1,75 @@
+import Foundation
+
+struct JobFactory {
+    static func makeJob(urls: [String], settings: SettingsModel) -> DownloadJob {
+        var job = DownloadJob(urls: urls)
+        job.mediaType = settings.mediaType
+        job.videoQuality = settings.videoQuality
+        job.compatibility = settings.compatibility
+        job.audioFormat = settings.audioFormat
+        job.playlistMode = settings.playlistMode
+        job.playlistStart = settings.playlistStart
+        job.playlistEnd = settings.playlistEnd
+        job.subtitleMode = settings.subtitleMode
+        job.subtitleLanguage = settings.subtitleLanguage
+        job.authMode = settings.authMode
+        job.browserName = settings.browserName
+        job.cookiesFilePath = settings.cookiesFilePath
+        job.outputFolder = settings.outputFolder
+        job.outputTemplate = settings.outputTemplate
+        job.rateLimit = settings.rateLimit
+        job.fragments = settings.fragments
+        job.concurrentDownloads = settings.concurrentDownloads
+        job.aria2cConnections = settings.aria2cConnections
+        job.runInBackground = settings.runInBackground
+        job.openFolderWhenDone = settings.openFolderWhenDone
+        return applyPerformanceProfile(job: job, profile: settings.performanceProfile)
+    }
+
+    private static func applyPerformanceProfile(job: DownloadJob, profile: PerformanceProfile) -> DownloadJob {
+        var updated = job
+        let onBattery = BatteryDetector.isOnBattery()
+        if onBattery {
+            updated.fragments = 4
+            updated.concurrentDownloads = min(updated.concurrentDownloads, 2)
+            updated.aria2cConnections = min(updated.aria2cConnections, 4)
+            if updated.rateLimit == nil { updated.rateLimit = "1M" }
+            return updated
+        }
+
+        switch profile {
+        case .balanced:
+            updated.fragments = 16
+            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
+            updated.aria2cConnections = 8
+        case .highThroughput:
+            updated.fragments = 24
+            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 8))
+            updated.aria2cConnections = 12
+        case .batterySaver:
+            updated.fragments = 4
+            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 2))
+            updated.aria2cConnections = 4
+            if updated.rateLimit == nil { updated.rateLimit = "1M" }
+        case .custom:
+            break
+        }
+        return updated
+    }
+}
+
+struct BatteryDetector {
+    static func isOnBattery() -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["-g", "batt"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = Pipe()
+        do { try process.run() } catch { return false }
+        process.waitUntilExit()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        guard let text = String(data: data, encoding: .utf8) else { return false }
+        return text.contains("Battery Power")
+    }
+}

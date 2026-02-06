@@ -1,0 +1,48 @@
+{
+  "run_context": {
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder",
+    "repo_root": "/Users/fadelwaheed/Desktop/untitled folder",
+    "run_dir": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-37-56Z",
+    "run_id": "2026-02-06T07-37-56Z",
+    "timestamp": "2026-02-06T07:37:56.680109+00:00"
+  },
+  "agents_md": {
+    "exists": true,
+    "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md"
+  },
+  "plans_md": {
+    "exists": true,
+    "path": "/Users/fadelwaheed/Desktop/untitled folder/PLANS.md"
+  },
+  "skills": {
+    "roots": [],
+    "referenced": [],
+    "resolved": [],
+    "missing": []
+  },
+  "snippets": [
+    {
+      "path": "/Users/fadelwaheed/Desktop/untitled folder/AGENTS.md",
+      "snippet": "# AGENTS.md\n\n## Project Context\n- Workspace root: `/Users/fadelwaheed/Desktop/untitled folder`\n- Main app project: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar`\n- App source: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar`\n- Unit tests: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests`\n- UI tests: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarUITests`\n- Scripts and artifacts for readiness checks: `/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test`\n\n## Planning Reference\n- Detailed implementation and release plan lives in `PLANS.md` at workspace root.\n\n## Build and Test Commands\nRun all commands from:\n`cd \"/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar\"`\n\n1. Generate Xcode project:\n`xcodegen`\n2. Full test suite:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS'`\n3. Unit + integration only:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests`\n4. UI tests only:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests`\n\n## Dev/Build/Test Loop\n1. Update code in `YTDownloaderBar/YTDownloaderBar`.\n2. Run targeted tests first:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests`\n3. Run UI regression:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests`\n4. Run full suite as release gate:\n`xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS'`\n\n## Success Criteria\n- No failing tests in unit, integration, or UI suites.\n- Menu bar agent behavior unchanged (`LSUIElement=true`)..."
+    }
+  ],
+  "inferred": {
+    "candidate_commands": [
+      "/Users/fadelwaheed/Desktop/untitled folder",
+      "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+      "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar",
+      "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests",
+      "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarUITests",
+      "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test",
+      "PLANS.md",
+      "cd \"/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar\"",
+      "xcodegen",
+      "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS'",
+      "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests",
+      "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests",
+      "YTDownloaderBar/YTDownloaderBar",
+      "LSUIElement=true"
+    ],
+    "repo_signals": []
+  }
+}

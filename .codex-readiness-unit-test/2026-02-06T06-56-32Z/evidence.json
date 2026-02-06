@@ -1,0 +1,28 @@
+{
+  "run_context": {
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder",
+    "repo_root": "/Users/fadelwaheed/Desktop/untitled folder",
+    "run_dir": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z",
+    "run_id": "2026-02-06T06-56-32Z",
+    "timestamp": "2026-02-06T06:56:32.752757+00:00"
+  },
+  "agents_md": {
+    "exists": false,
+    "path": null
+  },
+  "plans_md": {
+    "exists": false,
+    "path": null
+  },
+  "skills": {
+    "roots": [],
+    "referenced": [],
+    "resolved": [],
+    "missing": []
+  },
+  "snippets": [],
+  "inferred": {
+    "candidate_commands": [],
+    "repo_signals": []
+  }
+}

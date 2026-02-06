@@ -1,0 +1,314 @@
+{
+  "schema_version": "1.0",
+  "tool_name": "codex-readiness-unit-test",
+  "tool_version": "0.1.0",
+  "run_context": {
+    "cwd": "/Users/fadelwaheed/Desktop/untitled folder",
+    "repo_root": "/Users/fadelwaheed/Desktop/untitled folder",
+    "run_dir": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z",
+    "run_id": "2026-02-06T06-56-32Z",
+    "timestamp": "2026-02-06T06:56:32.752757+00:00"
+  },
+  "enabled_checks": [
+    {
+      "id": "agents_md_exists",
+      "title": "AGENTS.md exists (cwd)",
+      "description": "Verify AGENTS.md exists in the current working directory.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "plans_md_exists",
+      "title": "Referenced planning markdown exists",
+      "description": "Verify AGENTS.md references a planning markdown file (plan-named or with planning headings) and the referenced file exists.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "plans_reference_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "agents_md_under_300_lines",
+      "title": "AGENTS.md is under 300 lines",
+      "description": "AGENTS.md must be 300 lines or fewer.",
+      "priority": 1,
+      "weight": 9.68,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "agents_line_count_under_300",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P1",
+      "priority_multiplier": 3
+    },
+    {
+      "id": "config_toml_exists",
+      "title": "config.toml exists",
+      "description": "config.toml exists at repo root, repo .codex/config.toml, or ~/.codex/config.toml.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "DETERMINISTIC",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": null,
+      "deterministic_rule_id": "config_toml_exists",
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "project_context_specified",
+      "title": "Project directory context is clear",
+      "description": "AGENTS docs include explicit project paths with short context for what each path is used for.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "project_context",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "build_test_commands_exist",
+      "title": "Build/test commands are copy-pastable",
+      "description": "AGENTS docs or referenced skills provide concrete build/test commands with no placeholders.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "commands",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loops_documented",
+      "title": "Dev/build/test loop is documented",
+      "description": "AGENTS docs describe ordering, when to run, and success criteria for one or more dev/build/test loops.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "LLM",
+      "scope": "cwd",
+      "execute_required": false,
+      "evaluator_prompt_id": "loop_quality",
+      "deterministic_rule_id": null,
+      "deterministic_rule_params": {},
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    },
+    {
+      "id": "dev_build_test_loop_execution",
+      "title": "Dev/build/test loop executes",
+      "description": "Execute documented loop (setup/dev/build/test) and validate outcomes.",
+      "priority": 0,
+      "weight": 12.9,
+      "type": "HYBRID",
+      "scope": "cwd",
+      "execute_required": true,
+      "evaluator_prompt_id": "execution_explanation",
+      "deterministic_rule_id": "execution_summary_status",
+      "deterministic_rule_params": {
+        "summary_path": "execution_summary.json"
+      },
+      "enabled_by_default": true,
+      "priority_label": "P0",
+      "priority_multiplier": 4
+    }
+  ],
+  "results": {
+    "agents_md_exists": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing in the current directory.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md in the current directory with onboarding context."
+      ],
+      "confidence": 1.0
+    },
+    "plans_md_exists": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing; cannot resolve referenced plans file.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md that references a plans markdown file."
+      ],
+      "confidence": 1.0
+    },
+    "agents_md_under_300_lines": {
+      "status": "FAIL",
+      "rationale": "AGENTS.md is missing; cannot verify line count.",
+      "evidence_quotes": [],
+      "recommendations": [
+        "Add an AGENTS.md in the current directory with onboarding context."
+      ],
+      "confidence": 1.0
+    },
+    "config_toml_exists": {
+      "status": "PASS",
+      "rationale": "config.toml found at: /Users/fadelwaheed/.codex/config.toml.",
+      "evidence_quotes": [],
+      "recommendations": [],
+      "confidence": 1.0
+    },
+    "project_context_specified": {
+      "status": "FAIL",
+      "rationale": "No AGENTS.md exists in the current workspace, so project paths and their usage context are not documented for this repository.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/evidence.json",
+          "quote": "\"agents_md\": {\n    \"exists\": false"
+        }
+      ],
+      "recommendations": [
+        "Add AGENTS.md at repo root and explicitly list project paths with a one-line purpose for each."
+      ],
+      "confidence": 0.99
+    },
+    "build_test_commands_exist": {
+      "status": "FAIL",
+      "rationale": "No AGENTS.md or resolved skill references were found in evidence, and no candidate build/test commands were inferred for this workspace.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/evidence.json",
+          "quote": "\"skills\": {\n    \"resolved\": []"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/evidence.json",
+          "quote": "\"candidate_commands\": []"
+        }
+      ],
+      "recommendations": [
+        "Document copy-paste build/test commands in AGENTS.md or a referenced SKILL.md."
+      ],
+      "confidence": 0.98
+    },
+    "dev_build_test_loops_documented": {
+      "status": "FAIL",
+      "rationale": "There is no documented dev/build/test loop in repository-level guidance because AGENTS.md is missing and no loop artifacts were discovered.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/evidence.json",
+          "quote": "\"agents_md\": {\n    \"exists\": false"
+        },
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/evidence.json",
+          "quote": "\"repo_signals\": []"
+        }
+      ],
+      "recommendations": [
+        "Add an ordered loop section that defines setup, build, test, and success criteria."
+      ],
+      "confidence": 0.97
+    },
+    "dev_build_test_loop_execution": {
+      "status": "NOT_RUN",
+      "rationale": "Read-only mode selected; execution checks are intentionally not run.",
+      "evidence_quotes": [
+        {
+          "path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T06-56-32Z/deterministic_results.json",
+          "quote": "\"dev_build_test_loop_execution\": {\n      \"status\": \"NOT_RUN\""
+        }
+      ],
+      "recommendations": [
+        "Run execute mode with a confirmed plan.json to validate loop execution."
+      ],
+      "confidence": 1.0
+    }
+  },
+  "execution_summary": null,
+  "scorecard": {
+    "score_total_raw": 12.9,
+    "score_total": 13,
+    "per_check_contributions": {
+      "agents_md_exists": {
+        "status": "FAIL",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "plans_md_exists": {
+        "status": "FAIL",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "agents_md_under_300_lines": {
+        "status": "FAIL",
+        "weight": 9.68,
+        "contribution": 0.0,
+        "priority": 1,
+        "priority_label": "P1"
+      },
+      "config_toml_exists": {
+        "status": "PASS",
+        "weight": 12.9,
+        "contribution": 12.9,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "project_context_specified": {
+        "status": "FAIL",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "build_test_commands_exist": {
+        "status": "FAIL",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loops_documented": {
+        "status": "FAIL",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      },
+      "dev_build_test_loop_execution": {
+        "status": "NOT_RUN",
+        "weight": 12.9,
+        "contribution": 0.0,
+        "priority": 0,
+        "priority_label": "P0"
+      }
+    },
+    "counts": {
+      "PASS": 1,
+      "WARN": 0,
+      "FAIL": 6,
+      "NOT_RUN": 1
+    },
+    "overall_status": "FAIL"
+  }
+}

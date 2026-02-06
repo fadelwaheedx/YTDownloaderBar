@@ -1,0 +1,6 @@
+.DS_Store
+.venv-security-ownership-map/
+ownership-map-out/
+YT.app/
+YTDownloaderBar/build/
+YTDownloaderBar/xcresults/

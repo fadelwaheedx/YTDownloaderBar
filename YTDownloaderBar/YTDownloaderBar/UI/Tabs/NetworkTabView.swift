@@ -1,0 +1,52 @@
+import SwiftUI
+
+struct NetworkTabView: View {
+    @ObservedObject var viewModel: AppViewModel
+
+    var body: some View {
+        let settings = $viewModel.settingsStore.model
+
+        DSSectionCard(title: "Authentication", subtitle: "Cookies and browser sessions") {
+            Picker("Auth Mode", selection: settings.authMode) {
+                Text("None").tag(AuthMode.none)
+                Text("Cookies from Browser").tag(AuthMode.cookiesFromBrowser)
+                Text("Cookies File").tag(AuthMode.cookiesFile)
+            }
+            .pickerStyle(.segmented)
+
+            if settings.authMode.wrappedValue == .cookiesFromBrowser {
+                TextField("Browser (chrome, firefox, safari)", text: Binding(
+                    get: { settings.browserName.wrappedValue ?? "chrome" },
+                    set: { settings.browserName.wrappedValue = $0 }
+                ))
+            }
+            if settings.authMode.wrappedValue == .cookiesFile {
+                TextField("Cookies file path", text: Binding(
+                    get: { settings.cookiesFilePath.wrappedValue ?? "" },
+                    set: { settings.cookiesFilePath.wrappedValue = $0 }
+                ))
+            }
+        }
+
+        DSSectionCard(title: "Proxy / Socks", subtitle: "Advanced network routing") {
+            Picker("Proxy Type", selection: settings.proxyType) {
+                Text("No Proxy").tag(ProxyType.none)
+                Text("HTTP Proxy").tag(ProxyType.http)
+                Text("Socks5").tag(ProxyType.socks5)
+                Text("Socks4").tag(ProxyType.socks4)
+            }
+            .pickerStyle(.segmented)
+
+            HStack {
+                TextField("Address", text: settings.proxyAddress)
+                TextField("Port", value: settings.proxyPort, formatter: NumberFormatter())
+                    .frame(width: 100)
+            }
+            HStack {
+                TextField("User", text: settings.proxyUser)
+                SecureField("Password", text: settings.proxyPassword)
+            }
+            DSHelperText(text: "Proxy fields are stored locally in app settings. Leave blank to disable.")
+        }
+    }
+}

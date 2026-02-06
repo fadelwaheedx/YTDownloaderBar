@@ -1,0 +1,32 @@
+{
+  "configurations" : [
+    {
+      "id" : "89602676-C0D5-4C6C-82B6-6AEA10CEA5F0",
+      "name" : "All Coverage",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : true,
+    "testTimeoutsEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:YTDownloaderBar.xcodeproj",
+        "identifier" : "166A38DA87EFA9BDC3508204",
+        "name" : "YTDownloaderBarTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:YTDownloaderBar.xcodeproj",
+        "identifier" : "942B6540E936F98D1D6EE95C",
+        "name" : "YTDownloaderBarUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

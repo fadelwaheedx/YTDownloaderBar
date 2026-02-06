@@ -1,0 +1,57 @@
+{
+  "plan_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/plan.json",
+  "project_dir": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+  "cwd": "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar",
+  "soft_timeout_seconds": 600,
+  "hard_timeout_multiplier": 3,
+  "steps": [
+    {
+      "cmd": "xcodegen",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 0.08,
+      "soft_timeout_seconds": 600,
+      "hard_timeout_seconds": 1800,
+      "soft_timeout_exceeded": false,
+      "hard_timeout_exceeded": false,
+      "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/01-generate-project.log",
+      "started_at": "2026-02-06T07:48:37.144124+00:00",
+      "ended_at": "2026-02-06T07:48:37.225522+00:00",
+      "label": "generate-project",
+      "denylisted": false
+    },
+    {
+      "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -testPlan AllTests",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 170.16,
+      "soft_timeout_seconds": 600,
+      "hard_timeout_seconds": 1800,
+      "soft_timeout_exceeded": false,
+      "hard_timeout_exceeded": false,
+      "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/02-all-tests-plan.log",
+      "started_at": "2026-02-06T07:48:37.225675+00:00",
+      "ended_at": "2026-02-06T07:51:27.383686+00:00",
+      "label": "all-tests-plan",
+      "denylisted": false
+    },
+    {
+      "cmd": "xcodebuild test -project \"YTDownloaderBar.xcodeproj\" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64,name=My Mac' -only-testing YTDownloaderBarUITests/YTDownloaderBarUITests/testFullMultipleScenariosWorkflow",
+      "status": "PASS",
+      "exit_code": 0,
+      "duration_seconds": 19.84,
+      "soft_timeout_seconds": 600,
+      "hard_timeout_seconds": 1800,
+      "soft_timeout_exceeded": false,
+      "hard_timeout_exceeded": false,
+      "log_path": "/Users/fadelwaheed/Desktop/untitled folder/.codex-readiness-unit-test/2026-02-06T07-46-01Z/logs/03-ui-scenario-workflow.log",
+      "started_at": "2026-02-06T07:51:27.388224+00:00",
+      "ended_at": "2026-02-06T07:51:47.231915+00:00",
+      "label": "ui-scenario-workflow",
+      "denylisted": false
+    }
+  ],
+  "overall_status": "PASS",
+  "started_at": "2026-02-06T07:48:37.144124+00:00",
+  "ended_at": "2026-02-06T07:51:47.231915+00:00"
+}
