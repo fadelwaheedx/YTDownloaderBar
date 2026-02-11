@@ -17,12 +17,15 @@ struct JobFactory {
         job.cookiesFilePath = settings.cookiesFilePath
         job.outputFolder = settings.outputFolder
         job.outputTemplate = settings.outputTemplate
+        job.outputConflictPolicy = settings.outputConflictPolicy
+        job.extraYtDlpArguments = settings.extraYtDlpArguments
         job.rateLimit = settings.rateLimit
         job.fragments = settings.fragments
         job.concurrentDownloads = settings.concurrentDownloads
         job.aria2cConnections = settings.aria2cConnections
         job.runInBackground = settings.runInBackground
         job.openFolderWhenDone = settings.openFolderWhenDone
+        job.hidePersonalInformation = settings.hidePersonalInformation
         return applyPerformanceProfile(job: job, profile: settings.performanceProfile)
     }
 

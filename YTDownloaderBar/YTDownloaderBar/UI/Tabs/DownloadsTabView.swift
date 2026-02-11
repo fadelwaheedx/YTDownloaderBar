@@ -7,6 +7,7 @@ struct DownloadsTabView: View {
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
+        let inputAnalysis = viewModel.urlInputAnalysis(raw: urlText)
 
         DSSectionCard(title: "Quick Run", subtitle: "Paste links and start immediately") {
             TextEditor(text: $urlText)
@@ -19,6 +20,49 @@ struct DownloadsTabView: View {
                 )
                 .accessibilityIdentifier("input-urls")
 
+            HStack(spacing: DS.Spacing.sm) {
+                Text("\(inputAnalysis.readyLinks.count) links ready")
+                    .font(DS.Typography.sectionTitle)
+                    .accessibilityIdentifier("links-ready")
+                if !inputAnalysis.invalidLinks.isEmpty {
+                    DSBadge(text: "\(inputAnalysis.invalidLinks.count) invalid", color: DS.Colors.danger)
+                }
+                if !inputAnalysis.duplicateLinks.isEmpty {
+                    DSBadge(text: "\(inputAnalysis.duplicateLinks.count) duplicates", color: DS.Colors.warning)
+                }
+                if !inputAnalysis.blockedLinks.isEmpty {
+                    DSBadge(text: "\(inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
+                }
+                Spacer()
+            }
+
+            if !inputAnalysis.rows.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        ForEach(inputAnalysis.rows) { row in
+                            HStack(spacing: DS.Spacing.xs) {
+                                Image(systemName: rowIcon(row.state))
+                                    .foregroundStyle(rowColor(row.state))
+                                Text(row.token)
+                                    .font(DS.Typography.caption)
+                                    .lineLimit(1)
+                                Spacer()
+                                Text(row.state.rawValue.capitalized)
+                                    .font(DS.Typography.caption)
+                                    .foregroundStyle(rowColor(row.state))
+                            }
+                        }
+                    }
+                    .padding(DS.Spacing.xs)
+                }
+                .frame(minHeight: 60, maxHeight: 140)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.sm)
+                        .fill(DS.Colors.subtleBackground)
+                )
+                .accessibilityIdentifier("url-analysis-list")
+            }
+
             HStack {
                 Button("Paste from Clipboard") {
                     urlText = NSPasteboard.general.string(forType: .string) ?? ""
@@ -27,12 +71,111 @@ struct DownloadsTabView: View {
                     let urls = URLParser.split(raw: urlText)
                     viewModel.startDownload(urls: urls)
                 }
+                .disabled(inputAnalysis.readyLinks.isEmpty)
                 .accessibilityIdentifier("start-download")
                 Spacer()
-                if viewModel.downloadUIState.isCancelable {
+                if viewModel.downloadUIState.phase == .canceling {
+                    Text("Cancelling...")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.warning)
+                        .accessibilityIdentifier("cancelling-state")
+                } else if viewModel.downloadUIState.isCancelable {
                     Button("Cancel") {
                         viewModel.cancel()
                     }
+                }
+            }
+        }
+
+        DSSectionCard(title: "Smart Presets", subtitle: "Choose speed/quality profile before starting") {
+            Picker("Preset", selection: $viewModel.selectedPreset) {
+                ForEach(SmartPreset.allCases) { preset in
+                    Text(preset.title).tag(preset)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("preset-picker")
+
+            HStack {
+                Button("Apply Preset") {
+                    viewModel.applySmartPreset(viewModel.selectedPreset)
+                }
+                .accessibilityIdentifier("apply-preset")
+                Spacer()
+            }
+
+            Text("Args summary: \(viewModel.presetArgumentSummary(viewModel.selectedPreset))")
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .accessibilityIdentifier("preset-arg-summary")
+        }
+
+        DSSectionCard(title: "Queue", subtitle: "Per-link run states and retry controls") {
+            HStack(spacing: DS.Spacing.sm) {
+                DSBadge(text: "\(viewModel.queueReadyCount) queued", color: DS.Colors.primaryAccent)
+                DSBadge(text: "\(viewModel.queueRunningCount) active", color: DS.Colors.warning)
+                DSBadge(text: "\(viewModel.queueFailedCount) failed", color: DS.Colors.danger)
+                Spacer()
+                Button("Retry all failed") {
+                    viewModel.retryAllFailed()
+                }
+                .disabled(viewModel.queueFailedCount == 0)
+                .accessibilityIdentifier("queue-retry-all")
+            }
+
+            if viewModel.queueItems.isEmpty {
+                DSHelperText(text: "No queued links yet.")
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        ForEach(viewModel.queueItems) { item in
+                            HStack(spacing: DS.Spacing.xs) {
+                                DSBadge(text: queueLabel(item.state), color: queueColor(item.state))
+                                Text(item.url)
+                                    .font(DS.Typography.caption)
+                                    .lineLimit(1)
+                                Spacer()
+                                if item.state == .failed || item.state == .canceled {
+                                    Button("Retry") {
+                                        viewModel.retryQueueItem(item.id)
+                                    }
+                                    .accessibilityIdentifier("queue-retry-\(item.id.uuidString)")
+                                }
+                                Button("Remove") {
+                                    viewModel.removeQueueItem(item.id)
+                                }
+                                .accessibilityIdentifier("queue-remove-\(item.id.uuidString)")
+                            }
+                            if let message = item.lastErrorMessage, !message.isEmpty {
+                                Text(message)
+                                    .font(DS.Typography.caption)
+                                    .foregroundStyle(DS.Colors.secondaryText)
+                            }
+                        }
+                    }
+                    .padding(DS.Spacing.xs)
+                }
+                .frame(minHeight: 80, maxHeight: 190)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.sm)
+                        .fill(DS.Colors.subtleBackground)
+                )
+                .accessibilityIdentifier("queue-list")
+            }
+        }
+
+        if let category = viewModel.lastErrorCategory, let message = viewModel.lastErrorMessage {
+            DSSectionCard(title: "Last Error", subtitle: viewModel.errorCategoryTitle(category)) {
+                Text(message)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.secondaryText)
+                    .lineLimit(3)
+                HStack {
+                    Button(viewModel.errorActionTitle(category)) {
+                        viewModel.performErrorAction(for: category)
+                    }
+                    .accessibilityIdentifier("error-action-button")
+                    Spacer()
                 }
             }
         }
@@ -136,9 +279,76 @@ struct DownloadsTabView: View {
                 }
             }
             TextField("Filename template", text: settings.outputTemplate)
+            Picker("If file exists", selection: settings.outputConflictPolicy) {
+                Text("Skip").tag(OutputConflictPolicy.skip)
+                Text("Overwrite").tag(OutputConflictPolicy.overwrite)
+                Text("Auto-rename").tag(OutputConflictPolicy.autoRename)
+            }
+            .accessibilityIdentifier("output-conflict-policy")
+            DSHelperText(text: "Auto-rename appends a unique suffix per queued link.")
 
             Toggle("Run in background", isOn: settings.runInBackground)
             Toggle("Open folder when done", isOn: settings.openFolderWhenDone)
+        }
+    }
+
+    private func rowColor(_ state: URLInputRowState) -> Color {
+        switch state {
+        case .valid:
+            return DS.Colors.success
+        case .duplicate:
+            return DS.Colors.warning
+        case .invalid:
+            return DS.Colors.danger
+        case .blocked:
+            return DS.Colors.danger
+        }
+    }
+
+    private func rowIcon(_ state: URLInputRowState) -> String {
+        switch state {
+        case .valid:
+            return "checkmark.circle.fill"
+        case .duplicate:
+            return "doc.on.doc.fill"
+        case .invalid:
+            return "xmark.circle.fill"
+        case .blocked:
+            return "hand.raised.fill"
+        }
+    }
+
+    private func queueColor(_ state: QueueItemState) -> Color {
+        switch state {
+        case .queued:
+            return DS.Colors.primaryAccent
+        case .running:
+            return DS.Colors.warning
+        case .canceling:
+            return DS.Colors.warning
+        case .success:
+            return DS.Colors.success
+        case .failed:
+            return DS.Colors.danger
+        case .canceled:
+            return DS.Colors.secondaryText
+        }
+    }
+
+    private func queueLabel(_ state: QueueItemState) -> String {
+        switch state {
+        case .queued:
+            return "Queued"
+        case .running:
+            return "Running"
+        case .canceling:
+            return "Cancelling"
+        case .success:
+            return "Done"
+        case .failed:
+            return "Failed"
+        case .canceled:
+            return "Canceled"
         }
     }
 }

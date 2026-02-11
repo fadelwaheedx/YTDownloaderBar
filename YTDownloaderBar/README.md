@@ -13,9 +13,9 @@ open YTDownloaderBar.xcodeproj
 Then Build & Run in Xcode 15+.
 
 ## Dependencies
-Install required tools:
+Install tools:
 - `yt-dlp`
-- `ffmpeg` (for merges)
+- `ffmpeg` (recommended for merges/post-processing)
 - `aria2c` (optional)
 
 Example (Homebrew):
@@ -28,7 +28,7 @@ From Xcode: Product > Test
 
 From CLI (after Xcode project is set up):
 ```
-xcodebuild test -scheme YTDownloaderBar -destination 'platform=macOS'
+xcodebuild test -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64'
 ```
 
 Run strict full coverage via test plan (unit + UI + performance + coverage):
@@ -43,18 +43,25 @@ xcodebuild test \
 ### Focused test runs
 Unit + integration only:
 ```
-xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -only-testing:YTDownloaderBarTests
 ```
 
 UI tests only:
 ```
-xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarUITests
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -only-testing:YTDownloaderBarUITests
 ```
 
 Performance tests only:
 ```
-xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests/URLParserPerformanceTests
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -only-testing:YTDownloaderBarTests/URLParserPerformanceTests
 ```
+
+One-command release gate (tests + macOS release checks):
+```
+make test-release
+```
+Artifacts are written under:
+`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/xcresults/`
 
 ## Release and Notarization
 Export options are checked in at:
@@ -64,7 +71,7 @@ Store notarization credentials in Keychain profile (recommended):
 ```
 ./scripts/setup_notary_credentials.sh \
   --profile notary-profile \
-  --apple-id "you@example.com" \
+  --apple-id "your-apple-id@icloud.com" \
   --team-id "YOURTEAMID"
 ```
 
@@ -120,8 +127,9 @@ Full scenario packs and coverage matrix:
 
 6. Dependencies and onboarding
 - Missing `yt-dlp` shows onboarding/install guidance.
-- Missing `ffmpeg` warning appears for video jobs.
+- Missing `ffmpeg` shows optional-tool advisory (does not block start).
 - Install banner appears only when tools are missing.
+- Install action uses `Install Only Missing Tools` and supports `Open Command…` (pre-typed, not auto-run).
 - "View Install Log" opens `~/Library/Application Support/YTDownloaderBar/install.log`.
 
 7. Runtime behavior

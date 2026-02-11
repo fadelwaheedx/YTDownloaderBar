@@ -1,0 +1,10 @@
+#!/bin/bash
+
+if [[ "$1" == "--help" ]]; then
+  sleep 30
+  echo "--concurrent-downloads"
+  exit 0
+fi
+
+echo "[download] 100.0% of 10.00MiB at 1.00MiB/s ETA 00:00"
+exit 0

@@ -21,7 +21,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.mediaType = .videoWithAudio
         job.videoQuality = .max720
         job.compatibility = .appleCompatible
@@ -40,7 +40,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.mediaType = .audioOnly
         job.audioFormat = .mp3
 
@@ -50,13 +50,49 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("--embed-thumbnail"))
     }
 
+    func testOutputConflictSkipAddsNoOverwriteFlags() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputConflictPolicy = .skip
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertTrue(plan.args.contains("--no-overwrites"))
+        XCTAssertTrue(plan.args.contains("--continue"))
+    }
+
+    func testOutputConflictOverwriteAddsForceOverwrite() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputConflictPolicy = .overwrite
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertTrue(plan.args.contains("--force-overwrites"))
+        XCTAssertFalse(plan.args.contains("--no-overwrites"))
+    }
+
+    func testOutputConflictAutoRenameAppendsUniqueTemplateSuffix() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputConflictPolicy = .autoRename
+        job.outputTemplate = "%(title)s.%(ext)s"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let outputFlagIndex = plan.args.firstIndex(of: "-o"), plan.args.indices.contains(outputFlagIndex + 1) else {
+            XCTFail("Missing output argument")
+            return
+        }
+        let outputValue = plan.args[outputFlagIndex + 1]
+        XCTAssertTrue(outputValue.contains("["))
+        XCTAssertTrue(outputValue.contains("].%(ext)s"))
+    }
+
     func testPlaylistRangeArgs() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com/playlist"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
         job.playlistMode = .range
         job.playlistStart = 300
         job.playlistEnd = 350
@@ -75,7 +111,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com/playlist"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
         job.playlistMode = .range
         job.playlistStart = 1
         job.playlistEnd = nil
@@ -91,7 +127,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://youtube.com/watch?v=abc"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.compatibility = .androidWorkaround
         job.authMode = .cookiesFromBrowser
         job.browserName = "chrome"
@@ -109,7 +145,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: aria2URL
         )
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.subtitleMode = .auto
         job.subtitleLanguage = "fr"
         job.rateLimit = "1M"
@@ -125,13 +161,30 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains(aria2URL.path))
     }
 
+    func testExtraYTDlpArgumentsAreTokenizedAndApplied() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.extraYtDlpArguments = "--geo-bypass --download-sections \"*00:10-00:30\" --postprocessor-args 'ffmpeg:-v quiet'"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertTrue(plan.args.contains("--geo-bypass"))
+        XCTAssertTrue(plan.args.contains("--download-sections"))
+        XCTAssertTrue(plan.args.contains("*00:10-00:30"))
+        XCTAssertTrue(plan.args.contains("--postprocessor-args"))
+        XCTAssertTrue(plan.args.contains("ffmpeg:-v quiet"))
+    }
+
     func testVideo1080QualityAddsHeightConstraint() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.mediaType = .videoWithAudio
         job.videoQuality = .max1080
 
@@ -150,7 +203,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.mediaType = .videoWithAudio
         job.compatibility = .forceH264Recode
 
@@ -165,7 +218,7 @@ final class CommandBuilderTests: XCTestCase {
             ffmpeg: nil,
             aria2c: nil
         )
-        var job = DownloadJob(urls: ["https://example.com/playlist"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
         job.playlistMode = .full
         job.concurrentDownloads = 4
 
@@ -173,5 +226,24 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.useMultiProcess)
         XCTAssertFalse(plan.useConcurrentDownloads)
         XCTAssertFalse(plan.args.contains("--concurrent-downloads"))
+    }
+
+    func testSupportsConcurrentDownloadsTimesOutForHungHelpProbe() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub-hang-help"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
+        job.playlistMode = .full
+        job.concurrentDownloads = 4
+
+        let start = Date()
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        let elapsed = Date().timeIntervalSince(start)
+
+        XCTAssertFalse(plan.useConcurrentDownloads)
+        XCTAssertTrue(plan.useMultiProcess)
+        XCTAssertLessThan(elapsed, 5.0)
     }
 }

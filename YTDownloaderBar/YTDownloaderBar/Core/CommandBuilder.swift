@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 struct CommandPlan {
     var args: [String]
@@ -9,6 +10,8 @@ struct CommandPlan {
 }
 
 final class CommandBuilder {
+    private let capabilityProbeTimeout: TimeInterval = 2.0
+
     func supportsConcurrentDownloads(ytDlp: URL) -> Bool {
         let process = Process()
         process.executableURL = ytDlp
@@ -17,7 +20,24 @@ final class CommandBuilder {
         process.standardOutput = out
         process.standardError = out
         do { try process.run() } catch { return false }
-        process.waitUntilExit()
+        // Close the parent-side writer so readDataToEndOfFile can observe EOF.
+        out.fileHandleForWriting.closeFile()
+        let deadline = Date().addingTimeInterval(capabilityProbeTimeout)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+        if process.isRunning {
+            process.terminate()
+            let killDeadline = Date().addingTimeInterval(0.2)
+            while process.isRunning && Date() < killDeadline {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            if process.isRunning {
+                kill(process.processIdentifier, SIGKILL)
+            }
+            process.waitUntilExit()
+            return false
+        }
         let data = out.fileHandleForReading.readDataToEndOfFile()
         guard let text = String(data: data, encoding: .utf8) else { return false }
         return text.contains("concurrent-downloads")
@@ -25,7 +45,8 @@ final class CommandBuilder {
 
     func build(job: DownloadJob, tools: ToolPaths) -> CommandPlan {
         var base = [String]()
-        base.append(contentsOf: ["--add-metadata", "--no-overwrites", "--continue", "--concurrent-fragments", String(job.fragments)])
+        base.append(contentsOf: ["--add-metadata", "--concurrent-fragments", String(job.fragments)])
+        applyOutputConflictPolicy(job: job, base: &base)
 
         if let rate = job.rateLimit, !rate.isEmpty {
             base.append(contentsOf: ["--limit-rate", rate])
@@ -56,7 +77,8 @@ final class CommandBuilder {
             base.append(contentsOf: ["--extractor-args", ytArgs])
         }
 
-        let output = job.outputFolder + "/" + job.outputTemplate
+        let outputTemplate = resolvedOutputTemplate(job: job)
+        let output = job.outputFolder + "/" + outputTemplate
         base.append(contentsOf: ["-o", output])
 
         var formatArgs = [String]()
@@ -83,8 +105,10 @@ final class CommandBuilder {
             if let end = job.playlistEnd { playlistArgs.append(contentsOf: ["--playlist-end", String(end)]) }
         }
 
+        let customArgs = tokenizeArguments(job.extraYtDlpArguments)
+
         var args = base + playlistArgs + formatArgs
-        let noPlaylistArgs = base + ["--no-playlist"] + formatArgs
+        var noPlaylistArgs = base + ["--no-playlist"] + formatArgs
 
         let supports = supportsConcurrentDownloads(ytDlp: tools.ytDlp)
         var useConcurrent = false
@@ -98,7 +122,12 @@ final class CommandBuilder {
             }
         }
 
-        var flatArgs = base + playlistArgs + ["--flat-playlist", "--print", "url"]
+        if !customArgs.isEmpty {
+            args.append(contentsOf: customArgs)
+            noPlaylistArgs.append(contentsOf: customArgs)
+        }
+
+        let flatArgs = base + playlistArgs + customArgs + ["--flat-playlist", "--print", "url"]
 
         return CommandPlan(
             args: args,
@@ -107,6 +136,30 @@ final class CommandBuilder {
             useMultiProcess: useMultiProcess,
             flatPlaylistArgs: flatArgs
         )
+    }
+
+    private func applyOutputConflictPolicy(job: DownloadJob, base: inout [String]) {
+        switch job.outputConflictPolicy {
+        case .skip:
+            base.append(contentsOf: ["--no-overwrites", "--continue"])
+        case .overwrite:
+            base.append("--force-overwrites")
+        case .autoRename:
+            base.append(contentsOf: ["--no-overwrites", "--continue"])
+        }
+    }
+
+    private func resolvedOutputTemplate(job: DownloadJob) -> String {
+        guard job.outputConflictPolicy == .autoRename else {
+            return job.outputTemplate
+        }
+        let suffix = " [\(job.id.uuidString.prefix(8))]"
+        if let dotExtRange = job.outputTemplate.range(of: ".%(ext)s", options: [.backwards]) {
+            var templ = job.outputTemplate
+            templ.insert(contentsOf: suffix, at: dotExtRange.lowerBound)
+            return templ
+        }
+        return job.outputTemplate + suffix
     }
 
     private func qualityFlag(_ quality: VideoQuality) -> String {
@@ -131,5 +184,63 @@ final class CommandBuilder {
         default:
             return nil
         }
+    }
+
+    private func tokenizeArguments(_ raw: String) -> [String] {
+        var tokens = [String]()
+        var current = ""
+        var activeQuote: Character?
+        var isEscaping = false
+
+        for char in raw {
+            if isEscaping {
+                current.append(char)
+                isEscaping = false
+                continue
+            }
+
+            if char == "\\" {
+                if activeQuote == "'" {
+                    current.append(char)
+                } else {
+                    isEscaping = true
+                }
+                continue
+            }
+
+            if let quote = activeQuote {
+                if char == quote {
+                    activeQuote = nil
+                } else {
+                    current.append(char)
+                }
+                continue
+            }
+
+            if char == "\"" || char == "'" {
+                activeQuote = char
+                continue
+            }
+
+            if char.isWhitespace {
+                if !current.isEmpty {
+                    tokens.append(current)
+                    current = ""
+                }
+                continue
+            }
+
+            current.append(char)
+        }
+
+        if isEscaping {
+            current.append("\\")
+        }
+
+        if !current.isEmpty {
+            tokens.append(current)
+        }
+
+        return tokens
     }
 }

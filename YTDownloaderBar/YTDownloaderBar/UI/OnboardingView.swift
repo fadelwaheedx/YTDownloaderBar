@@ -95,6 +95,7 @@ struct OnboardingView: View {
         DSSectionCard(title: "Menu bar downloader", subtitle: "Agent-style workflow") {
             Text("This app runs in your menu bar and executes yt-dlp with process arguments for predictable, script-free downloads.")
             DSHelperText(text: "You can always return to this setup flow from the menu using Onboarding…")
+            DSHelperText(text: "When you choose Open Command, macOS may ask permission to control Terminal. This is used only to prefill install commands.")
             HStack {
                 DSBadge(text: "No Dock icon", color: DS.Colors.primaryAccent)
                 DSBadge(text: "Process-based runner", color: DS.Colors.primaryAccent)
@@ -106,9 +107,21 @@ struct OnboardingView: View {
     private var toolCheckContent: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             DSSectionCard(title: "Tool status", subtitle: "Required before first real download") {
-                statusRow("yt-dlp (required)", path: toolStatus.ytDlp)
-                statusRow("ffmpeg (recommended)", path: toolStatus.ffmpeg)
-                statusRow("aria2c (optional)", path: toolStatus.aria2c)
+                ForEach(ToolPolicy.requiredTools, id: \.self) { tool in
+                    statusRow(
+                        title: "\(tool.rawValue) (required)",
+                        path: toolStatus.path(for: tool),
+                        required: true
+                    )
+                }
+                ForEach(ToolPolicy.optionalTools, id: \.self) { tool in
+                    statusRow(
+                        title: "\(tool.rawValue) (optional)",
+                        path: toolStatus.path(for: tool),
+                        required: false
+                    )
+                }
+                DSHelperText(text: "Required tools block first-run downloads. Optional tools improve throughput but do not block use.")
                 Button("Refresh status") { refresh() }
             }
 
@@ -122,8 +135,10 @@ struct OnboardingView: View {
                     )
 
                 HStack {
-                    Button("Install Missing") { viewModel.installDependencies(mode: .missingOnly) }
+                    Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
+                        .accessibilityIdentifier("install-only-missing-tools")
                     Button("Open Command…") { viewModel.installDependencies(mode: .silentMissingOnly) }
+                        .accessibilityIdentifier("open-install-command")
                     Button(copied ? "Copied" : "Copy Command") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(commandText, forType: .string)
@@ -138,6 +153,12 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(.link)
 
+                if !toolStatus.missingRequired.isEmpty {
+                    DSHelperText(text: "Missing required tools: \(toolStatus.missingRequired.joined(separator: ", ")).")
+                } else if !toolStatus.missingOptional.isEmpty {
+                    DSHelperText(text: "Required tools are installed. Optional tools still missing: \(toolStatus.missingOptional.joined(separator: ", ")).")
+                }
+
                 if showInstallerOutput {
                     InstallDiagnosticConsole(entries: viewModel.installDiagnostics)
                 }
@@ -146,11 +167,11 @@ struct OnboardingView: View {
     }
 
     private var quickStartContent: some View {
-        DSSectionCard(title: "Quick start", subtitle: "First-run flow") {
+            DSSectionCard(title: "Quick start", subtitle: "First-run flow") {
             Text("1. Open panel and paste one or more URLs")
             Text("2. Confirm output folder and compatibility preset")
             Text("3. Start download and monitor progress in popover")
-            DSHelperText(text: "If tools are still missing, you can continue and install later. Optional tools can be skipped.")
+            DSHelperText(text: "If required tools are still missing, install them before first download. Optional tools can be skipped.")
 
             HStack {
                 Button("Open Downloads Folder") {
@@ -169,17 +190,17 @@ struct OnboardingView: View {
     }
 
     private var commandText: String {
-        let missing = toolStatus.missing
+        let missing = toolStatus.missingInstallable
         if missing.isEmpty {
             return "All tools are installed"
         }
         return "brew install " + missing.joined(separator: " ")
     }
 
-    private func statusRow(_ title: String, path: URL?) -> some View {
+    private func statusRow(title: String, path: URL?, required: Bool) -> some View {
         HStack {
             Image(systemName: path == nil ? "xmark.circle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(path == nil ? DS.Colors.danger : DS.Colors.success)
+                .foregroundStyle(path == nil ? (required ? DS.Colors.danger : DS.Colors.warning) : DS.Colors.success)
             Text(title)
             Spacer()
             Text(path?.path ?? "Not found")
@@ -196,11 +217,26 @@ private struct ToolStatus {
     var ffmpeg: URL?
     var aria2c: URL?
 
-    var missing: [String] {
-        var items: [String] = []
-        if ytDlp == nil { items.append("yt-dlp") }
-        if ffmpeg == nil { items.append("ffmpeg") }
-        if aria2c == nil { items.append("aria2c") }
-        return items
+    func path(for tool: ToolID) -> URL? {
+        switch tool {
+        case .ytDlp:
+            return ytDlp
+        case .ffmpeg:
+            return ffmpeg
+        case .aria2c:
+            return aria2c
+        }
+    }
+
+    var missingRequired: [String] {
+        ToolPolicy.requiredTools.compactMap { path(for: $0) == nil ? $0.rawValue : nil }
+    }
+
+    var missingOptional: [String] {
+        ToolPolicy.optionalTools.compactMap { path(for: $0) == nil ? $0.rawValue : nil }
+    }
+
+    var missingInstallable: [String] {
+        ToolPolicy.installableTools.compactMap { path(for: $0) == nil ? $0.rawValue : nil }
     }
 }

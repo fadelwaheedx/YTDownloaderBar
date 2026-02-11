@@ -14,16 +14,27 @@ final class RecentJobsStore {
 
     func load() -> [DownloadJob] {
         guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([DownloadJob].self, from: data)) ?? []
+        let items = (try? JSONDecoder().decode([DownloadJob].self, from: data)) ?? []
+        return items.map { redactForStorageIfNeeded($0) }
     }
 
     func append(_ job: DownloadJob) {
+        let persistedJob = redactForStorageIfNeeded(job)
         var items = load()
-        items.removeAll { $0.id == job.id }
-        items.insert(job, at: 0)
+        items.removeAll { $0.id == persistedJob.id }
+        items.insert(persistedJob, at: 0)
         if items.count > maxItems { items = Array(items.prefix(maxItems)) }
         if let data = try? JSONEncoder().encode(items) {
             try? data.write(to: url)
         }
+    }
+
+    private func redactForStorageIfNeeded(_ job: DownloadJob) -> DownloadJob {
+        guard job.hidePersonalInformation else { return job }
+        var redacted = job
+        redacted.urls = ["<redacted>"]
+        redacted.outputFolder = "<redacted>"
+        redacted.cookiesFilePath = nil
+        return redacted
     }
 }

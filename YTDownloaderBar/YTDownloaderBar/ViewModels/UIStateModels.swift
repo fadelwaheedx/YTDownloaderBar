@@ -2,9 +2,10 @@ import Foundation
 
 enum InstallerUIState: Equatable {
     case hidden
-    case missing([String])
+    case missingRequired([String])
+    case advisoryOptional([String])
     case installing
-    case partial([String])
+    case partialRequired([String])
     case failed(String)
 }
 
@@ -13,6 +14,8 @@ struct DownloadUIState: Equatable {
         case idle
         case preparing
         case downloading
+        case postProcessing
+        case canceling
         case success
         case error
         case canceled
@@ -24,6 +27,7 @@ struct DownloadUIState: Equatable {
     var speed: String
     var lastLine: String
     var isCancelable: Bool
+    var phaseText: String
 
     static let idle = DownloadUIState(
         phase: .idle,
@@ -31,7 +35,8 @@ struct DownloadUIState: Equatable {
         eta: "",
         speed: "",
         lastLine: "",
-        isCancelable: false
+        isCancelable: false,
+        phaseText: "Idle"
     )
 }
 

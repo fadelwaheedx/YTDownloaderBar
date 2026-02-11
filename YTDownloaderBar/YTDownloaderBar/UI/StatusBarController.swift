@@ -25,6 +25,15 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var startStopItem: NSMenuItem?
     private var viewLogItem: NSMenuItem?
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+        viewModel.shortcutService.clearGlobalShortcuts()
+        AppCommandBus.shared.startDownloadFromClipboard = nil
+        AppCommandBus.shared.openPanel = nil
+        AppCommandBus.shared.installMissingTools = nil
+        AppCommandBus.shared.startDownloadWithURL = nil
+    }
+
     override init() {
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
         super.init()
@@ -32,6 +41,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         configurePopover()
         configureOnboarding()
         configureUITestOverrides()
+        configureCommandBus()
     }
 
     private func configureStatusItem() {
@@ -122,6 +132,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             self.statusItem.button?.toolTip = "YT Downloader - \(state.rawValue.capitalized)"
             self.updateMenuState()
         }.store(in: &cancellables)
+        viewModel.$isQueueRunning.sink { [weak self] _ in
+            self?.updateMenuState()
+        }.store(in: &cancellables)
+        viewModel.settingsStore.$model.sink { [weak self] model in
+            guard let self else { return }
+            self.viewModel.shortcutService.configureGlobalShortcuts(
+                openMenuShortcut: model.keyboardShortcutOpenMenu,
+                pasteTrimmedShortcut: model.keyboardShortcutPasteTrimmed,
+                onOpenMenu: { [weak self] in self?.openPanelFromShortcut() },
+                onPasteTrimmed: { [weak self] in self?.viewModel.startFromClipboard() }
+            )
+        }.store(in: &cancellables)
     }
 
     private func configureOnboarding() {
@@ -143,7 +165,31 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("--uitest-open-panel") {
             DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.openPanel()
+            }
+        }
+    }
+
+    private func configureCommandBus() {
+        AppCommandBus.shared.startDownloadFromClipboard = { [weak self] in
+            DispatchQueue.main.async {
+                self?.viewModel.startFromClipboard()
+            }
+        }
+        AppCommandBus.shared.openPanel = { [weak self] in
+            DispatchQueue.main.async {
                 self?.openPanel()
+            }
+        }
+        AppCommandBus.shared.installMissingTools = { [weak self] in
+            DispatchQueue.main.async {
+                self?.viewModel.installDependencies(mode: .missingOnly)
+            }
+        }
+        AppCommandBus.shared.startDownloadWithURL = { [weak self] url in
+            DispatchQueue.main.async {
+                self?.viewModel.startDownload(urls: [url])
             }
         }
     }
@@ -171,6 +217,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    private func openPanelFromShortcut() {
+        if panelWindowController.window?.isVisible == true {
+            presentWindow(panelWindowController.window)
+            return
+        }
+        openPanel()
+    }
+
     @objc private func pasteAndDownload() {
         viewModel.startFromPasteURLDialog()
     }
@@ -180,7 +234,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func startStop() {
-        if viewModel.runner.state == .running {
+        if viewModel.runner.state == .running || viewModel.runner.state == .canceling {
             viewModel.cancel()
         } else {
             openPanel()
@@ -189,8 +243,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func openPanel() {
         panelWindowController.showWindow(nil)
-        panelWindowController.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        presentWindow(panelWindowController.window)
     }
 
     @objc private func openOnboarding() {
@@ -215,10 +268,34 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func showOnboarding() {
-        if let window = onboardingWindowController.window {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-        }
+        presentWindow(onboardingWindowController.window)
+    }
+
+    private func presentWindow(_ window: NSWindow?) {
+        guard let window else { return }
+        normalizeWindowPosition(window)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func normalizeWindowPosition(_ window: NSWindow) {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        let visibleFrame = screen.visibleFrame
+        var frame = window.frame
+        let isOutsideVisible =
+            frame.maxX < visibleFrame.minX ||
+            frame.minX > visibleFrame.maxX ||
+            frame.maxY < visibleFrame.minY ||
+            frame.minY > visibleFrame.maxY
+        let overflowsVisible =
+            frame.minX < visibleFrame.minX ||
+            frame.maxX > visibleFrame.maxX ||
+            frame.minY < visibleFrame.minY ||
+            frame.maxY > visibleFrame.maxY
+        guard isOutsideVisible || overflowsVisible else { return }
+        frame.origin.x = visibleFrame.midX - (frame.width / 2)
+        frame.origin.y = visibleFrame.midY - (frame.height / 2)
+        window.setFrame(frame, display: true)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -232,7 +309,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func updateMenuState() {
-        let isRunning = viewModel.runner.state == .running
+        let isRunning = viewModel.runner.state == .running || viewModel.runner.state == .canceling || viewModel.isQueueRunning
         startStopItem?.title = isRunning ? "Stop" : "Start"
         pasteItem?.isEnabled = !isRunning
         clipboardItem?.isEnabled = !isRunning
@@ -249,7 +326,7 @@ enum StatusIcon {
     static func icon(for state: JobState) -> NSImage? {
         switch state {
         case .idle: return idle
-        case .running: return working
+        case .running, .canceling: return working
         case .success: return success
         case .error, .canceled: return error
         }

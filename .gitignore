@@ -1,6 +1,8 @@
 .DS_Store
 .venv-security-ownership-map/
 ownership-map-out/
+ownership-map-out*/
+ownership-sensitive-*.csv
 YT.app/
 YTDownloaderBar/build/
 YTDownloaderBar/xcresults/

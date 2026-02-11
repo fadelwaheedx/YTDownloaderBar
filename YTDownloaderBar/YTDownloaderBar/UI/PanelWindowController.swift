@@ -9,6 +9,9 @@ final class PanelWindowController: NSWindowController {
         window.title = "YT Downloader"
         window.styleMask = [.titled, .closable, .resizable]
         window.setContentSize(NSSize(width: 560, height: 640))
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        window.isRestorable = false
+        window.center()
         super.init(window: window)
     }
 

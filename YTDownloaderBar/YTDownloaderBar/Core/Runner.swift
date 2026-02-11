@@ -2,7 +2,14 @@ import Foundation
 import Combine
 
 final class Runner: ObservableObject {
+    enum ActivityPhase: String {
+        case preparing
+        case downloading
+        case postProcessing
+    }
+
     @Published private(set) var state: JobState = .idle
+    @Published private(set) var activityPhase: ActivityPhase = .preparing
     @Published private(set) var progressPercent: Double = 0
     @Published private(set) var lastLine: String = ""
     @Published private(set) var eta: String = ""
@@ -17,6 +24,7 @@ final class Runner: ObservableObject {
     private let parser = ProgressParser()
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
+    private var redactPersonalInfo = false
     private var isUITest: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest")
     }
@@ -26,12 +34,16 @@ final class Runner: ObservableObject {
 
     func cancel() {
         setCanceled(true)
+        state = .canceling
         if isUITest {
             simulationTimer?.cancel()
             simulationTimer = nil
-            state = .canceled
-            simulationCompletion?(.failure(NSError(domain: "Runner", code: 2, userInfo: [NSLocalizedDescriptionKey: "Canceled"])))
+            let completion = simulationCompletion
             simulationCompletion = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.state = .canceled
+                completion?(.failure(NSError(domain: "Runner", code: 2, userInfo: [NSLocalizedDescriptionKey: "Canceled"])))
+            }
             return
         }
         allTrackedProcesses().forEach { proc in
@@ -42,10 +54,12 @@ final class Runner: ObservableObject {
     func run(job: DownloadJob, tools: ToolPaths, logURL: URL, completion: @escaping (Result<Void, Error>) -> Void) {
         setCanceled(false)
         state = .running
+        activityPhase = .preparing
         progressPercent = 0
         lastLine = ""
         eta = ""
         speed = ""
+        redactPersonalInfo = job.hidePersonalInformation
 
         if isUITest {
             simulateRun(completion: completion)
@@ -60,8 +74,8 @@ final class Runner: ObservableObject {
             do {
                 let logger = try LogWriter(logURL: logURL)
                 logger.append("===== \(Date()) =====")
-                logger.append("URLs: \(job.urls.joined(separator: " "))")
-                logger.append("Command: yt-dlp \(plan.args.joined(separator: " "))")
+                logger.append("URLs: \(job.hidePersonalInformation ? "<redacted>" : job.urls.joined(separator: " "))")
+                logger.append("Command: \(self.commandLogLine(planArgs: plan.args, urls: job.urls, redactPersonalInfo: job.hidePersonalInformation))")
 
                 let emitProgress = !job.runInBackground
                 if !emitProgress {
@@ -72,7 +86,7 @@ final class Runner: ObservableObject {
                 if plan.useMultiProcess {
                     self.runMultiProcess(job: job, tools: tools, plan: plan, logger: logger, emitProgress: emitProgress, completion: completion)
                 } else {
-                    self.runSingleProcess(tools: tools, args: plan.args + job.urls, logger: logger, emitProgress: emitProgress, completion: completion)
+                    self.runSingleProcess(tools: tools, args: plan.args + ["--"] + job.urls, logger: logger, emitProgress: emitProgress, completion: completion)
                 }
             } catch {
                 self.finish(error: error, state: .error, completion: completion)
@@ -136,9 +150,11 @@ final class Runner: ObservableObject {
                 return
             }
             self.progressPercent = min(100, self.progressPercent + step)
+            self.activityPhase = .downloading
             self.lastLine = "[download] \(Int(self.progressPercent))% of 10.00MiB at 5.00MiB/s ETA 00:00"
             if self.progressPercent >= 100 {
                 timer.cancel()
+                self.activityPhase = .postProcessing
                 self.state = .success
                 self.simulationCompletion?(.success(()))
                 self.simulationCompletion = nil
@@ -152,7 +168,7 @@ final class Runner: ObservableObject {
         // 1) Fetch playlist URLs via flat playlist
         let fetch = Process()
         fetch.executableURL = tools.ytDlp
-        fetch.arguments = plan.flatPlaylistArgs + job.urls
+        fetch.arguments = plan.flatPlaylistArgs + ["--"] + job.urls
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
         fetch.standardOutput = stdoutPipe
@@ -234,7 +250,7 @@ final class Runner: ObservableObject {
                 defer { semaphore.signal(); group.leave() }
                 guard let self else { return }
                 if self.canceled() { return }
-                let args = plan.noPlaylistArgs + [url]
+                let args = plan.noPlaylistArgs + ["--", url]
                 let result = self.runSync(tools: tools, args: args, logger: logger, emitProgress: emitProgress)
                 if case .failure(let err) = result {
                     errorsLock.lock()
@@ -291,9 +307,28 @@ final class Runner: ObservableObject {
     private func handleOutput(_ text: String, logger: LogWriter) {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         for line in lines where !line.isEmpty {
+            if redactPersonalInfo {
+                logger.append("[redacted output]")
+                if let update = parser.parse(line: line) {
+                    DispatchQueue.main.async {
+                        self.activityPhase = .downloading
+                        if let p = update.percent { self.progressPercent = p }
+                        if let e = update.eta { self.eta = e }
+                        if let s = update.speed { self.speed = s }
+                        self.lastLine = "Download progress updated."
+                    }
+                } else {
+                    DispatchQueue.main.async {
+                        self.lastLine = "Download output redacted."
+                    }
+                }
+                continue
+            }
+
             logger.append(line)
             if let update = parser.parse(line: line) {
                 DispatchQueue.main.async {
+                    self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
                     if let e = update.eta { self.eta = e }
                     if let s = update.speed { self.speed = s }
@@ -301,6 +336,9 @@ final class Runner: ObservableObject {
                 }
             } else {
                 DispatchQueue.main.async {
+                    if self.looksLikePostProcessing(line) {
+                        self.activityPhase = .postProcessing
+                    }
                     self.lastLine = line
                 }
             }
@@ -310,11 +348,25 @@ final class Runner: ObservableObject {
     private func handleRawOutput(_ text: String, logger: LogWriter) {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         for line in lines where !line.isEmpty {
+            if redactPersonalInfo {
+                logger.append("[redacted output]")
+                DispatchQueue.main.async {
+                    self.lastLine = "Background output redacted."
+                }
+                continue
+            }
             logger.append(line)
             DispatchQueue.main.async {
                 self.lastLine = line
             }
         }
+    }
+
+    private func commandLogLine(planArgs: [String], urls: [String], redactPersonalInfo: Bool) -> String {
+        guard !redactPersonalInfo else {
+            return "yt-dlp [redacted]"
+        }
+        return "yt-dlp \(planArgs.joined(separator: " ")) -- \(urls.joined(separator: " "))"
     }
 
     private func canceledError() -> NSError {
@@ -323,6 +375,7 @@ final class Runner: ObservableObject {
 
     private func finishSuccess(completion: @escaping (Result<Void, Error>) -> Void) {
         DispatchQueue.main.async {
+            self.activityPhase = .postProcessing
             self.state = .success
             completion(.success(()))
         }
@@ -380,6 +433,15 @@ final class Runner: ObservableObject {
         let workers = workerProcesses
         controlLock.unlock()
         return [current, fetch].compactMap { $0 } + workers
+    }
+
+    private func looksLikePostProcessing(_ line: String) -> Bool {
+        let lower = line.lowercased()
+        return lower.contains("merging formats") ||
+            lower.contains("post-process") ||
+            lower.contains("extractaudio") ||
+            lower.contains("embedding thumbnail") ||
+            lower.contains("fixing")
     }
 
 }

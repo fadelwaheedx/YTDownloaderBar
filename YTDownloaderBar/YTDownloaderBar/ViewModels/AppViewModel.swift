@@ -5,9 +5,13 @@ import Combine
 final class AppViewModel: ObservableObject {
     @Published var currentJob: DownloadJob?
     @Published var lastErrorMessage: String?
+    @Published var lastErrorCategory: DownloadErrorCategory?
+    @Published var selectedPreset: SmartPreset = .balanced
     @Published var installState: InstallState = .idle
     @Published var installLastLine: String = ""
     @Published var installDiagnostics: [InstallDiagnosticEntry] = []
+    @Published var queueItems: [QueueItem] = []
+    @Published var isQueueRunning = false
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -15,31 +19,54 @@ final class AppViewModel: ObservableObject {
     let runner: Runner
     let recentJobs: RecentJobsStore
     let toolLocator: ToolLocator
+    let startupService: StartupService
+    let shortcutService: ShortcutService
 
     private var toolPaths: ToolPaths?
     private var installProcess: Process?
+    private var installDiagnosticsService: InstallDiagnosticsService?
+    private var queuedJobsByID: [UUID: DownloadJob] = [:]
+    private var activeQueueID: UUID?
+    private var stopQueueAfterCurrent = false
     private var isUITest: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest")
     }
 
-    init(settingsStore: SettingsStore = SettingsStore(), runner: Runner = Runner(), recentJobs: RecentJobsStore = RecentJobsStore(), toolLocator: ToolLocator = ToolLocator()) {
+    init(
+        settingsStore: SettingsStore = SettingsStore(),
+        runner: Runner = Runner(),
+        recentJobs: RecentJobsStore = RecentJobsStore(),
+        toolLocator: ToolLocator = ToolLocator(),
+        startupService: StartupService = StartupService(),
+        shortcutService: ShortcutService = ShortcutService()
+    ) {
         self.settingsStore = settingsStore
         self.runner = runner
         self.recentJobs = recentJobs
         self.toolLocator = toolLocator
+        self.startupService = startupService
+        self.shortcutService = shortcutService
+        self.settingsStore.model.startAtLogin = startupService.isEnabled
     }
 
     var installerUIState: InstallerUIState {
+        let missingRequired = missingRequiredTools()
+        let missingOptional = missingOptionalTools()
         switch installState {
         case .running:
             return .installing
         case .partial(let missing):
-            return .partial(missing)
+            return .partialRequired(missing)
         case .failed(let message):
             return .failed(message)
         case .idle:
-            let missing = missingTools()
-            return missing.isEmpty ? .hidden : .missing(missing)
+            if !missingRequired.isEmpty {
+                return .missingRequired(missingRequired)
+            }
+            if !missingOptional.isEmpty {
+                return .advisoryOptional(missingOptional)
+            }
+            return .hidden
         }
     }
 
@@ -49,7 +76,16 @@ final class AppViewModel: ObservableObject {
         case .idle:
             phase = .idle
         case .running:
-            phase = runner.progressPercent > 0 ? .downloading : .preparing
+            switch runner.activityPhase {
+            case .preparing:
+                phase = .preparing
+            case .downloading:
+                phase = .downloading
+            case .postProcessing:
+                phase = .postProcessing
+            }
+        case .canceling:
+            phase = .canceling
         case .success:
             phase = .success
         case .error:
@@ -57,22 +93,77 @@ final class AppViewModel: ObservableObject {
         case .canceled:
             phase = .canceled
         }
+
+        let phaseText: String
+        switch phase {
+        case .idle:
+            phaseText = "Idle"
+        case .preparing:
+            phaseText = "Preparing"
+        case .downloading:
+            phaseText = "Downloading"
+        case .postProcessing:
+            phaseText = "Post-processing"
+        case .canceling:
+            phaseText = "Cancelling..."
+        case .success:
+            phaseText = "Done"
+        case .error:
+            phaseText = "Failed"
+        case .canceled:
+            phaseText = "Canceled"
+        }
+
         return DownloadUIState(
             phase: phase,
             progress: runner.progressPercent,
             eta: runner.eta,
             speed: runner.speed,
             lastLine: runner.lastLine,
-            isCancelable: runner.state == .running
+            isCancelable: runner.state == .running,
+            phaseText: phaseText
         )
+    }
+
+    func urlInputAnalysis(raw: String) -> URLInputAnalysis {
+        URLParser.analyze(raw: raw)
     }
 
     func startDownload(urls: [String]) {
         guard !urls.isEmpty else { return }
-        if !URLParser.validate(urls) {
+        lastErrorMessage = nil
+        lastErrorCategory = nil
+
+        let analysis = URLParser.analyze(tokens: urls)
+        guard !analysis.readyLinks.isEmpty else {
             let alert = NSAlert()
-            alert.messageText = "Some URLs look invalid"
-            alert.informativeText = "Continue anyway?"
+            if !analysis.blockedLinks.isEmpty && analysis.invalidLinks.isEmpty {
+                alert.messageText = "All URLs are blocked"
+                alert.informativeText = "Adult-content websites are blocked in this app. Enter non-adult http(s) URLs."
+            } else if analysis.blockedLinks.isEmpty {
+                alert.messageText = "No valid URLs found"
+                alert.informativeText = "Enter at least one valid http(s) URL."
+            } else {
+                alert.messageText = "No allowed URLs found"
+                alert.informativeText = "Invalid or blocked URLs cannot be queued. Enter at least one valid non-adult http(s) URL."
+            }
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+            return
+        }
+
+        if !analysis.invalidLinks.isEmpty || !analysis.blockedLinks.isEmpty {
+            let alert = NSAlert()
+            if !analysis.invalidLinks.isEmpty && !analysis.blockedLinks.isEmpty {
+                alert.messageText = "Some URLs cannot be used"
+                alert.informativeText = "Invalid and blocked URLs will be ignored. Continue with allowed URLs only?"
+            } else if !analysis.invalidLinks.isEmpty {
+                alert.messageText = "Some URLs look invalid"
+                alert.informativeText = "Invalid tokens will be ignored. Continue with valid URLs only?"
+            } else {
+                alert.messageText = "Some URLs are blocked"
+                alert.informativeText = "Adult-content websites are blocked and will be ignored. Continue with allowed URLs only?"
+            }
             alert.addButton(withTitle: "Continue")
             alert.addButton(withTitle: "Re-enter")
             let response = alert.runModal()
@@ -83,41 +174,157 @@ final class AppViewModel: ObservableObject {
         do {
             let tools = try toolLocator.locate()
             self.toolPaths = tools
-            var job = JobFactory.makeJob(urls: urls, settings: settingsStore.model)
-            try? FileManager.default.createDirectory(atPath: job.outputFolder, withIntermediateDirectories: true)
-            currentJob = job
-            recentJobs.append(job)
-            if !isUITest, job.mediaType == .videoWithAudio, tools.ffmpeg == nil {
-                let alert = NSAlert()
-                alert.messageText = "ffmpeg not found"
-                alert.informativeText = "ffmpeg is recommended for merging video+audio. Continue anyway?"
-                alert.addButton(withTitle: "Continue")
-                alert.addButton(withTitle: "Cancel")
-                if alert.runModal() != .alertFirstButtonReturn { return }
-            }
-
-            let logURL = logFileURL(for: job)
-            runner.run(job: job, tools: tools, logURL: logURL) { [weak self] result in
-                DispatchQueue.main.async {
-                    switch result {
-                    case .success:
-                        if job.openFolderWhenDone {
-                            NSWorkspace.shared.open(URL(fileURLWithPath: job.outputFolder))
-                        }
-                    case .failure(let error):
-                        self?.lastErrorMessage = error.localizedDescription
-                    }
-                }
-            }
+            enqueue(urls: analysis.readyLinks, tools: tools)
         } catch {
             lastErrorMessage = error.localizedDescription
+            lastErrorCategory = .missingTool
             let alert = NSAlert()
             alert.messageText = "Missing dependency"
-            alert.informativeText = error.localizedDescription + "\nInstall yt-dlp (and ffmpeg) via Homebrew."
+            alert.informativeText = error.localizedDescription + "\nInstall yt-dlp via Homebrew. ffmpeg is recommended for merges/post-processing."
             alert.addButton(withTitle: "OK")
             alert.runModal()
             settingsStore.didCompleteOnboarding = false
             NotificationCenter.default.post(name: AppViewModel.openOnboardingNotification, object: nil)
+        }
+    }
+
+    var queueFailedCount: Int {
+        queueItems.filter { $0.state == .failed }.count
+    }
+
+    var queueReadyCount: Int {
+        queueItems.filter { $0.state == .queued }.count
+    }
+
+    var queueRunningCount: Int {
+        queueItems.filter { $0.state == .running || $0.state == .canceling }.count
+    }
+
+    func retryQueueItem(_ itemID: UUID) {
+        guard let index = queueItems.firstIndex(where: { $0.id == itemID }) else { return }
+        guard queueItems[index].state == .failed || queueItems[index].state == .canceled else { return }
+        queueItems[index].state = .queued
+        queueItems[index].lastErrorMessage = nil
+        stopQueueAfterCurrent = false
+        isQueueRunning = true
+        startNextQueuedJobIfNeeded()
+    }
+
+    func retryAllFailed() {
+        for index in queueItems.indices where queueItems[index].state == .failed {
+            queueItems[index].state = .queued
+            queueItems[index].lastErrorMessage = nil
+        }
+        stopQueueAfterCurrent = false
+        if queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling }) {
+            isQueueRunning = true
+        }
+        startNextQueuedJobIfNeeded()
+    }
+
+    func removeQueueItem(_ itemID: UUID) {
+        if activeQueueID == itemID, queueItems.contains(where: { $0.id == itemID && ($0.state == .running || $0.state == .canceling) }) {
+            cancel()
+            return
+        }
+        queueItems.removeAll { $0.id == itemID }
+        queuedJobsByID[itemID] = nil
+        if activeQueueID == itemID {
+            activeQueueID = nil
+        }
+        isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+    }
+
+    func applySmartPreset(_ preset: SmartPreset) {
+        selectedPreset = preset
+        switch preset {
+        case .fast:
+            settingsStore.model.mediaType = .videoWithAudio
+            settingsStore.model.videoQuality = .max720
+            settingsStore.model.performanceProfile = .batterySaver
+            settingsStore.model.concurrentDownloads = 1
+            settingsStore.model.fragments = 4
+            settingsStore.model.rateLimit = "2M"
+        case .balanced:
+            settingsStore.model.mediaType = .videoWithAudio
+            settingsStore.model.videoQuality = .max1080
+            settingsStore.model.performanceProfile = .balanced
+            settingsStore.model.concurrentDownloads = 2
+            settingsStore.model.fragments = 16
+            settingsStore.model.rateLimit = nil
+        case .bestQuality:
+            settingsStore.model.mediaType = .videoWithAudio
+            settingsStore.model.videoQuality = .best
+            settingsStore.model.performanceProfile = .highThroughput
+            settingsStore.model.concurrentDownloads = 3
+            settingsStore.model.fragments = 24
+            settingsStore.model.rateLimit = nil
+        case .audioOnly:
+            settingsStore.model.mediaType = .audioOnly
+            settingsStore.model.audioFormat = .mp3
+            settingsStore.model.performanceProfile = .balanced
+            settingsStore.model.concurrentDownloads = 2
+            settingsStore.model.fragments = 12
+        }
+    }
+
+    func presetArgumentSummary(_ preset: SmartPreset) -> String {
+        switch preset {
+        case .fast:
+            return "--format 720p --battery-saver --concurrent-fragments 4 --limit-rate 2M"
+        case .balanced:
+            return "--format 1080p --balanced --concurrent-fragments 16 --parallel 2"
+        case .bestQuality:
+            return "--format best --high-throughput --concurrent-fragments 24 --parallel 3"
+        case .audioOnly:
+            return "--extract-audio --audio-format mp3 --balanced --parallel 2"
+        }
+    }
+
+    func errorCategoryTitle(_ category: DownloadErrorCategory) -> String {
+        switch category {
+        case .missingTool:
+            return "Missing tool"
+        case .authCookies:
+            return "Auth/cookies issue"
+        case .network:
+            return "Network error"
+        case .formatUnavailable:
+            return "Format unavailable"
+        case .unknown:
+            return "Unexpected error"
+        }
+    }
+
+    func errorActionTitle(_ category: DownloadErrorCategory) -> String {
+        switch category {
+        case .missingTool:
+            return "Fix tools"
+        case .authCookies:
+            return "Open cookies help"
+        case .network:
+            return "Network help"
+        case .formatUnavailable:
+            return "Use safer format"
+        case .unknown:
+            return "Open log"
+        }
+    }
+
+    func performErrorAction(for category: DownloadErrorCategory) {
+        switch category {
+        case .missingTool:
+            requestOnboarding()
+            installDependencies(mode: .missingOnly)
+        case .authCookies:
+            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")!)
+        case .network:
+            NSWorkspace.shared.open(URL(string: "https://support.apple.com/guide/mac-help/if-your-mac-cant-connect-to-the-internet-mchl1f198726/mac")!)
+        case .formatUnavailable:
+            settingsStore.model.compatibility = .default
+            settingsStore.model.videoQuality = .max720
+        case .unknown:
+            viewLog()
         }
     }
 
@@ -145,7 +352,26 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    @discardableResult
+    func updateStartAtLogin(_ enabled: Bool) -> Bool {
+        let success = startupService.setEnabled(enabled)
+        settingsStore.model.startAtLogin = startupService.isEnabled
+        if !success {
+            let alert = NSAlert()
+            alert.messageText = "Could not update Login Item"
+            alert.informativeText = "macOS rejected the start-at-login request. Check System Settings > General > Login Items."
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+        }
+        return success
+    }
+
     func cancel() {
+        stopQueueAfterCurrent = true
+        isQueueRunning = false
+        if let activeQueueID, let index = queueItems.firstIndex(where: { $0.id == activeQueueID }) {
+            queueItems[index].state = .canceling
+        }
         runner.cancel()
     }
 
@@ -157,18 +383,75 @@ final class AppViewModel: ObservableObject {
     }
 
     func viewLog() {
-        if let job = currentJob {
-            let url = logFileURL(for: job)
-            NSWorkspace.shared.open(url)
-        }
+        let job = currentJob ?? DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        let url = logFileURL(for: job)
+        NSWorkspace.shared.open(url)
     }
 
     func viewInstallLog() {
         NSWorkspace.shared.open(installLogURL())
     }
 
+    func copyDebugInfoToClipboard() {
+        let payload = debugInfoPayload()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(payload, forType: .string)
+    }
+
+    @discardableResult
+    func exportSupportBundle() -> URL? {
+        let timestamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("YTDownloaderBar-Support-\(timestamp)", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let debugURL = directory.appendingPathComponent("debug-info.txt")
+            try debugInfoPayload().write(to: debugURL, atomically: true, encoding: .utf8)
+
+            let installLog = installLogURL()
+            if FileManager.default.fileExists(atPath: installLog.path) {
+                let copyURL = directory.appendingPathComponent("install.log")
+                try? FileManager.default.copyItem(at: installLog, to: copyURL)
+            }
+
+            if let currentJob {
+                let runLog = logFileURL(for: currentJob)
+                if FileManager.default.fileExists(atPath: runLog.path) {
+                    let copyURL = directory.appendingPathComponent("yt-dlp.log")
+                    try? FileManager.default.copyItem(at: runLog, to: copyURL)
+                }
+            }
+            return directory
+        } catch {
+            return nil
+        }
+    }
+
     func requestOnboarding() {
         NotificationCenter.default.post(name: AppViewModel.openOnboardingNotification, object: nil)
+    }
+
+    private func debugInfoPayload() -> String {
+        let scan = toolLocator.scan()
+        let required = missingRequiredTools(from: scan)
+        let optional = missingOptionalTools(from: scan)
+        let bundle = Bundle.main
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        let summary: [String] = [
+            "App version: \(version) (\(build))",
+            "Install state: \(String(describing: installState))",
+            "Download state: \(runner.state.rawValue)",
+            "Required missing: \(required.joined(separator: ", "))",
+            "Optional missing: \(optional.joined(separator: ", "))",
+            "startAtLogin requested: \(settingsStore.model.startAtLogin)",
+            "startAtLogin active: \(startupService.isEnabled)",
+            "Queue size: \(queueItems.count)",
+            "Last line: \(runner.lastLine)"
+        ]
+        let diagnosticLines = installDiagnostics.suffix(40).map { entry in
+            "\(entry.timestamp): [\(entry.level.rawValue)] \(entry.message)"
+        }
+        return (summary + ["", "Recent install diagnostics:"] + diagnosticLines).joined(separator: "\n")
     }
 
     func installDependencies() {
@@ -180,6 +463,137 @@ final class AppViewModel: ObservableObject {
         let dir = appSupport.appendingPathComponent("YTDownloaderBar", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("install.log")
+    }
+
+    private func enqueue(urls: [String], tools: ToolPaths) {
+        var queuedAny = false
+        for url in urls {
+            let incomingKey = URLParser.duplicateKey(for: url)
+            let alreadyQueued = queueItems.contains {
+                URLParser.duplicateKey(for: $0.url) == incomingKey &&
+                ($0.state == .queued || $0.state == .running || $0.state == .canceling)
+            }
+            if alreadyQueued {
+                continue
+            }
+            let job = JobFactory.makeJob(urls: [url], settings: settingsStore.model)
+            try? FileManager.default.createDirectory(atPath: job.outputFolder, withIntermediateDirectories: true)
+            queuedJobsByID[job.id] = job
+            queueItems.append(
+                QueueItem(
+                    id: job.id,
+                    url: url,
+                    createdAt: Date(),
+                    attemptCount: 0,
+                    state: .queued,
+                    lastErrorMessage: nil
+                )
+            )
+            queuedAny = true
+        }
+        if queuedAny {
+            stopQueueAfterCurrent = false
+            isQueueRunning = true
+            startNextQueuedJobIfNeeded()
+        }
+    }
+
+    private func startNextQueuedJobIfNeeded() {
+        if stopQueueAfterCurrent {
+            isQueueRunning = false
+            return
+        }
+        guard runner.state == .idle || runner.state == .success || runner.state == .error || runner.state == .canceled else {
+            return
+        }
+        guard activeQueueID == nil else { return }
+        guard let nextIndex = queueItems.firstIndex(where: { $0.state == .queued }) else {
+            isQueueRunning = false
+            return
+        }
+        guard let tools = toolPaths else { return }
+
+        queueItems[nextIndex].state = .running
+        queueItems[nextIndex].attemptCount += 1
+        queueItems[nextIndex].lastErrorMessage = nil
+        let queueItemID = queueItems[nextIndex].id
+        activeQueueID = queueItemID
+        isQueueRunning = true
+
+        guard let job = queuedJobsByID[queueItemID] else {
+            queueItems[nextIndex].state = .failed
+            queueItems[nextIndex].lastErrorMessage = "Job payload missing."
+            activeQueueID = nil
+            return
+        }
+
+        currentJob = job
+        recentJobs.append(job)
+        let logURL = logFileURL(for: job)
+
+        runner.run(job: job, tools: tools, logURL: logURL) { [weak self] result in
+            guard let self else { return }
+            DispatchQueue.main.async {
+                self.completeQueueItem(id: queueItemID, result: result, job: job, logURL: logURL)
+            }
+        }
+    }
+
+    private func completeQueueItem(id: UUID, result: Result<Void, Error>, job: DownloadJob, logURL: URL) {
+        defer {
+            activeQueueID = nil
+            startNextQueuedJobIfNeeded()
+        }
+
+        guard let index = queueItems.firstIndex(where: { $0.id == id }) else { return }
+
+        switch result {
+        case .success:
+            queueItems[index].state = .success
+            queueItems[index].lastErrorMessage = nil
+            lastErrorMessage = nil
+            lastErrorCategory = nil
+            if job.openFolderWhenDone {
+                NSWorkspace.shared.open(URL(fileURLWithPath: job.outputFolder))
+            }
+            DownloadNotificationService.shared.notifySuccess(outputFolder: job.outputFolder, logPath: logURL.path)
+        case .failure(let error):
+            let isCanceled = (error as NSError).code == 2 ||
+                error.localizedDescription.localizedCaseInsensitiveContains("canceled") ||
+                queueItems[index].state == .canceling
+
+            if isCanceled {
+                queueItems[index].state = .canceled
+                queueItems[index].lastErrorMessage = nil
+                lastErrorMessage = nil
+                lastErrorCategory = nil
+                break
+            }
+
+            queueItems[index].state = .failed
+            queueItems[index].lastErrorMessage = error.localizedDescription
+            lastErrorMessage = error.localizedDescription
+            let category = categorizeError(error: error, lastLine: runner.lastLine)
+            lastErrorCategory = category
+            DownloadNotificationService.shared.notifyFailure(message: error.localizedDescription, logPath: logURL.path)
+        }
+    }
+
+    private func categorizeError(error: Error, lastLine: String) -> DownloadErrorCategory {
+        let combined = "\(error.localizedDescription) \(lastLine)".lowercased()
+        if combined.contains("missing tool") || combined.contains("not found") || combined.contains("no such file") {
+            return .missingTool
+        }
+        if combined.contains("cookie") || combined.contains("sign in") || combined.contains("login") || combined.contains("403") {
+            return .authCookies
+        }
+        if combined.contains("network") || combined.contains("timed out") || combined.contains("connection") || combined.contains("temporary failure") {
+            return .network
+        }
+        if combined.contains("requested format is not available") || combined.contains("format not available") {
+            return .formatUnavailable
+        }
+        return .unknown
     }
 }
 
@@ -196,14 +610,14 @@ extension AppViewModel {
         case failed(String)
     }
 
-    static func installCompletionState(missingTools: [String]) -> InstallState {
-        missingTools.isEmpty ? .idle : .partial(missingTools)
+    static func installCompletionState(missingRequiredTools: [String]) -> InstallState {
+        missingRequiredTools.isEmpty ? .idle : .partial(missingRequiredTools)
     }
 
     func installDependencies(mode: InstallMode) {
         if installState == .running { return }
 
-        let missing = missingTools()
+        let missing = missingInstallableTools()
 
         guard !missing.isEmpty else {
             let alert = NSAlert()
@@ -243,6 +657,7 @@ extension AppViewModel {
         process.executableURL = brewURL
         process.arguments = args
         let pipe = Pipe()
+        let readHandle = pipe.fileHandleForReading
         process.standardOutput = pipe
         process.standardError = pipe
 
@@ -250,64 +665,69 @@ extension AppViewModel {
         installLastLine = ""
         installDiagnostics = []
         installProcess = process
+        let logURL = installLogURL()
+        let diagnosticsService = InstallDiagnosticsService(logURL: logURL)
+        installDiagnosticsService = diagnosticsService
+        let header = "===== \(ISO8601DateFormatter().string(from: Date())) ====="
+        diagnosticsService.startSession(header: header)
         appendInstallDiagnostic(level: .info, message: "Running: \(brewURL.path) \(args.joined(separator: " "))", suggestedAction: nil)
 
-        let logURL = installLogURL()
-        if !FileManager.default.fileExists(atPath: logURL.path) {
-            FileManager.default.createFile(atPath: logURL.path, contents: nil)
-        }
-        let logHandle = try? FileHandle(forWritingTo: logURL)
-        logHandle?.seekToEndOfFile()
-        if let header = ("===== " + ISO8601DateFormatter().string(from: Date()) + " =====\n").data(using: .utf8) {
-            logHandle?.write(header)
-        }
-
-        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+        readHandle.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let output = String(data: data, encoding: .utf8) else { return }
-            DispatchQueue.main.async {
-                let lines = output.split(separator: "\n")
-                if let last = lines.last {
-                    let message = String(last)
-                    self?.installLastLine = message
-                    self?.appendInstallDiagnostic(level: self?.diagnosticLevel(for: message) ?? .info, message: message, suggestedAction: nil)
+            guard !data.isEmpty else { return }
+            diagnosticsService.append(data: data)
+            if let output = String(data: data, encoding: .utf8) {
+                DispatchQueue.main.async {
+                    let lines = output.split(separator: "\n")
+                    if let last = lines.last {
+                        let message = String(last)
+                        self?.installLastLine = message
+                        self?.appendInstallDiagnostic(level: self?.diagnosticLevel(for: message) ?? .info, message: message, suggestedAction: nil)
+                    }
                 }
             }
-            logHandle?.write(data)
         }
 
         do {
             try process.run()
         } catch {
+            readHandle.readabilityHandler = nil
             installState = .failed(error.localizedDescription)
             appendInstallDiagnostic(level: .error, message: error.localizedDescription, suggestedAction: "View install log for details.")
             installProcess = nil
-            logHandle?.closeFile()
+            installDiagnosticsService?.finishSession()
+            installDiagnosticsService = nil
             return
         }
 
         process.terminationHandler = { [weak self] proc in
+            readHandle.readabilityHandler = nil
+            let remaining = readHandle.readDataToEndOfFile()
+            if !remaining.isEmpty {
+                diagnosticsService.append(data: remaining)
+            }
+            diagnosticsService.finishSession()
             DispatchQueue.main.async {
+                guard let self else { return }
                 if proc.terminationStatus == 0 {
-                    let scan = self?.toolLocator.scan()
-                    let missing = [
-                        scan?.ytDlp == nil ? "yt-dlp" : nil,
-                        scan?.ffmpeg == nil ? "ffmpeg" : nil,
-                        scan?.aria2c == nil ? "aria2c" : nil
-                    ].compactMap { $0 }
-                    self?.installState = AppViewModel.installCompletionState(missingTools: missing)
-                    if missing.isEmpty {
-                        self?.appendInstallDiagnostic(level: .info, message: "Install finished successfully.", suggestedAction: nil)
+                    let scan = self.toolLocator.scan()
+                    let missingRequired = self.missingRequiredTools(from: scan)
+                    let missingOptional = self.missingOptionalTools(from: scan)
+                    self.installState = AppViewModel.installCompletionState(missingRequiredTools: missingRequired)
+                    if missingRequired.isEmpty && missingOptional.isEmpty {
+                        self.appendInstallDiagnostic(level: .info, message: "Install finished successfully.", suggestedAction: nil)
+                    } else if missingRequired.isEmpty {
+                        self.appendInstallDiagnostic(level: .warning, message: "Install finished. Optional tools still missing: \(missingOptional.joined(separator: ", "))", suggestedAction: "Optional: install missing tools for better throughput.")
                     } else {
-                        self?.appendInstallDiagnostic(level: .warning, message: "Install finished but missing: \(missing.joined(separator: ", "))", suggestedAction: "Retry install missing tools.")
+                        self.appendInstallDiagnostic(level: .warning, message: "Install finished but missing required tools: \(missingRequired.joined(separator: ", "))", suggestedAction: "Retry install missing tools.")
                     }
                 } else {
-                    self?.installState = .failed("brew exited with \(proc.terminationStatus)")
-                    self?.appendInstallDiagnostic(level: .error, message: "brew exited with \(proc.terminationStatus)", suggestedAction: "Open install log and retry.")
+                    self.installState = .failed("brew exited with \(proc.terminationStatus)")
+                    self.appendInstallDiagnostic(level: .error, message: "brew exited with \(proc.terminationStatus)", suggestedAction: "Open install log and retry.")
                 }
-                self?.installProcess = nil
+                self.installProcess = nil
+                self.installDiagnosticsService = nil
             }
-            logHandle?.closeFile()
         }
     }
 
@@ -351,13 +771,43 @@ extension AppViewModel {
         }
     }
 
-    private func missingTools() -> [String] {
+    private func missingInstallableTools() -> [String] {
         let scan = toolLocator.scan()
-        return [
-            scan.ytDlp == nil ? "yt-dlp" : nil,
-            scan.ffmpeg == nil ? "ffmpeg" : nil,
-            scan.aria2c == nil ? "aria2c" : nil
-        ].compactMap { $0 }
+        return missingRequiredTools(from: scan) + missingOptionalTools(from: scan)
+    }
+
+    private func missingRequiredTools() -> [String] {
+        missingRequiredTools(from: toolLocator.scan())
+    }
+
+    private func missingOptionalTools() -> [String] {
+        missingOptionalTools(from: toolLocator.scan())
+    }
+
+    private func missingRequiredTools(from scan: (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> [String] {
+        ToolPolicy.requiredTools.compactMap { tool in
+            switch tool {
+            case .ytDlp:
+                return scan.ytDlp == nil ? tool.rawValue : nil
+            case .ffmpeg:
+                return scan.ffmpeg == nil ? tool.rawValue : nil
+            case .aria2c:
+                return scan.aria2c == nil ? tool.rawValue : nil
+            }
+        }
+    }
+
+    private func missingOptionalTools(from scan: (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> [String] {
+        ToolPolicy.optionalTools.compactMap { tool in
+            switch tool {
+            case .ytDlp:
+                return scan.ytDlp == nil ? tool.rawValue : nil
+            case .ffmpeg:
+                return scan.ffmpeg == nil ? tool.rawValue : nil
+            case .aria2c:
+                return scan.aria2c == nil ? tool.rawValue : nil
+            }
+        }
     }
 
     private func appendInstallDiagnostic(level: InstallDiagnosticLevel, message: String, suggestedAction: String?) {

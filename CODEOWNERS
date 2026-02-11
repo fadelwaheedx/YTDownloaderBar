@@ -1,0 +1,17 @@
+# Production ownership baseline for YTDownloaderBar.
+# Replace codex@local with a second human maintainer before strict enforcement.
+# Format is compatible with CODEOWNERS implementations that support email owners.
+
+* fadelwaheed@Fadels-MacBook-Air.local codex@local
+
+# Production app code
+/YTDownloaderBar/YTDownloaderBar/Core/ fadelwaheed@Fadels-MacBook-Air.local codex@local
+/YTDownloaderBar/YTDownloaderBar/UI/ fadelwaheed@Fadels-MacBook-Air.local codex@local
+/YTDownloaderBar/YTDownloaderBar/ViewModels/ fadelwaheed@Fadels-MacBook-Air.local codex@local
+/YTDownloaderBar/YTDownloaderBar/YTDownloaderBarApp.swift fadelwaheed@Fadels-MacBook-Air.local codex@local
+/YTDownloaderBar/YTDownloaderBar/Info.plist fadelwaheed@Fadels-MacBook-Air.local codex@local
+/entitlements.plist fadelwaheed@Fadels-MacBook-Air.local codex@local
+
+# Optional visibility on test ownership
+/YTDownloaderBar/YTDownloaderBarTests/ fadelwaheed@Fadels-MacBook-Air.local codex@local
+/YTDownloaderBar/YTDownloaderBarUITests/ fadelwaheed@Fadels-MacBook-Air.local codex@local

@@ -8,7 +8,10 @@ struct GeneralTabView: View {
         let settings = $viewModel.settingsStore.model
 
         DSSectionCard(title: "General", subtitle: "App behavior and defaults") {
-            Toggle("Start at login", isOn: settings.startAtLogin)
+            Toggle("Start at login", isOn: Binding(
+                get: { settings.startAtLogin.wrappedValue },
+                set: { _ = viewModel.updateStartAtLogin($0) }
+            ))
             DSHelperText(text: "Automatically launch the app when you sign in.")
 
             Toggle("Hide personal information", isOn: settings.hidePersonalInformation)
@@ -21,6 +24,9 @@ struct GeneralTabView: View {
             HStack {
                 Button("Open Onboarding…") {
                     viewModel.requestOnboarding()
+                }
+                Button("Reset onboarding") {
+                    viewModel.settingsStore.didCompleteOnboarding = false
                 }
                 Spacer()
                 Button("Open Downloads Folder") {

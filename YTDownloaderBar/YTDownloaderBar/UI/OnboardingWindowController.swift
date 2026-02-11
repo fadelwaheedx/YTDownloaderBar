@@ -10,6 +10,8 @@ final class OnboardingWindowController: NSWindowController {
         window.title = "Get Started"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        window.isRestorable = false
         window.center()
         super.init(window: window)
     }

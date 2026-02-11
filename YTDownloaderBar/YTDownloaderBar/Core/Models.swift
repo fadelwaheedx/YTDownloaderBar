@@ -53,6 +53,12 @@ enum PerformanceProfile: String, Codable, CaseIterable {
     case custom
 }
 
+enum OutputConflictPolicy: String, Codable, CaseIterable {
+    case skip
+    case overwrite
+    case autoRename
+}
+
 enum ProxyType: String, Codable, CaseIterable {
     case none
     case http
@@ -60,12 +66,96 @@ enum ProxyType: String, Codable, CaseIterable {
     case socks4
 }
 
+enum ToolID: String, Codable, CaseIterable, Hashable {
+    case ytDlp = "yt-dlp"
+    case ffmpeg = "ffmpeg"
+    case aria2c = "aria2c"
+}
+
+struct ToolPolicy {
+    static let requiredTools: [ToolID] = [.ytDlp]
+    static let optionalTools: [ToolID] = [.ffmpeg, .aria2c]
+    static let installableTools: [ToolID] = requiredTools + optionalTools
+}
+
 enum JobState: String, Codable {
     case idle
     case running
+    case canceling
     case success
     case error
     case canceled
+}
+
+enum QueueItemState: String, Codable {
+    case queued
+    case running
+    case canceling
+    case success
+    case failed
+    case canceled
+}
+
+struct QueueItem: Identifiable, Equatable {
+    let id: UUID
+    var url: String
+    var createdAt: Date
+    var attemptCount: Int
+    var state: QueueItemState
+    var lastErrorMessage: String?
+}
+
+enum URLInputRowState: String {
+    case valid
+    case duplicate
+    case invalid
+    case blocked
+}
+
+struct URLInputRow: Identifiable, Equatable {
+    let id: UUID
+    let token: String
+    let state: URLInputRowState
+}
+
+struct URLInputAnalysis: Equatable {
+    var rows: [URLInputRow]
+    var readyLinks: [String]
+    var invalidLinks: [String]
+    var duplicateLinks: [String]
+    var blockedLinks: [String]
+
+    static let empty = URLInputAnalysis(rows: [], readyLinks: [], invalidLinks: [], duplicateLinks: [], blockedLinks: [])
+}
+
+enum SmartPreset: String, CaseIterable, Identifiable {
+    case fast
+    case balanced
+    case bestQuality
+    case audioOnly
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .fast:
+            return "Fast"
+        case .balanced:
+            return "Balanced"
+        case .bestQuality:
+            return "Best quality"
+        case .audioOnly:
+            return "Audio only"
+        }
+    }
+}
+
+enum DownloadErrorCategory: String, Equatable {
+    case missingTool
+    case authCookies
+    case network
+    case formatUnavailable
+    case unknown
 }
 
 struct DownloadJob: Codable, Identifiable {
@@ -91,6 +181,8 @@ struct DownloadJob: Codable, Identifiable {
 
     var outputFolder: String
     var outputTemplate: String
+    var outputConflictPolicy: OutputConflictPolicy
+    var extraYtDlpArguments: String
 
     var rateLimit: String?
     var fragments: Int
@@ -99,6 +191,7 @@ struct DownloadJob: Codable, Identifiable {
 
     var runInBackground: Bool
     var openFolderWhenDone: Bool
+    var hidePersonalInformation: Bool
 
     init(id: UUID = UUID(), createdAt: Date = Date(), urls: [String]) {
         self.id = id
@@ -123,6 +216,8 @@ struct DownloadJob: Codable, Identifiable {
 
         self.outputFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
         self.outputTemplate = "%(title)s.%(ext)s"
+        self.outputConflictPolicy = .skip
+        self.extraYtDlpArguments = ""
 
         self.rateLimit = nil
         self.fragments = 16
@@ -131,6 +226,7 @@ struct DownloadJob: Codable, Identifiable {
 
         self.runInBackground = false
         self.openFolderWhenDone = true
+        self.hidePersonalInformation = false
     }
 }
 
@@ -154,6 +250,8 @@ struct SettingsModel: Codable {
 
     var outputFolder: String
     var outputTemplate: String
+    var outputConflictPolicy: OutputConflictPolicy
+    var extraYtDlpArguments: String
 
     var rateLimit: String?
     var fragments: Int
@@ -191,6 +289,8 @@ struct SettingsModel: Codable {
         cookiesFilePath: String?,
         outputFolder: String,
         outputTemplate: String,
+        outputConflictPolicy: OutputConflictPolicy,
+        extraYtDlpArguments: String,
         rateLimit: String?,
         fragments: Int,
         concurrentDownloads: Int,
@@ -225,6 +325,8 @@ struct SettingsModel: Codable {
         self.cookiesFilePath = cookiesFilePath
         self.outputFolder = outputFolder
         self.outputTemplate = outputTemplate
+        self.outputConflictPolicy = outputConflictPolicy
+        self.extraYtDlpArguments = extraYtDlpArguments
         self.rateLimit = rateLimit
         self.fragments = fragments
         self.concurrentDownloads = concurrentDownloads
@@ -263,6 +365,8 @@ struct SettingsModel: Codable {
             cookiesFilePath: nil,
             outputFolder: downloads,
             outputTemplate: "%(title)s.%(ext)s",
+            outputConflictPolicy: .skip,
+            extraYtDlpArguments: "",
             rateLimit: nil,
             fragments: 16,
             concurrentDownloads: 1,
@@ -300,6 +404,8 @@ struct SettingsModel: Codable {
         case cookiesFilePath
         case outputFolder
         case outputTemplate
+        case outputConflictPolicy
+        case extraYtDlpArguments
         case rateLimit
         case fragments
         case concurrentDownloads
@@ -338,6 +444,8 @@ struct SettingsModel: Codable {
         cookiesFilePath = try container.decodeIfPresent(String.self, forKey: .cookiesFilePath)
         outputFolder = try container.decodeIfPresent(String.self, forKey: .outputFolder) ?? defaults.outputFolder
         outputTemplate = try container.decodeIfPresent(String.self, forKey: .outputTemplate) ?? defaults.outputTemplate
+        outputConflictPolicy = try container.decodeIfPresent(OutputConflictPolicy.self, forKey: .outputConflictPolicy) ?? defaults.outputConflictPolicy
+        extraYtDlpArguments = try container.decodeIfPresent(String.self, forKey: .extraYtDlpArguments) ?? defaults.extraYtDlpArguments
         rateLimit = try container.decodeIfPresent(String.self, forKey: .rateLimit)
         fragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
         concurrentDownloads = try container.decodeIfPresent(Int.self, forKey: .concurrentDownloads) ?? defaults.concurrentDownloads

@@ -15,14 +15,18 @@ final class SettingsStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let arguments = ProcessInfo.processInfo.arguments
         if let data = defaults.data(forKey: key),
            let model = try? JSONDecoder().decode(SettingsModel.self, from: data) {
             self.model = model
         } else {
             self.model = .default()
         }
-        if ProcessInfo.processInfo.arguments.contains("--uitest-reset-onboarding") {
+        if arguments.contains("--uitest-reset-onboarding") {
             defaults.set(false, forKey: onboardingKey)
+        } else if arguments.contains("--uitest") {
+            // Keep UI tests deterministic by bypassing first-run onboarding unless explicitly requested.
+            defaults.set(true, forKey: onboardingKey)
         }
         if defaults.object(forKey: onboardingKey) == nil {
             self.didCompleteOnboarding = false
@@ -32,7 +36,10 @@ final class SettingsStore: ObservableObject {
     }
 
     func save() {
-        guard let data = try? JSONEncoder().encode(model) else { return }
+        var persisted = model
+        // Avoid persisting proxy secrets in plaintext user defaults.
+        persisted.proxyPassword = ""
+        guard let data = try? JSONEncoder().encode(persisted) else { return }
         defaults.set(data, forKey: key)
     }
 }

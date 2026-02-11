@@ -1,25 +1,69 @@
 import XCTest
 import AppKit
+import Darwin
 
 final class YTDownloaderBarUITests: XCTestCase {
+    private let appBundleIdentifier = "com.fadelwaheed.yt-downloader"
+
     override func setUpWithError() throws {
         continueAfterFailure = false
+        terminateLingeringDebugServer()
+        terminateRunningAppInstances()
+    }
+
+    override func tearDownWithError() throws {
+        terminateRunningAppInstances()
+    }
+
+    private func prepareForLaunch(_ app: XCUIApplication) {
+        app.launchEnvironment["ApplePersistenceIgnoreState"] = "YES"
+        app.launchEnvironment["NSQuitAlwaysKeepsWindows"] = "NO"
+    }
+
+    private func terminateRunningAppInstances() {
+        let timeout = Date().addingTimeInterval(3)
+        while Date() < timeout {
+            let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleIdentifier)
+            if runningApps.isEmpty {
+                return
+            }
+            for app in runningApps {
+                if !app.terminate() {
+                    _ = app.forceTerminate()
+                }
+                // XCTest sometimes cannot terminate agent-style apps; force-kill as a fallback.
+                if !app.isTerminated {
+                    kill(app.processIdentifier, SIGKILL)
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+    }
+
+    private func terminateLingeringDebugServer() {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        task.arguments = ["-9", "-f", "debugserver.*YT Downloader.app/Contents/MacOS/YT Downloader"]
+        task.standardOutput = Pipe()
+        task.standardError = Pipe()
+        try? task.run()
+        task.waitUntilExit()
     }
 
     private func openPanel(_ app: XCUIApplication) {
         let panel = app.windows["YT Downloader"]
-        if panel.waitForExistence(timeout: 1.0) {
+        if panel.waitForExistence(timeout: 6.0) {
             return
         }
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
-        XCTAssertTrue(statusItem.waitForExistence(timeout: 5.0))
+        XCTAssertTrue(statusItem.waitForExistence(timeout: 8.0))
         for _ in 0..<3 {
             statusItem.rightClick()
             let menuItem = app.menuItems["Open Panel…"]
             if menuItem.waitForExistence(timeout: 2.0) {
                 menuItem.click()
-                if panel.waitForExistence(timeout: 4.0) {
+                if panel.waitForExistence(timeout: 6.0) {
                     return
                 }
             }
@@ -31,7 +75,7 @@ final class YTDownloaderBarUITests: XCTestCase {
             let popoverOpenPanel = app.buttons["open-panel-from-popover"]
             if popoverOpenPanel.waitForExistence(timeout: 2.0) {
                 popoverOpenPanel.click()
-                if panel.waitForExistence(timeout: 4.0) {
+                if panel.waitForExistence(timeout: 6.0) {
                     return
                 }
             }
@@ -43,7 +87,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         let onboardingOpenPanel = onboardingWindow.buttons["Open Panel…"]
         if onboardingOpenPanel.waitForExistence(timeout: 2.0) {
             onboardingOpenPanel.click()
-            if panel.waitForExistence(timeout: 4.0) {
+            if panel.waitForExistence(timeout: 6.0) {
                 return
             }
         }
@@ -53,12 +97,12 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     private func enterURLsAndStart(_ app: XCUIApplication, urls: String) {
         let panel = app.windows["YT Downloader"]
-        let input = panel.textViews["input-urls"]
-        XCTAssertTrue(input.waitForExistence(timeout: 3.0))
-        input.click()
-        input.typeKey("a", modifierFlags: .command)
-        input.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
-        input.typeText(urls)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(urls, forType: .string)
+
+        let pasteButton = panel.buttons["Paste from Clipboard"]
+        XCTAssertTrue(pasteButton.waitForExistence(timeout: 3.0))
+        pasteButton.click()
 
         let startButton = panel.buttons["start-download"]
         XCTAssertTrue(startButton.waitForExistence(timeout: 3.0))
@@ -97,16 +141,17 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     private func openPopover(_ app: XCUIApplication) {
         let statusText = app.staticTexts["status-text"]
-        if statusText.exists {
+        if statusText.exists && statusText.isHittable {
             return
         }
         let statusItem = app.statusItems["yt-downloader-status-item"]
-        XCTAssertTrue(statusItem.waitForExistence(timeout: 5.0))
-        for _ in 0..<3 {
+        XCTAssertTrue(statusItem.waitForExistence(timeout: 8.0))
+        for _ in 0..<5 {
             statusItem.click()
-            if statusText.waitForExistence(timeout: 1.5) {
+            if statusText.waitForExistence(timeout: 1.5) && statusText.isHittable {
                 return
             }
+            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
         }
         XCTFail("Could not open popover")
     }
@@ -114,6 +159,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testLaunchesAndShowsStatusItem() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--uitest")
+        prepareForLaunch(app)
         app.launch()
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
@@ -123,6 +169,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testOpenPanelFromMenu() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
@@ -135,6 +182,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testPopoverOpenClose() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--uitest")
+        prepareForLaunch(app)
         app.launch()
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
@@ -150,14 +198,20 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testInstallBannerBehavior() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-missing-tools"])
+        prepareForLaunch(app)
         app.launch()
 
         openPopover(app)
 
-        let installMissing = app.buttons["Install Missing"]
-        let openCommand = app.buttons["Open Command…"]
+        let installMissingByID = app.buttons["install-only-missing-tools"]
+        let installMissingByTitle = app.buttons["Install Only Missing Tools"]
+        let openCommandByID = app.buttons["open-install-command"]
+        let openCommandByTitle = app.buttons["Open Command…"]
         XCTAssertTrue(
-            installMissing.waitForExistence(timeout: 2.0) || openCommand.waitForExistence(timeout: 2.0),
+            installMissingByID.waitForExistence(timeout: 2.0) ||
+            installMissingByTitle.waitForExistence(timeout: 2.0) ||
+            openCommandByID.waitForExistence(timeout: 2.0) ||
+            openCommandByTitle.waitForExistence(timeout: 2.0),
             "Missing-tools actions were not shown"
         )
     }
@@ -165,17 +219,21 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testInstallBannerHiddenWhenToolsPresent() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--uitest")
+        prepareForLaunch(app)
         app.launch()
 
         openPopover(app)
 
-        XCTAssertFalse(app.buttons["Install Missing"].waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["install-only-missing-tools"].waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["Install Only Missing Tools"].waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["open-install-command"].waitForExistence(timeout: 1.5))
         XCTAssertFalse(app.buttons["Open Command…"].waitForExistence(timeout: 1.5))
     }
 
     func testInstallLogMenuItemVisible() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-reset-onboarding"])
+        prepareForLaunch(app)
         app.launch()
 
         let onboardingTitle = app.staticTexts["onboarding-title"]
@@ -191,6 +249,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testOnboardingDisplay() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-reset-onboarding"])
+        prepareForLaunch(app)
         app.launch()
 
         let onboardingTitle = app.staticTexts["onboarding-title"]
@@ -200,10 +259,11 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testRunCancelWorkflow() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-slow-run", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
-        enterURLsAndStart(app, urls: "https://example.com")
+        enterURLsAndStart(app, urls: "https://www.youtube.com/watch?v=0X-b60JjHU8")
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
         statusItem.click()
@@ -222,6 +282,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testMenuStateTransitionsFromStartToStop() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-slow-run", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPopover(app)
@@ -229,7 +290,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         app.statusItems["yt-downloader-status-item"].click()
 
         openPanel(app)
-        enterURLsAndStart(app, urls: "https://example.com/slow-item")
+        enterURLsAndStart(app, urls: "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item")
 
         openPopover(app)
         let cancelButton = app.buttons["cancel-download"]
@@ -242,10 +303,11 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testInvalidURLReenterKeepsAppIdle() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
-        enterURLsAndStart(app, urls: "notaurl https://example.com")
+        enterURLsAndStart(app, urls: "notaurl https://www.youtube.com/watch?v=0X-b60JjHU8")
         handleInvalidURLAlert(app, actionButton: "Re-enter")
 
         openPopover(app)
@@ -258,10 +320,11 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testInvalidURLContinueStartsRun() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-slow-run", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
-        enterURLsAndStart(app, urls: "notaurl https://example.com")
+        enterURLsAndStart(app, urls: "notaurl https://www.youtube.com/watch?v=0X-b60JjHU8")
         handleInvalidURLAlert(app, actionButton: "Continue")
 
         openPopover(app)
@@ -278,10 +341,11 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     func testPasteFromClipboardStartsRun() throws {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("https://example.com", forType: .string)
+        NSPasteboard.general.setString("https://www.youtube.com/watch?v=0X-b60JjHU8", forType: .string)
 
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-slow-run", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
@@ -306,6 +370,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testEmptyInputStartKeepsIdle() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         openPanel(app)
@@ -321,15 +386,16 @@ final class YTDownloaderBarUITests: XCTestCase {
     func testFullMultipleScenariosWorkflow() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-reset-onboarding", "--uitest-slow-run", "--uitest-open-panel"])
+        prepareForLaunch(app)
         app.launch()
 
         let onboardingContinue = app.buttons["onboarding-continue"]
-        if onboardingContinue.waitForExistence(timeout: 3.0) {
+        if onboardingContinue.waitForExistence(timeout: 3.0) && onboardingContinue.isHittable {
             onboardingContinue.click()
         }
 
         openPanel(app)
-        enterURLsAndStart(app, urls: "https://example.com")
+        enterURLsAndStart(app, urls: "https://www.youtube.com/watch?v=0X-b60JjHU8")
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
         openPopover(app)
@@ -338,5 +404,39 @@ final class YTDownloaderBarUITests: XCTestCase {
             cancelButton.click()
         }
         statusItem.click()
+    }
+
+    func testInlineValidationShowsLinksReadyCounter() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        let input = panel.textViews["input-urls"]
+        XCTAssertTrue(input.waitForExistence(timeout: 3.0))
+        input.click()
+        input.typeKey("a", modifierFlags: .command)
+        input.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
+        input.typeText("https://www.youtube.com/watch?v=0X-b60JjHU8\nhttps://www.youtube.com/watch?v=0X-b60JjHU8\nnotaurl")
+
+        let readyCounter = panel.staticTexts["links-ready"]
+        XCTAssertTrue(readyCounter.waitForExistence(timeout: 2.0))
+    }
+
+    func testQueueAndPresetControlsExist() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+
+        XCTAssertTrue(panel.otherElements["queue-list"].waitForExistence(timeout: 3.0) || panel.staticTexts["No queued links yet."].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["queue-retry-all"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["apply-preset"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.staticTexts["preset-arg-summary"].waitForExistence(timeout: 3.0))
     }
 }

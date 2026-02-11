@@ -1,4 +1,4 @@
-#!/bin/zsh
+#!/bin/bash
 
 if [[ "$0" == *"no-concurrent"* ]]; then
   export YT_DLP_STUB_NO_CONCURRENT=1
@@ -14,16 +14,20 @@ fi
 # Simulate flat playlist
 if [[ "$*" == *"--flat-playlist"*"--print"*"url"* ]]; then
   if [[ "$*" == *"playlist-slow"* ]]; then
-    echo "https://example.com/slow-item-1"
-    echo "https://example.com/slow-item-2"
-    echo "https://example.com/slow-item-3"
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=slow-item-2"
+    echo "https://youtu.be/dQw4w9WgXcQ?stub=slow-item-3"
+  elif [[ "$*" == *"playlist-stderr"* ]]; then
+    echo "WARNING: simulated playlist warning" >&2
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
   elif [[ "$*" == *"playlist-fail"* ]]; then
-    echo "https://example.com/v1"
-    echo "https://example.com/fail-item"
-    echo "https://example.com/v2"
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=dQw4w9WgXcQ&stub=fail-item"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
   else
-    echo "https://example.com/v1"
-    echo "https://example.com/v2"
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
   fi
   exit 0
 fi

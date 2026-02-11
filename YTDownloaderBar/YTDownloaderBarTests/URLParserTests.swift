@@ -3,9 +3,9 @@ import XCTest
 
 final class URLParserTests: XCTestCase {
     func testSplit() {
-        let raw = "https://a.com\nhttps://b.com  https://c.com"
+        let raw = "https://www.youtube.com/watch?v=0X-b60JjHU8\nhttps://youtu.be/dQw4w9WgXcQ  https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"
         let urls = URLParser.split(raw: raw)
-        XCTAssertEqual(urls, ["https://a.com", "https://b.com", "https://c.com"])
+        XCTAssertEqual(urls, ["https://www.youtube.com/watch?v=0X-b60JjHU8", "https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
     }
 
     func testSplitEmptyInput() {
@@ -13,11 +13,69 @@ final class URLParserTests: XCTestCase {
     }
 
     func testValidate() {
-        XCTAssertTrue(URLParser.validate(["https://a.com", "http://b.com"]))
+        XCTAssertTrue(URLParser.validate(["https://www.youtube.com/watch?v=0X-b60JjHU8", "http://www.youtube.com/watch?v=o62D7cX3hs4"]))
         XCTAssertFalse(URLParser.validate(["not-a-url"]))
     }
 
-    func testValidateAllowsOtherSchemes() {
-        XCTAssertTrue(URLParser.validate(["ftp://example.com/file"]))
+    func testValidateRejectsNonHTTPAndOptionLikeTokens() {
+        XCTAssertFalse(URLParser.validate(["ftp://www.youtube.com/watch?v=0X-b60JjHU8"]))
+        XCTAssertFalse(URLParser.validate(["--exec"]))
+    }
+
+    func testValidateRejectsBlockedAdultURLs() {
+        XCTAssertFalse(URLParser.validate(["https://www.pornhub.com/view_video.php?viewkey=abc123"]))
+    }
+
+    func testClassifySeparatesValidAndInvalidTokens() {
+        let result = URLParser.classify(["https://www.youtube.com/watch?v=o62D7cX3hs4", "notaurl", "--exec", "http://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(result.valid, ["https://www.youtube.com/watch?v=o62D7cX3hs4", "http://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(result.invalid, ["notaurl", "--exec"])
+    }
+
+    func testAnalyzeDedupesDuplicatesAndClassifiesRows() {
+        let analysis = URLParser.analyze(tokens: [
+            "https://www.youtube.com/watch?v=0X-b60JjHU8",
+            "https://www.youtube.com/watch?v=0X-b60JjHU8",
+            "http://www.youtube.com/watch?v=o62D7cX3hs4",
+            "notaurl"
+        ])
+
+        XCTAssertEqual(analysis.readyLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8", "http://www.youtube.com/watch?v=o62D7cX3hs4"])
+        XCTAssertEqual(analysis.duplicateLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(analysis.invalidLinks, ["notaurl"])
+        XCTAssertEqual(analysis.rows.map(\.state), [.valid, .duplicate, .valid, .invalid])
+    }
+
+    func testAnalyzeKeepsCaseSensitivePathAndQueryDistinct() {
+        let analysis = URLParser.analyze(tokens: [
+            "https://www.youtube.com/watch?v=AbCdEF12",
+            "https://www.youtube.com/watch?v=abcdef12",
+            "https://www.youtube.com/WATCH?v=AbCdEF12",
+            "https://www.YOUTUBE.com/watch?v=AbCdEF12"
+        ])
+
+        XCTAssertEqual(analysis.readyLinks, [
+            "https://www.youtube.com/watch?v=AbCdEF12",
+            "https://www.youtube.com/watch?v=abcdef12",
+            "https://www.youtube.com/WATCH?v=AbCdEF12"
+        ])
+        XCTAssertEqual(analysis.duplicateLinks, ["https://www.YOUTUBE.com/watch?v=AbCdEF12"])
+    }
+
+    func testAnalyzeClassifiesBlockedLinks() {
+        let analysis = URLParser.analyze(tokens: [
+            "https://www.youtube.com/watch?v=0X-b60JjHU8",
+            "https://www.pornhub.com/view_video.php?viewkey=abc123",
+            "https://example.com/nsfw/trailer",
+            "https://www.youtube.com/watch?v=0X-b60JjHU8"
+        ])
+
+        XCTAssertEqual(analysis.readyLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(analysis.blockedLinks, [
+            "https://www.pornhub.com/view_video.php?viewkey=abc123",
+            "https://example.com/nsfw/trailer"
+        ])
+        XCTAssertEqual(analysis.duplicateLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(analysis.rows.map(\.state), [.valid, .blocked, .blocked, .duplicate])
     }
 }

@@ -12,7 +12,7 @@ final class URLParserPerformanceTests: XCTestCase {
     }
 
     func testValidateLargeInputPerformance() {
-        let urls = Array(repeating: "https://example.com/video", count: 10_000)
+        let urls = Array(repeating: "https://www.youtube.com/watch?v=0X-b60JjHU8", count: 10_000)
 
         measure {
             _ = URLParser.validate(urls)

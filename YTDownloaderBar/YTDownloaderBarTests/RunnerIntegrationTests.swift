@@ -21,7 +21,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "run")
 
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.outputFolder = NSTemporaryDirectory()
         let logURL = makeLogURL("success")
 
@@ -44,7 +44,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "failure")
 
-        var job = DownloadJob(urls: ["https://example.com/force-fail"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=force-fail"])
         job.outputFolder = NSTemporaryDirectory()
         let logURL = makeLogURL("failure")
 
@@ -64,7 +64,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "cancel-single")
 
-        var job = DownloadJob(urls: ["https://example.com/slow-item"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
         job.outputFolder = NSTemporaryDirectory()
         let logURL = makeLogURL("cancel-single")
 
@@ -79,12 +79,33 @@ final class RunnerIntegrationTests: XCTestCase {
         XCTAssertEqual(runner.state, .canceled)
     }
 
+    func testRunnerTransitionsToCancelingBeforeCanceled() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "canceling-transition")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("canceling-transition")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { _ in
+            exp.fulfill()
+        }
+
+        Thread.sleep(forTimeInterval: 0.2)
+        runner.cancel()
+        XCTAssertEqual(runner.state, .canceling)
+
+        wait(for: [exp], timeout: 8.0)
+        XCTAssertEqual(runner.state, .canceled)
+    }
+
     func testRunnerMultiProcessSuccess() {
         let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
         let runner = Runner()
         let exp = expectation(description: "multi-success")
 
-        var job = DownloadJob(urls: ["https://example.com/playlist-slow"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-slow"])
         job.outputFolder = NSTemporaryDirectory()
         job.playlistMode = .full
         job.concurrentDownloads = 3
@@ -106,7 +127,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "multi-failure")
 
-        var job = DownloadJob(urls: ["https://example.com/playlist-fail"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-fail"])
         job.outputFolder = NSTemporaryDirectory()
         job.playlistMode = .full
         job.concurrentDownloads = 3
@@ -128,7 +149,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "multi-cancel")
 
-        var job = DownloadJob(urls: ["https://example.com/playlist-slow"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-slow"])
         job.outputFolder = NSTemporaryDirectory()
         job.playlistMode = .full
         job.concurrentDownloads = 3
@@ -150,7 +171,7 @@ final class RunnerIntegrationTests: XCTestCase {
         let runner = Runner()
         let exp = expectation(description: "background-mode")
 
-        var job = DownloadJob(urls: ["https://example.com"])
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.outputFolder = NSTemporaryDirectory()
         job.runInBackground = true
         let logURL = makeLogURL("background")
@@ -165,5 +186,58 @@ final class RunnerIntegrationTests: XCTestCase {
         wait(for: [exp], timeout: 5.0)
         XCTAssertEqual(runner.progressPercent, 0)
         XCTAssertEqual(runner.state, .success)
+    }
+
+    func testRunnerMultiProcessIgnoresPlaylistStderrNoise() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "multi-stderr-noise")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-stderr"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.playlistMode = .full
+        job.concurrentDownloads = 2
+        let logURL = makeLogURL("multi-stderr-noise")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 12.0)
+        XCTAssertEqual(runner.state, .success)
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertFalse(logText.contains("Failed to list playlist"))
+    }
+
+    func testRunnerBackgroundModeMultiProcessLogRemainsReadable() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "background-multi-readable")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-slow"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.playlistMode = .full
+        job.concurrentDownloads = 3
+        job.runInBackground = true
+        let logURL = makeLogURL("background-multi-readable")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 20.0)
+        XCTAssertEqual(runner.state, .success)
+
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        let lines = logText.split(separator: "\n").map(String.init)
+        XCTAssertFalse(lines.isEmpty)
+        XCTAssertGreaterThan(lines.filter { $0.contains("[download]") }.count, 0)
+        XCTAssertFalse(logText.contains("\u{0}"))
     }
 }

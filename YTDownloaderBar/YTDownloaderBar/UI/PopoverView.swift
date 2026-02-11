@@ -12,21 +12,24 @@ struct PopoverView: View {
             installerSection
 
             HStack(spacing: DS.Spacing.xs) {
-                DSBadge(text: uiState.phase.rawValue.capitalized, color: phaseColor(uiState.phase))
-                Text(uiState.phase.rawValue.capitalized)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(DS.Colors.secondaryText)
-                    .accessibilityIdentifier("status-phase")
+                DSBadge(text: uiState.phaseText, color: phaseColor(uiState.phase))
                 if uiState.progress > 0 {
                     DSBadge(text: "\(Int(uiState.progress))%", color: DS.Colors.primaryAccent)
                 }
                 Spacer()
+                Text("Queue \(viewModel.queueReadyCount) pending")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.secondaryText)
+                    .accessibilityIdentifier("queue-pending-count")
             }
 
-            Text("Status: \(uiState.phase.rawValue.capitalized)")
+            Text("Status: \(uiState.phaseText)")
                 .font(DS.Typography.sectionTitle)
                 .accessibilityIdentifier("status-text")
-                .accessibilityValue(uiState.phase.rawValue.capitalized)
+                .accessibilityValue(uiState.phaseText)
+
+            timelineView(for: uiState.phase)
+                .accessibilityIdentifier("status-timeline")
 
             if uiState.progress > 0 && uiState.phase == .downloading {
                 ProgressView(value: uiState.progress, total: 100)
@@ -46,12 +49,38 @@ struct PopoverView: View {
                     .accessibilityIdentifier("last-log-line")
             }
 
+            if let category = viewModel.lastErrorCategory, let message = viewModel.lastErrorMessage {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    Text(viewModel.errorCategoryTitle(category))
+                        .font(DS.Typography.sectionTitle)
+                        .foregroundStyle(DS.Colors.danger)
+                    Text(message)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                        .lineLimit(2)
+                    Button(viewModel.errorActionTitle(category)) {
+                        viewModel.performErrorAction(for: category)
+                    }
+                    .accessibilityIdentifier("popover-error-action")
+                }
+                .padding(DS.Spacing.xs)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.sm)
+                        .fill(DS.Colors.danger.opacity(0.08))
+                )
+            }
+
             HStack {
                 Button("View Log") { viewModel.viewLog() }
                 Button("Open Panel…") { onOpenPanel() }
                     .accessibilityIdentifier("open-panel-from-popover")
                 Spacer()
-                if uiState.isCancelable {
+                if uiState.phase == .canceling {
+                    Text("Cancelling...")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.warning)
+                        .accessibilityIdentifier("cancel-download")
+                } else if uiState.isCancelable {
                     Button("Cancel") { viewModel.cancel() }
                         .accessibilityIdentifier("cancel-download")
                 }
@@ -62,29 +91,74 @@ struct PopoverView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private func timelineView(for phase: DownloadUIState.Phase) -> some View {
+        let steps = ["Preparing", "Downloading", "Post-processing", "Done"]
+        let activeIndex = timelineIndex(for: phase)
+
+        return HStack(spacing: DS.Spacing.xs) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, label in
+                HStack(spacing: DS.Spacing.xs) {
+                    Circle()
+                        .fill(index <= activeIndex ? DS.Colors.primaryAccent : DS.Colors.secondaryText.opacity(0.3))
+                        .frame(width: 8, height: 8)
+                    Text(label)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(index <= activeIndex ? Color.primary : DS.Colors.secondaryText)
+                    if index < steps.count - 1 {
+                        Rectangle()
+                            .fill(index < activeIndex ? DS.Colors.primaryAccent : DS.Colors.secondaryText.opacity(0.25))
+                            .frame(width: 14, height: 1)
+                    }
+                }
+            }
+        }
+    }
+
+    private func timelineIndex(for phase: DownloadUIState.Phase) -> Int {
+        switch phase {
+        case .idle, .preparing:
+            return 0
+        case .downloading:
+            return 1
+        case .postProcessing, .canceling:
+            return 2
+        case .success:
+            return 3
+        case .error, .canceled:
+            return 2
+        }
+    }
+
     @ViewBuilder
     private var installerSection: some View {
         switch viewModel.installerUIState {
         case .hidden:
             EmptyView()
-        case .missing(let tools):
+        case .missingRequired(let tools):
             installerBanner(
                 title: "Missing tools",
                 message: "Install required tools: \(tools.joined(separator: ", "))",
                 color: DS.Colors.warning,
                 showPrimaryActions: true
             )
+        case .advisoryOptional(let tools):
+            installerBanner(
+                title: "Optional tools missing",
+                message: "Optional acceleration tools not found: \(tools.joined(separator: ", "))",
+                color: DS.Colors.primaryAccent,
+                showPrimaryActions: true
+            )
         case .installing:
             installerBanner(
                 title: "Installing tools",
-                message: viewModel.installLastLine.isEmpty ? "Installation in progress…" : viewModel.installLastLine,
+                message: viewModel.installLastLine.isEmpty ? "Installation in progress..." : viewModel.installLastLine,
                 color: DS.Colors.primaryAccent,
                 showPrimaryActions: false
             )
-        case .partial(let tools):
+        case .partialRequired(let tools):
             installerBanner(
                 title: "Partial install",
-                message: "Still missing: \(tools.joined(separator: ", "))",
+                message: "Still missing required tools: \(tools.joined(separator: ", "))",
                 color: DS.Colors.warning,
                 showPrimaryActions: true
             )
@@ -116,8 +190,10 @@ struct PopoverView: View {
 
             if showPrimaryActions {
                 HStack {
-                    Button("Install Missing") { viewModel.installDependencies(mode: .missingOnly) }
-                    Button("Open Command…") { viewModel.installDependencies(mode: .silentMissingOnly) }
+                    Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
+                        .accessibilityIdentifier("install-only-missing-tools")
+                    Button("Open Command...") { viewModel.installDependencies(mode: .silentMissingOnly) }
+                        .accessibilityIdentifier("open-install-command")
                     Button("Open brew.sh") { viewModel.openBrewWebsite() }
                     Button("View Install Log") { viewModel.viewInstallLog() }
                 }
@@ -144,16 +220,14 @@ struct PopoverView: View {
         switch phase {
         case .idle:
             return DS.Colors.secondaryText
-        case .preparing:
+        case .preparing, .downloading, .postProcessing:
             return DS.Colors.primaryAccent
-        case .downloading:
-            return DS.Colors.primaryAccent
+        case .canceling, .canceled:
+            return DS.Colors.warning
         case .success:
             return DS.Colors.success
         case .error:
             return DS.Colors.danger
-        case .canceled:
-            return DS.Colors.warning
         }
     }
 }
