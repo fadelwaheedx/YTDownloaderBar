@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 
 struct JobFactory {
     static func makeJob(urls: [String], settings: SettingsModel) -> DownloadJob {
@@ -62,15 +63,40 @@ struct JobFactory {
 }
 
 struct BatteryDetector {
+    private static let probeTimeout: TimeInterval = 1.0
+
     static func isOnBattery() -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["-g", "batt"]
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = Pipe()
-        do { try process.run() } catch { return false }
-        process.waitUntilExit()
+        process.standardError = pipe
+        do {
+            try process.run()
+        } catch {
+            return false
+        }
+        // Close the parent writer so readDataToEndOfFile can observe EOF.
+        pipe.fileHandleForWriting.closeFile()
+
+        let deadline = Date().addingTimeInterval(probeTimeout)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+        if process.isRunning {
+            process.terminate()
+            let killDeadline = Date().addingTimeInterval(0.2)
+            while process.isRunning && Date() < killDeadline {
+                Thread.sleep(forTimeInterval: 0.01)
+            }
+            if process.isRunning {
+                kill(process.processIdentifier, SIGKILL)
+            }
+            process.waitUntilExit()
+            return false
+        }
+
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         guard let text = String(data: data, encoding: .utf8) else { return false }
         return text.contains("Battery Power")

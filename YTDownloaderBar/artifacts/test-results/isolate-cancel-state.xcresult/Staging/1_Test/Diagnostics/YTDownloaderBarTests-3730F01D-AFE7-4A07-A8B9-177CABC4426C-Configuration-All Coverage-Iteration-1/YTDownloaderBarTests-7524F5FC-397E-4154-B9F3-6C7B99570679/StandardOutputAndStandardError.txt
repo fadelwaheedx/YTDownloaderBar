@@ -1,0 +1,5 @@
+2026-02-11 20:52:43.464846+0200 YT Downloader[65980:1845559] ApplePersistenceIgnoreState: Existing state will not be touched. New state will be written to /var/folders/lt/61mxppnx139f2qfw0ym3qts80000gn/T/com.fadelwaheed.yt-downloader.savedState
+Test Suite 'Selected tests' started at 2026-02-11 20:52:44.162.
+Test Suite 'YTDownloaderBarTests.xctest' started at 2026-02-11 20:52:44.163.
+Test Suite 'AppViewModelInstallStateTests' started at 2026-02-11 20:52:44.163.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' started.

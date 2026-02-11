@@ -1,0 +1,23 @@
+20:47:04.198 xcodebuild[65821:1841342] Requesting a socket for communication with testmanagerd.
+20:47:04.201 xcodebuild[65821:1841342] Got socket for DTX-layer communication.
+20:47:04.202 xcodebuild[65821:1841342] Initiating control session with IDE capabilities: <XCTCapabilities: 0xb574a03b0>: {
+}
+20:47:04.203 xcodebuild[65821:1841342] XPC connection for control was invalidated.
+20:47:04.483 xcodebuild[65821:1841338] Got reply to control session initiation request (result:error): <XCTCapabilities: 0xb574a0240>: {
+    "authorize test session capability" = 1;
+    "automation mode" = 1;
+    "daemon container sandbox extension" = 1;
+    "initiate daemon control session capability" = 4;
+    "initiate test runner session capability" = 2;
+    "record UI interaction capability" = 2;
+    "report crashes capability" = 1;
+    "request log archive capability" = 1;
+    "request spindump capability" = 2;
+    "request tailspin capability" = 1;
+    "supports delayed attachment transfers" = 1;
+}: (null)
+20:47:04.484 xcodebuild[65821:1841346] Got reply to daemon container sandbox extension request (result:error): a026c794b01a2e3a5ec0be2636521f152150d51ec87092eda02d605eb9b119f9;00;00000000;00000000;00000000;000000000000001a;com.apple.app-sandbox.read;01;0100000d;00000000003d7c6c;3e;/users/fadelwaheed/library/daemon containers/99d1c475-cb96-4504-b83a-a2c98f996e10/data: (null)
+20:47:04.792 xcodebuild[65821:1841313] Requesting crash report collection for process names: YT Downloader, xctest, DTServiceHub, WindowServer, testmanagerd, debugserver, YTDownloaderBarTests
+20:47:04.799 xcodebuild[65821:1841346] Got reply to crash report collection request (error: (null))
+20:47:06.651 xcodebuild[65821:1841337] Requesting authorization for pid 65857
+20:47:06.652 xcodebuild[65821:1841312] Got reply to authorization request for pid 65857 (result:error): 1: (null)

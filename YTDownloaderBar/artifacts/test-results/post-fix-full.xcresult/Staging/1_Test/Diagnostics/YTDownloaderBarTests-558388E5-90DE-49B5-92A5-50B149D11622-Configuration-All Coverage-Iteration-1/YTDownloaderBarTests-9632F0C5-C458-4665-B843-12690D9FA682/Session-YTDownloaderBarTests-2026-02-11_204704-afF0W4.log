@@ -1,0 +1,270 @@
+Xcode version: 26.2 (17C52)
+20:47:04.790 xcodebuild[65821:1841311] Beginning test session YTDownloaderBarTests-51FF38D0-2DA8-4724-86C1-068FCB5B4C1F at 2026-02-11 20:47:04.790 on target <DVTLocalComputer: 0xb59836600 (My Mac | arm64e)> (26.2 (25C56))
+20:47:04.790 xcodebuild[65821:1841311] 	/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild
+test
+-project
+YTDownloaderBar.xcodeproj
+-scheme
+YTDownloaderBar
+-destination
+platform=macOS
+-resultBundlePath
+artifacts/test-results/post-fix-full.xcresult
+20:47:04.791 xcodebuild[65821:1841311] Test standard output and standard error is at /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/post-fix-full.xcresult/Staging/1_Test/Diagnostics/YTDownloaderBarTests-558388E5-90DE-49B5-92A5-50B149D11622-Configuration-All Coverage-Iteration-1/YTDownloaderBarTests-9632F0C5-C458-4665-B843-12690D9FA682/StandardOutputAndStandardError.txt
+20:47:04.791 xcodebuild[65821:1841311] Setting up test runner session
+20:47:04.791 xcodebuild[65821:1841311] Requesting a socket for communication with testmanagerd.
+20:47:04.791 xcodebuild[65821:1841342] Got socket for DTX-layer communication.
+20:47:04.792 xcodebuild[65821:1841346] Received connection for test runner session
+20:47:04.792 xcodebuild[65821:1841346] Listening for proxy connection request from the test bundle
+20:47:04.792 xcodebuild[65821:1841342] XPC connection for control was invalidated.
+20:47:04.792 xcodebuild[65821:1841311] Registering/updating daemon-based crash report observer for process names (
+    WindowServer,
+    YTDownloaderBarTests,
+    "YT Downloader",
+    xctest,
+    DTServiceHub,
+    debugserver,
+    testmanagerd
+)
+20:47:04.792 xcodebuild[65821:1841311] Test runner session acquired connection.
+20:47:04.792 xcodebuild[65821:1841346] Initiating session with identifier: 51FF38D0-2DA8-4724-86C1-068FCB5B4C1F
+20:47:04.800 xcodebuild[65821:1841311] Finished requesting crash reports. Continuing with testing.
+20:47:04.800 xcodebuild[65821:1841338] Got reply to session initiation request with identifier 51FF38D0-2DA8-4724-86C1-068FCB5B4C1F (error: (null))
+20:47:04.807 xcodebuild[65821:1841311] Launch session started.
+20:47:04.909 xcodebuild[65821:1841311] Test process runnable PID is 65857.
+20:47:04.909 xcodebuild[65821:1841346] XCTHTestOperationStateMachine: Transitioning from state Initial to AcquiredPID
+2026-02-11 20:47:05.970564+0200 YT Downloader[65857:1841747] ApplePersistenceIgnoreState: Existing state will not be touched. New state will be written to /var/folders/lt/61mxppnx139f2qfw0ym3qts80000gn/T/com.fadelwaheed.yt-downloader.savedState
+20:47:06.649 xcodebuild[65821:1841337] Handling proxy channel request from test runner
+20:47:06.649 YT Downloader[65857:1841747] Creating future for 'requesting test configuration' with timeout 600.00
+20:47:06.649 YT Downloader[65857:1841747] Notifying test runner ready
+20:47:06.649 xcodebuild[65821:1841337] Test runner is ready with capabilities: <XCTCapabilities: 0xb58ed2790>: {
+    "delayed attachment transfer" = 1;
+    "fetch all test identifiers" = 1;
+    "ubiquitous test identifiers" = 1;
+}
+20:47:06.651 xcodebuild[65821:1841311] Test runner session successfully initiated.
+20:47:06.651 xcodebuild[65821:1841311] Authorizing test process ID 65857
+20:47:06.649 YT Downloader[65857:1841747] <XCTWaiter: 0x9efff1560> entering wait loop for 600.00s with expectations: `requesting test configuration`
+20:47:06.651 xcodebuild[65821:1841312] XCTHTestOperationStateMachine: Transitioning from state AcquiredPID to ReportedReady
+20:47:06.651 YT Downloader[65857:1841821] Received test runner ready reply. Waiting for request to start running tests.
+20:47:06.651 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9efff1560>
+20:47:06.651 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f018ee40> completed after 0.003s
+20:47:06.651 YT Downloader[65857:1841747] cleaning up requesting test configuration
+20:47:06.652 YT Downloader[65857:1841747] Loading test bundle at: file:///Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT%20Downloader.app/Contents/PlugIns/YTDownloaderBarTests.xctest/
+20:47:06.652 YT Downloader[65857:1841747] Finished loading test bundle
+20:47:06.652 xcodebuild[65821:1841311] Got authorization response from test daemon: Success
+20:47:06.652 xcodebuild[65821:1841311] Registering/updating daemon-based crash report observer for process names (
+    WindowServer,
+    YTDownloaderBarTests,
+    "YT Downloader",
+    xctest,
+    DTServiceHub,
+    debugserver,
+    testmanagerd
+)
+20:47:06.653 xcodebuild[65821:1841311] Telling test runner to start executing tests.
+20:47:06.652 YT Downloader[65857:1841747] Registering in-process symbolication service with image names: YTDownloaderBarUITests-Runner, YTDownloaderBarTests, YT Downloader
+20:47:06.653 YT Downloader[65857:1841816] _IDE_startExecutingTestPlanWithProtocolVersion:36
+20:47:06.653 YT Downloader[65857:1841747] Running tests with active test configuration: <XCTestConfiguration: 0x9f021cdc0>
+	                  testBundleURL:file:///Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT%20Downloader.app/Contents/PlugIns/YTDownloaderBarTests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/YTDownloaderBarTests.xctest
+	              productModuleName:YTDownloaderBarTests
+	                  testSelection:<XCTTestSelection: 0x9efe42cd0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x9f02306e0>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:51FF38D0-2DA8-4724-86C1-068FCB5B4C1F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.fadelwaheed.yt-downloader" = "/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app";
+    "com.fadelwaheed.yt-downloader.xctrunner" = "/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.fadelwaheed.yt-downloader"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:(null)
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:NO
+	            initializeForUITesting:NO
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x9f02301c0>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	       runtimeDiagnosticsPolicy:<XCTRuntimeDiagnosticsPolicy: 0x9efe42e20>
+	            otherRuntimeIssuesDetectionPolicy:<XCTRuntimeIssueDetectionPolicy: 0x9f0230400>
+	            detectionEnabled:YES
+	            severity:warning
+
+	            threadPerformanceCheckerRuntimeIssueDetectionPolicy:<XCTRuntimeIssueDetectionPolicy: 0x9f0230400>
+	            detectionEnabled:YES
+	            severity:warning
+
+	            mainThreadCheckerDetectionPolicy:<XCTRuntimeIssueDetectionPolicy: 0x9f0230400>
+	            detectionEnabled:YES
+	            severity:warning
+
+	            checkedAllocations:disabled
+
+	            testTimeoutsEnabled:YES
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x9ef2554e0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+    "unified issue recorded" = 1;
+}
+	         applicationBundleInfos:(null)
+
+20:47:06.653 YT Downloader[65857:1841747] <XCTWaiter: 0x9efe42880> entering wait loop for 600.00s with expectations: `requesting ready for testing`
+20:47:06.653 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9efe42880>
+20:47:06.653 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f04602c0> completed after 0.000s
+20:47:06.653 YT Downloader[65857:1841747] cleaning up requesting ready for testing
+20:47:06.653 YT Downloader[65857:1841747] <XCTWaiter: 0x9f0341890> entering wait loop for 600.00s with expectations: `IDE proxy`
+20:47:06.653 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f0341890>
+20:47:06.654 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f0460940> completed after 0.000s
+20:47:06.654 YT Downloader[65857:1841747] cleaning up IDE proxy
+20:47:06.654 YT Downloader[65857:1841747] Bypassing UI testing initialization because the test configuration does not request it.
+20:47:06.654 YT Downloader[65857:1841747] Loading test suite...
+20:47:07.283 YT Downloader[65857:1841747] Finished loading test suite, took 0.629s
+20:47:07.283 YT Downloader[65857:1841747] <XCTWaiter: 0x9efc1c840> entering wait loop for 599.34s with expectations: `preparing execution worker`
+Test Suite 'All tests' started at 2026-02-11 20:47:07.293.
+Test Suite 'YTDownloaderBarTests.xctest' started at 2026-02-11 20:47:07.294.
+Test Suite 'AppViewModelInstallStateTests' started at 2026-02-11 20:47:07.294.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' started.
+20:47:07.293 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9efc1c840>
+20:47:07.293 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f0461ec0> completed after 0.010s
+20:47:07.293 YT Downloader[65857:1841747] cleaning up preparing execution worker
+20:47:07.297 xcodebuild[65821:1841311] Test runner started executing tests.
+20:47:07.293 YT Downloader[65857:1841747] Entering test execution event loop
+20:47:07.293 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testBundleWillStart:]
+20:47:07.293 YT Downloader[65857:1841747] Running suite...
+20:47:07.293 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testSuiteWillStart:]
+20:47:07.297 xcodebuild[65821:1841312] XCTHTestOperationStateMachine: Transitioning from state ReportedReady to ExecutingTests
+20:47:07.297 xcodebuild[65821:1841311] _XCT_testSuiteWithIdentifier:<XCTTestIdentifier container ["All tests"]> didStartAt:2026-02-11 18:47:07 +0000
+20:47:07.297 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.294 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testSuiteWillStart:]
+20:47:07.297 xcodebuild[65821:1841311] _XCT_testSuiteWithIdentifier:<XCTTestIdentifier container []> didStartAt:2026-02-11 18:47:07 +0000
+20:47:07.297 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.294 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testSuiteWillStart:]
+20:47:07.297 xcodebuild[65821:1841311] _XCT_testSuiteWithIdentifier:<XCTTestIdentifier container, class ["AppViewModelInstallStateTests"]> didStartAt:2026-02-11 18:47:07 +0000
+20:47:07.297 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.294 YT Downloader[65857:1841747] -[XCTRuntimeIssueDetectionManager runtimeIssueDetectionEnabled] runtimeIssueDetectionEnabled based on XCTDisableRuntimeIssues and runtime diagnostics policies: YES
+20:47:07.295 YT Downloader[65857:1841747] Resetting test case timeout timer with an effective execution time allowance of 600
+20:47:07.295 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testCaseWillStart:] YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly
+20:47:07.297 xcodebuild[65821:1841311] _XCT_testCaseDidStartWithIdentifier:<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetAudioOnly"]>testCaseRunConfiguration:<XCTestCaseRunConfiguration: 0xb57405560>
+20:47:07.297 xcodebuild[65821:1841311] Test case did start: <XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetAudioOnly"]>
+20:47:07.297 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.295 YT Downloader[65857:1841747] <XCTWaiter: 0x9f02388d0> entering indefinite wait loop for expectations: `failable invocation block completion`
+20:47:07.295 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f02388d0>
+20:47:07.296 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f04625c0> completed after 0.000s
+20:47:07.296 YT Downloader[65857:1841747] cleaning up failable invocation block completion
+20:47:07.296 YT Downloader[65857:1841747] _assertObjectsInvalidAfterScope
+20:47:07.299 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 xcodebuild[65821:1841311] Nothing to delete
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' passed (0.004 seconds).
+20:47:07.298 YT Downloader[65857:1841747] <XCTWaiter: 0x9f0239f50> entering indefinite wait loop for expectations: `failable invocation block completion`
+20:47:07.299 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f0239f50>
+20:47:07.299 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f04625c0> completed after 0.000s
+20:47:07.299 YT Downloader[65857:1841747] cleaning up failable invocation block completion
+20:47:07.299 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testCaseDidFinish:]
+20:47:07.300 xcodebuild[65821:1841311] _XCT_testCaseWithIdentifier:<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetAudioOnly"]> didFinishWithStatus:passed duration:0.004097104072570801
+20:47:07.300 xcodebuild[65821:1841311] Test case (<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetAudioOnly"]>) finished - enqueuing console chunks to delegate.
+20:47:07.301 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 YT Downloader[65857:1841747] -[XCTRuntimeIssueDetectionManager runtimeIssueDetectionEnabled] runtimeIssueDetectionEnabled based on XCTDisableRuntimeIssues and runtime diagnostics policies: YES
+20:47:07.301 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 YT Downloader[65857:1841747] Resetting test case timeout timer with an effective execution time allowance of 600
+20:47:07.299 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testCaseWillStart:] YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast
+20:47:07.301 xcodebuild[65821:1841311] _XCT_testCaseDidStartWithIdentifier:<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetFast"]>testCaseRunConfiguration:<XCTestCaseRunConfiguration: 0xb574062a0>
+20:47:07.301 xcodebuild[65821:1841311] Test case did start: <XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetFast"]>
+20:47:07.301 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 YT Downloader[65857:1841747] <XCTWaiter: 0x9f0238990> entering indefinite wait loop for expectations: `failable invocation block completion`
+20:47:07.299 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f0238990>
+20:47:07.299 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f0462600> completed after 0.000s
+20:47:07.301 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.299 YT Downloader[65857:1841747] cleaning up failable invocation block completion
+20:47:07.299 YT Downloader[65857:1841747] _assertObjectsInvalidAfterScope
+20:47:07.301 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.305 xcodebuild[65821:1841311] Nothing to delete
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' started.
+20:47:07.302 YT Downloader[65857:1841747] <XCTWaiter: 0x9f02388d0> entering indefinite wait loop for expectations: `failable invocation block completion`
+20:47:07.302 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f02388d0>
+20:47:07.302 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f0462600> completed after 0.000s
+20:47:07.302 YT Downloader[65857:1841747] cleaning up failable invocation block completion
+20:47:07.302 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testCaseDidFinish:]
+20:47:07.305 xcodebuild[65821:1841311] _XCT_testCaseWithIdentifier:<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetFast"]> didFinishWithStatus:passed duration:0.003386974334716797
+20:47:07.305 xcodebuild[65821:1841311] Test case (<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testApplySmartPresetFast"]>) finished - enqueuing console chunks to delegate.
+20:47:07.305 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.303 YT Downloader[65857:1841747] -[XCTRuntimeIssueDetectionManager runtimeIssueDetectionEnabled] runtimeIssueDetectionEnabled based on XCTDisableRuntimeIssues and runtime diagnostics policies: YES
+20:47:07.303 YT Downloader[65857:1841747] Resetting test case timeout timer with an effective execution time allowance of 600
+20:47:07.303 YT Downloader[65857:1841747] -[XCTRunnerIDESession(_XCTestObservationInternal) testCaseWillStart:] YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState
+20:47:07.305 xcodebuild[65821:1841311] _XCT_testCaseDidStartWithIdentifier:<XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testCancelDoesNotSetFailureErrorState"]>testCaseRunConfiguration:<XCTestCaseRunConfiguration: 0xb5748c000>
+20:47:07.305 xcodebuild[65821:1841311] Test case did start: <XCTTestIdentifier leaf, method, swift ["AppViewModelInstallStateTests", "testCancelDoesNotSetFailureErrorState"]>
+20:47:07.306 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.303 YT Downloader[65857:1841747] <XCTWaiter: 0x9f0238930> entering indefinite wait loop for expectations: `failable invocation block completion`
+20:47:07.303 YT Downloader[65857:1841747] Returning result XCTWaiterResultCompleted for synchronous waiter <XCTWaiter: 0x9f0238930>
+20:47:07.303 YT Downloader[65857:1841747] Wait <XCTWaiterWait: 0x9f0462640> completed after 0.000s
+20:47:07.303 YT Downloader[65857:1841747] cleaning up failable invocation block completion
+20:47:07.303 YT Downloader[65857:1841747] _assertObjectsInvalidAfterScope
+20:47:07.306 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.306 xcodebuild[65821:1841311] Finishing test with new console chunk Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' passed (0.004 seconds).
+
+20:47:07.319 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.319 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.319 xcodebuild[65821:1841311] Finishing test with new console chunk Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' passed (0.003 seconds).
+
+20:47:07.320 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.320 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.320 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.320 xcodebuild[65821:1841311] Nothing to delete
+20:47:07.416 xcodebuild[65821:1841311] Nothing to delete
