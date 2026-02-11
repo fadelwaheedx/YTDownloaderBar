@@ -1,0 +1,20 @@
+# Preflight Fingerprint
+timestamp=2026-02-11T18:20:41Z
+cwd=/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar
+
+## xcodebuild -version
+Xcode 26.2
+Build version 17C52
+
+## xcrun xcresulttool version
+xcresulttool version 24514, schema version: 0.1.0 (legacy commands format version: 3.56)
+
+## sw_vers && uname -m
+ProductName:		macOS
+ProductVersion:		26.2
+BuildVersion:		25C56
+arm64
+
+## which yt-dlp && yt-dlp --version
+/opt/homebrew/bin/yt-dlp
+2026.02.04

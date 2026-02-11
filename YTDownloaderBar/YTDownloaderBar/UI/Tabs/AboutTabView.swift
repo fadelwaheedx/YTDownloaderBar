@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct AboutTabView: View {
     @ObservedObject var viewModel: AppViewModel
@@ -17,6 +18,12 @@ struct AboutTabView: View {
                 HStack {
                     Button("Open install guide") {
                         viewModel.openBrewWebsite()
+                    }
+                    Button("Open yt-dlp dependencies") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#dependencies")!)
+                    }
+                    Button("Open supported sites") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md")!)
                     }
                 }
             }

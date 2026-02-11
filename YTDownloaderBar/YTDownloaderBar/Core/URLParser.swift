@@ -160,13 +160,18 @@ struct URLParser {
     }
 
     private static func matchesAdultHostHeuristic(label: String) -> Bool {
-        if label.hasPrefix("porn") || label.hasSuffix("porn") {
+        let normalized = label
+            .lowercased()
+            .replacingOccurrences(of: "-", with: "")
+            .replacingOccurrences(of: "_", with: "")
+
+        if normalized.contains("porn") || normalized.contains("hentai") || normalized.contains("xxx") {
             return true
         }
-        if label.hasPrefix("xxx") || label.hasSuffix("xxx") {
+        if normalized.hasPrefix("sex") {
             return true
         }
-        if label.hasPrefix("hentai") || label.hasSuffix("hentai") {
+        if normalized.contains("nsfw") || normalized.contains("onlyfans") {
             return true
         }
         return false
@@ -187,9 +192,11 @@ struct URLParser {
 
     private static let blockedHostLabels: Set<String> = [
         "adult",
+        "onlyfans",
         "nsfw",
         "porn",
         "porno",
+        "sexy",
         "sex",
         "xxx",
         "hentai"
@@ -218,10 +225,13 @@ struct URLParser {
     ]
 
     private static let blockedDomainSuffixes: Set<String> = [
+        "4tube.com",
+        "alphaporno.com",
         "beeg.com",
         "bongacams.com",
         "brazzers.com",
         "cam4.com",
+        "camsoda.com",
         "chaturbate.com",
         "clips4sale.com",
         "digitalplayground.com",
@@ -232,6 +242,7 @@ struct URLParser {
         "faphouse.com",
         "fapello.com",
         "hclips.com",
+        "hellporno.com",
         "hentaicity.com",
         "hentaifox.com",
         "hanime.tv",
@@ -240,33 +251,48 @@ struct URLParser {
         "literotica.com",
         "manyvids.com",
         "mofos.com",
+        "motherless.com",
+        "murrtube.com",
         "myfreecams.com",
         "naughtyamerica.com",
         "nhentai.net",
+        "nonktube.com",
+        "nubiles-porn.com",
         "nuvid.com",
         "onlyfans.com",
+        "pornbox.com",
         "pornhd.com",
         "pornhub.com",
         "pornone.com",
+        "pornflip.com",
+        "pornerbros.com",
+        "pornotube.com",
         "pornotrex.com",
         "porntrex.com",
+        "pornoxo.com",
+        "porntop.com",
         "redtube.com",
         "realitykings.com",
         "rule34.xxx",
         "sex.com",
+        "sexu.com",
         "sexvideos.com",
         "spankbang.com",
         "streamate.com",
         "stripchat.com",
+        "sunporno.com",
         "thumbzilla.com",
         "tnaflix.com",
         "tube8.com",
+        "txxx.com",
         "twistys.com",
         "xhamster.com",
         "xhamsterlive.com",
         "xlovecam.com",
         "xnxx.com",
+        "xxxymovies.com",
         "xvideos.com",
+        "zenporn.com",
         "youporn.com"
     ]
 }

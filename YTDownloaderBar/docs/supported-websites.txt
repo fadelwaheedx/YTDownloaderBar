@@ -190,7 +190,6 @@ BlackboardCollaborateLaunch
 BleacherReport (CURRENTLY BROKEN)
 BleacherReportCMS (CURRENTLY BROKEN)
 blerp
-Blob
 blogger.com
 Bloomberg
 Bluesky
@@ -287,7 +286,6 @@ CNBCVideo
 CNN
 CNNIndonesia
 ComedyCentral
-CommonMistakes
 ConanClassic (CURRENTLY BROKEN)
 CondeNast
 CONtv
@@ -365,7 +363,6 @@ DouyuShow
 DouyuTV
 DPlay
 DRBonanza
-DRM
 Drooble
 Dropbox
 Dropout
@@ -434,7 +431,6 @@ facebook
 facebook:ads
 facebook:reel
 FacebookPluginsVideo
-FacebookRedirectURL
 fancode:live (CURRENTLY BROKEN)
 fancode:vod (CURRENTLY BROKEN)
 Fathom
@@ -505,8 +501,6 @@ GediDigital
 gem.cbc.ca
 gem.cbc.ca:live
 gem.cbc.ca:playlist
-generic
-generic:quoted-html
 Genius
 GeniusLyrics
 Germanupa
@@ -570,8 +564,6 @@ Holodex
 HotNewHipHop (CURRENTLY BROKEN)
 hotstar
 hotstar:series
-HotStarPrefix
-href.li
 hrfernsehen
 HRTi
 HRTiPlaylist
@@ -732,7 +724,6 @@ LiTV
 LiveJournal (CURRENTLY BROKEN)
 livestream
 livestream:original
-livestream:shortener
 Livestreamfails
 Lnk
 loc
@@ -819,7 +810,6 @@ MLBArticle
 MLBTV
 MLBVideo
 MLSSoccer
-Mms
 MNetTV
 MNetTVLive
 MNetTVRecordings
@@ -1078,7 +1068,6 @@ Piksel
 Pinkbike
 Pinterest
 PinterestCollection
-Piracy
 PiramideTV
 PiramideTVChannel
 PlanetMarathi
@@ -1241,7 +1230,6 @@ rtl.nl
 rtl2
 RTLLuLive
 RTLLuRadio
-Rtmp
 RTNews
 RTP
 RTRFM
@@ -1286,7 +1274,6 @@ SaltTVLive
 SaltTVRecordings
 SampleFocus
 Sangiin
-SangiinInstruction
 Sapo
 SaucePlus
 SBS
@@ -1468,7 +1455,6 @@ TeleTask (CURRENTLY BROKEN)
 Telewebion (CURRENTLY BROKEN)
 Tempo
 TennisTV
-TestURL
 TF1
 TFO (CURRENTLY BROKEN)
 theatercomplextown:ppv
@@ -1536,7 +1522,6 @@ Tumblr
 tunein:embed
 tunein:podcast
 tunein:podcast:program
-tunein:shortener
 tunein:station
 tv.dfb.de
 TV2
@@ -1602,7 +1587,6 @@ UKTVPlay
 UlizaPlayer
 UlizaPortal
 umg:de
-UnicodeBOM
 Unistra
 UnitedNationsWebTv
 Unity (CURRENTLY BROKEN)
@@ -1655,7 +1639,6 @@ vids.io
 Vidyard
 viewlift
 viewlift:embed
-ViewSource
 Viidea
 vimeo
 vimeo:album
@@ -1815,7 +1798,6 @@ YouPornTag
 YouPornVideos
 youtube
 youtube:clip
-youtube:consent
 youtube:favorites
 youtube:history
 youtube:music:search_url
@@ -1828,8 +1810,6 @@ youtube:search_url
 youtube:shorts:pivot:audio
 youtube:subscriptions
 youtube:tab
-youtube:truncated_id
-youtube:truncated_url
 youtube:user
 youtube:watchlater
 YoutubeLivestreamEmbed

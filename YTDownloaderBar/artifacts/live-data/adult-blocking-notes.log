@@ -1,0 +1,26 @@
+Adult-domain suffix presence check (2026-02-11T18:16:40Z)
+Source: YTDownloaderBar/Core/URLParser.swift
+PASS domain listed: pornhub.com
+PASS domain listed: xvideos.com
+PASS domain listed: xnxx.com
+PASS domain listed: youporn.com
+PASS domain listed: redtube.com
+PASS domain listed: xhamster.com
+PASS domain listed: spankbang.com
+PASS domain listed: chaturbate.com
+PASS domain listed: stripchat.com
+PASS domain listed: onlyfans.com
+
+Heuristic token checks expected blocked:
+PASS keyword listed: nsfw
+PASS keyword listed: porn
+PASS keyword listed: sex
+PASS keyword listed: xxx
+PASS keyword listed: hentai
+
+Control URL patterns (should remain allowed by blocklist suffix set):
+https://www.youtube.com/watch?v=0X-b60JjHU8
+https://www.youtube.com/watch?v=dQw4w9WgXcQ
+
+Negative check: controls not in blocked suffix set:
+PASS youtube.com absent from blocked suffix list

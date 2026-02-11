@@ -26,6 +26,29 @@ final class URLParserTests: XCTestCase {
         XCTAssertFalse(URLParser.validate(["https://www.pornhub.com/view_video.php?viewkey=abc123"]))
     }
 
+    func testValidateRejectsExplicitAdultDomainSetAndAllowsControls() {
+        let blocked = [
+            "https://pornhub.com",
+            "https://xvideos.com",
+            "https://xnxx.com",
+            "https://youporn.com",
+            "https://redtube.com",
+            "https://xhamster.com",
+            "https://spankbang.com",
+            "https://chaturbate.com",
+            "https://stripchat.com",
+            "https://onlyfans.com",
+            "https://alphaporno.com/video/123",
+            "https://example.com/nsfw/trailer"
+        ]
+        XCTAssertFalse(URLParser.validate(blocked))
+
+        XCTAssertTrue(URLParser.validate([
+            "https://www.youtube.com/watch?v=0X-b60JjHU8",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        ]))
+    }
+
     func testClassifySeparatesValidAndInvalidTokens() {
         let result = URLParser.classify(["https://www.youtube.com/watch?v=o62D7cX3hs4", "notaurl", "--exec", "http://www.youtube.com/watch?v=0X-b60JjHU8"])
         XCTAssertEqual(result.valid, ["https://www.youtube.com/watch?v=o62D7cX3hs4", "http://www.youtube.com/watch?v=0X-b60JjHU8"])

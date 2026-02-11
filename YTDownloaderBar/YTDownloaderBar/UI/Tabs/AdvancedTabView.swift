@@ -1,46 +1,101 @@
 import SwiftUI
+import AppKit
 
 struct AdvancedTabView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var dependencyScan: YtDlpDependencyScan = .empty
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
 
-        DSSectionCard(title: "Tooling", subtitle: "Installer and diagnostics") {
-            HStack {
-                Button("Install Only Missing Tools") {
-                    viewModel.installDependencies(mode: .missingOnly)
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                DSSectionCard(title: "Tooling", subtitle: "Installer and diagnostics") {
+                    HStack {
+                        Button("Install Only Missing Tools") {
+                            viewModel.installDependencies(mode: .missingOnly)
+                        }
+                        .accessibilityIdentifier("install-only-missing-tools")
+                        Button("Open Command…") {
+                            viewModel.installDependencies(mode: .silentMissingOnly)
+                        }
+                        .accessibilityIdentifier("open-install-command")
+                        Button("View Install Log") {
+                            viewModel.viewInstallLog()
+                        }
+                    }
+                    DSHelperText(text: "Uses Homebrew to install missing dependencies and writes full output to install.log.")
                 }
-                .accessibilityIdentifier("install-only-missing-tools")
-                Button("Open Command…") {
-                    viewModel.installDependencies(mode: .silentMissingOnly)
+
+                DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended") {
+                    dependencyRow(title: "ffmpeg", path: dependencyScan.ffmpeg)
+                    dependencyRow(title: "ffprobe", path: dependencyScan.ffprobe)
+                    dependencyRow(title: "yt-dlp-ejs", path: dependencyScan.ytDlpEjs)
+                    if let runtime = dependencyScan.javaScriptRuntime {
+                        dependencyRow(title: "JavaScript runtime (\(runtime.name))", path: runtime.url)
+                    } else {
+                        dependencyRow(title: "JavaScript runtime (deno/node/bun/quickjs)", path: nil)
+                    }
+                    dependencyRow(title: "aria2c (optional performance)", path: dependencyScan.aria2c)
+
+                    HStack {
+                        Button("Refresh dependency scan") {
+                            refreshDependencyScan()
+                        }
+                        Button("Open yt-dlp dependencies") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#dependencies")!)
+                        }
+                    }
+
+                    Text("brew install ffmpeg aria2 deno")
+                        .font(DS.Typography.mono)
+                        .padding(.top, DS.Spacing.xs)
+                    Text("npm install -g yt-dlp-ejs")
+                        .font(DS.Typography.mono)
+
+                    DSHelperText(text: "For full YouTube support, upstream recommends yt-dlp-ejs plus a JavaScript runtime (deno/node/bun/quickjs). The app supports all yt-dlp extractors, but URL blocking policy still rejects adult domains.")
                 }
-                .accessibilityIdentifier("open-install-command")
-                Button("View Install Log") {
-                    viewModel.viewInstallLog()
+
+                DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags") {
+                    TextField(
+                        "--proxy socks5://127.0.0.1:1080 --download-sections \"*00:10-00:30\"",
+                        text: settings.extraYtDlpArguments
+                    )
+                    .accessibilityIdentifier("extra-ytdlp-args")
+                    DSHelperText(text: "Any valid yt-dlp flags can be entered here. They are appended to each run and support single/double quoted values.")
+                }
+
+                DSSectionCard(title: "Feature Flags", subtitle: "Rollout and troubleshooting") {
+                    Toggle("Use new settings UI", isOn: settings.newSettingsUI)
+                    DSHelperText(text: "Temporary rollout flag. Disable to return to the legacy panel for one release cycle.")
+
+                    Toggle("Show debug tab", isOn: settings.showDebugSettings)
+                    Toggle("Check for updates automatically", isOn: settings.checkForUpdatesAutomatically)
+                    Toggle("Disable keychain access", isOn: .constant(false))
+                        .disabled(true)
+                    DSHelperText(text: "Keychain access toggle is a planned enhancement.")
                 }
             }
-            DSHelperText(text: "Uses Homebrew to install missing dependencies and writes full output to install.log.")
         }
-
-        DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags") {
-            TextField(
-                "--proxy socks5://127.0.0.1:1080 --download-sections \"*00:10-00:30\"",
-                text: settings.extraYtDlpArguments
-            )
-            .accessibilityIdentifier("extra-ytdlp-args")
-            DSHelperText(text: "Any valid yt-dlp flags can be entered here. They are appended to each run and support single/double quoted values.")
+        .onAppear {
+            refreshDependencyScan()
         }
+    }
 
-        DSSectionCard(title: "Feature Flags", subtitle: "Rollout and troubleshooting") {
-            Toggle("Use new settings UI", isOn: settings.newSettingsUI)
-            DSHelperText(text: "Temporary rollout flag. Disable to return to the legacy panel for one release cycle.")
+    private func refreshDependencyScan() {
+        dependencyScan = viewModel.toolLocator.scanYtDlpRecommendedDependencies()
+    }
 
-            Toggle("Show debug tab", isOn: settings.showDebugSettings)
-            Toggle("Check for updates automatically", isOn: settings.checkForUpdatesAutomatically)
-            Toggle("Disable keychain access", isOn: .constant(false))
-                .disabled(true)
-            DSHelperText(text: "Keychain access toggle is a planned enhancement.")
+    private func dependencyRow(title: String, path: URL?) -> some View {
+        HStack {
+            Image(systemName: path == nil ? "xmark.circle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(path == nil ? DS.Colors.warning : DS.Colors.success)
+            Text(title)
+            Spacer()
+            Text(path?.path ?? "Not found")
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .lineLimit(1)
         }
     }
 }

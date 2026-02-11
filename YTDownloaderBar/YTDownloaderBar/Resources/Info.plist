@@ -18,9 +18,5 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>LSUIElement</key>
-	<true/>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>YT Downloader uses Apple Events to open Terminal with prepared install commands when you choose manual dependency install.</string>
 </dict>
 </plist>

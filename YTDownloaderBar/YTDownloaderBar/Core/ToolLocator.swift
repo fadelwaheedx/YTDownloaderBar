@@ -6,6 +6,36 @@ struct ToolPaths {
     let aria2c: URL?
 }
 
+struct YtDlpDependencyScan {
+    let ffmpeg: URL?
+    let ffprobe: URL?
+    let ytDlpEjs: URL?
+    let deno: URL?
+    let node: URL?
+    let bun: URL?
+    let quickJS: URL?
+    let aria2c: URL?
+
+    static let empty = YtDlpDependencyScan(
+        ffmpeg: nil,
+        ffprobe: nil,
+        ytDlpEjs: nil,
+        deno: nil,
+        node: nil,
+        bun: nil,
+        quickJS: nil,
+        aria2c: nil
+    )
+
+    var javaScriptRuntime: (name: String, url: URL)? {
+        if let deno { return ("deno", deno) }
+        if let node { return ("node", node) }
+        if let bun { return ("bun", bun) }
+        if let quickJS { return ("quickjs", quickJS) }
+        return nil
+    }
+}
+
 final class ToolLocator {
     private let fileManager = FileManager.default
     private let scanOverride: (() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?))?
@@ -55,6 +85,53 @@ final class ToolLocator {
             throw missingToolError(name: "yt-dlp")
         }
         return ToolPaths(ytDlp: ytDlp, ffmpeg: detected.ffmpeg, aria2c: detected.aria2c)
+    }
+
+    func scanYtDlpRecommendedDependencies() -> YtDlpDependencyScan {
+        if isUITestMissingTools {
+            return YtDlpDependencyScan(
+                ffmpeg: nil,
+                ffprobe: nil,
+                ytDlpEjs: nil,
+                deno: nil,
+                node: nil,
+                bun: nil,
+                quickJS: nil,
+                aria2c: nil
+            )
+        }
+        if isUITest {
+            let stub = URL(fileURLWithPath: "/usr/bin/true")
+            return YtDlpDependencyScan(
+                ffmpeg: stub,
+                ffprobe: stub,
+                ytDlpEjs: stub,
+                deno: stub,
+                node: stub,
+                bun: stub,
+                quickJS: stub,
+                aria2c: stub
+            )
+        }
+
+        let base = scan()
+        let ffprobe = locateToolIfExists(named: "ffprobe", preferred: ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"])
+        let ytDlpEjs = locateToolIfExists(named: "yt-dlp-ejs", preferred: ["/opt/homebrew/bin/yt-dlp-ejs", "/usr/local/bin/yt-dlp-ejs"])
+        let deno = locateToolIfExists(named: "deno", preferred: ["/opt/homebrew/bin/deno", "/usr/local/bin/deno"])
+        let node = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+        let bun = locateToolIfExists(named: "bun", preferred: ["/opt/homebrew/bin/bun", "/usr/local/bin/bun"])
+        let quickJS = locateToolIfExists(named: "qjs", preferred: ["/opt/homebrew/bin/qjs", "/usr/local/bin/qjs"])
+
+        return YtDlpDependencyScan(
+            ffmpeg: base.ffmpeg,
+            ffprobe: ffprobe,
+            ytDlpEjs: ytDlpEjs,
+            deno: deno,
+            node: node,
+            bun: bun,
+            quickJS: quickJS,
+            aria2c: base.aria2c
+        )
     }
 
     private func missingToolError(name: String) -> NSError {
