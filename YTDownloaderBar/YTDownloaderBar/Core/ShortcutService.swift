@@ -20,7 +20,14 @@ final class ShortcutService: ObservableObject {
     private var pasteTrimmedHandler: (() -> Void)?
     private var lastTriggered: (shortcut: String, timestamp: TimeInterval)?
     private let duplicateTriggerWindow: TimeInterval = 0.15
-    private let reservedShortcuts: Set<String> = ["⌘Q", "⌘W", "⌘M"]
+    private let reservedShortcuts: Set<String> = [
+        "⌘Q",
+        "⌘W",
+        "⌘M",
+        "⌘H",
+        "⌘TAB",
+        "⌘`"
+    ]
 
     func beginRecording(
         target: ShortcutTarget,
@@ -97,11 +104,62 @@ final class ShortcutService: ObservableObject {
         removeHotKeyMonitors()
     }
 
+    func defaultShortcut(for target: ShortcutTarget) -> String {
+        switch target {
+        case .openMenu:
+            return "⌥⌘Y"
+        case .pasteTrimmed:
+            return "⌥⌘T"
+        }
+    }
+
+    @discardableResult
+    func assignShortcut(
+        target: ShortcutTarget,
+        shortcut: String,
+        openMenuShortcut: String?,
+        pasteTrimmedShortcut: String?
+    ) -> (openMenu: String?, pasteTrimmed: String?)? {
+        guard let normalized = normalizedShortcut(shortcut) else {
+            validationMessage = "Shortcut cannot be empty."
+            return nil
+        }
+        let normalizedOpen = normalizedShortcut(openMenuShortcut)
+        let normalizedPaste = normalizedShortcut(pasteTrimmedShortcut)
+        let other = target == .openMenu ? normalizedPaste : normalizedOpen
+        if let error = validate(shortcut: normalized, otherShortcut: other) {
+            validationMessage = error
+            return nil
+        }
+        validationMessage = nil
+        switch target {
+        case .openMenu:
+            return (openMenu: normalized, pasteTrimmed: normalizedPaste)
+        case .pasteTrimmed:
+            return (openMenu: normalizedOpen, pasteTrimmed: normalized)
+        }
+    }
+
+    func validateConfiguredShortcuts(openMenuShortcut: String?, pasteTrimmedShortcut: String?) -> String? {
+        let normalizedOpen = normalizedShortcut(openMenuShortcut)
+        let normalizedPaste = normalizedShortcut(pasteTrimmedShortcut)
+        if let normalizedOpen, let error = validate(shortcut: normalizedOpen, otherShortcut: normalizedPaste) {
+            return "Open menu shortcut: \(error)"
+        }
+        if let normalizedPaste, let error = validate(shortcut: normalizedPaste, otherShortcut: normalizedOpen) {
+            return "Paste-trimmed shortcut: \(error)"
+        }
+        return nil
+    }
+
     func validate(shortcut: String, otherShortcut: String?) -> String? {
-        if shortcut == otherShortcut {
+        guard let normalized = normalizedShortcut(shortcut) else {
+            return "Shortcut cannot be empty."
+        }
+        if normalized == normalizedShortcut(otherShortcut) {
             return "This shortcut is already assigned to another action."
         }
-        if reservedShortcuts.contains(shortcut) {
+        if reservedShortcuts.contains(normalized) {
             return "This shortcut is reserved by macOS. Choose a different combination."
         }
         return nil

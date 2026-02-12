@@ -13,6 +13,7 @@ final class AppViewModel: ObservableObject {
     @Published var queueItems: [QueueItem] = []
     @Published var isQueueRunning = false
     @Published private(set) var latestInputAnalysis: URLInputAnalysis = .empty
+    @Published private(set) var localRecommendation: LocalRecommendation?
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -48,6 +49,7 @@ final class AppViewModel: ObservableObject {
         self.startupService = startupService
         self.shortcutService = shortcutService
         self.settingsStore.model.startAtLogin = startupService.isEnabled
+        refreshLocalRecommendation()
     }
 
     var installerUIState: InstallerUIState {
@@ -372,6 +374,17 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    @discardableResult
+    func applyLocalRecommendation() -> Bool {
+        guard let recommendation = localRecommendation else { return false }
+        applySmartPreset(recommendation.preset)
+        settingsStore.model.mediaType = recommendation.mediaType
+        if recommendation.outputFolder != "<redacted>" && !recommendation.outputFolder.isEmpty {
+            settingsStore.model.outputFolder = recommendation.outputFolder
+        }
+        return true
+    }
+
     func presetArgumentSummary(_ preset: SmartPreset) -> String {
         switch preset {
         case .fast:
@@ -633,6 +646,7 @@ final class AppViewModel: ObservableObject {
 
         currentJob = job
         recentJobs.append(job)
+        refreshLocalRecommendation()
         let logURL = logFileURL(for: job)
 
         runner.run(job: job, tools: tools, logURL: logURL) { [weak self] result in
@@ -698,6 +712,91 @@ final class AppViewModel: ObservableObject {
             return .formatUnavailable
         }
         return .unknown
+    }
+
+    private func refreshLocalRecommendation() {
+        localRecommendation = deriveLocalRecommendation(from: recentJobs.load())
+    }
+
+    private func deriveLocalRecommendation(from jobs: [DownloadJob]) -> LocalRecommendation? {
+        let sample = Array(jobs.prefix(12))
+        guard sample.count >= 3 else { return nil }
+
+        let mediaType = mostFrequent(sample.map(\.mediaType)) ?? .videoWithAudio
+        let preset = recommendedPreset(from: sample)
+
+        let folders = sample
+            .map(\.outputFolder)
+            .filter { !$0.isEmpty && $0 != "<redacted>" }
+        let outputFolder = mostFrequent(folders) ?? settingsStore.model.outputFolder
+
+        let mediaCount = sample.filter { $0.mediaType == mediaType }.count
+        let folderCount = folders.filter { $0 == outputFolder }.count
+        var reason = "Based on \(sample.count) recent jobs, \(mediaCount) used \(mediaType == .audioOnly ? "audio-only" : "video+audio")."
+        if folderCount > 0 {
+            reason += " Most-used output folder appeared \(folderCount)x."
+        }
+
+        return LocalRecommendation(
+            preset: preset,
+            mediaType: mediaType,
+            outputFolder: outputFolder,
+            reason: reason,
+            sampleSize: sample.count
+        )
+    }
+
+    private func recommendedPreset(from jobs: [DownloadJob]) -> SmartPreset {
+        var scores: [SmartPreset: Int] = [
+            .fast: 0,
+            .balanced: 0,
+            .bestQuality: 0,
+            .audioOnly: 0
+        ]
+
+        for job in jobs {
+            if job.mediaType == .audioOnly {
+                scores[.audioOnly, default: 0] += 4
+                continue
+            }
+
+            scores[.balanced, default: 0] += 2
+
+            if job.videoQuality == .best || job.videoQuality == .max1440 {
+                scores[.bestQuality, default: 0] += 2
+            }
+            if job.concurrentDownloads >= 3 || job.fragments >= 20 {
+                scores[.bestQuality, default: 0] += 1
+            }
+
+            if job.videoQuality == .max720 || job.videoQuality == .max480 || job.videoQuality == .max360 {
+                scores[.fast, default: 0] += 2
+            }
+            if job.rateLimit != nil || job.fragments <= 8 {
+                scores[.fast, default: 0] += 1
+            }
+        }
+
+        let tieBreakOrder: [SmartPreset] = [.balanced, .fast, .bestQuality, .audioOnly]
+        return tieBreakOrder.max(by: { lhs, rhs in
+            let lhsScore = scores[lhs, default: 0]
+            let rhsScore = scores[rhs, default: 0]
+            if lhsScore == rhsScore {
+                return tieBreakOrder.firstIndex(of: lhs)! > tieBreakOrder.firstIndex(of: rhs)!
+            }
+            return lhsScore < rhsScore
+        }) ?? .balanced
+    }
+
+    private func mostFrequent<T: Hashable>(_ values: [T]) -> T? {
+        guard !values.isEmpty else { return nil }
+        var counts: [T: Int] = [:]
+        for value in values {
+            counts[value, default: 0] += 1
+        }
+        return values.max { lhs, rhs in
+            counts[lhs, default: 0] < counts[rhs, default: 0]
+        }
     }
 }
 

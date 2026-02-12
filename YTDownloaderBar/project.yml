@@ -20,11 +20,11 @@ targets:
       - path: YTDownloaderBar
     resources:
       - path: YTDownloaderBar/Resources
-    info:
-      path: YTDownloaderBar/Resources/Info.plist
     settings:
       base:
         PRODUCT_NAME: "YT Downloader"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: YTDownloaderBar/Resources/Info.plist
       configs:
         Release:
           ENABLE_HARDENED_RUNTIME: YES

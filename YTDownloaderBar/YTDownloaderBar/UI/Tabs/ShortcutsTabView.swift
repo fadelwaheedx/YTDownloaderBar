@@ -15,44 +15,67 @@ struct ShortcutsTabView: View {
         DSSectionCard(title: "Keyboard Shortcuts", subtitle: "Global triggers") {
             Toggle("Enable global menu shortcut", isOn: Binding(
                 get: { (settings.keyboardShortcutOpenMenu.wrappedValue ?? "").isEmpty == false },
-                set: { settings.keyboardShortcutOpenMenu.wrappedValue = $0 ? "⌥⌘Y" : nil }
+                set: { enabled in
+                    settings.keyboardShortcutOpenMenu.wrappedValue = enabled
+                        ? (settings.keyboardShortcutOpenMenu.wrappedValue ?? shortcutService.defaultShortcut(for: .openMenu))
+                        : nil
+                    refreshValidation(using: settings)
+                }
             ))
             if (settings.keyboardShortcutOpenMenu.wrappedValue ?? "").isEmpty == false {
                 HStack {
-                    TextField("Open menu shortcut", text: Binding(
-                        get: { settings.keyboardShortcutOpenMenu.wrappedValue ?? "⌥⌘Y" },
-                        set: { settings.keyboardShortcutOpenMenu.wrappedValue = $0 }
-                    ))
+                    Text(settings.keyboardShortcutOpenMenu.wrappedValue ?? shortcutService.defaultShortcut(for: .openMenu))
+                        .font(DS.Typography.mono)
+                    Spacer()
                     Button(shortcutService.isRecording && shortcutService.recordingTarget == .openMenu ? "Recording..." : "Record Shortcut") {
-                        shortcutService.beginRecording(
-                            target: .openMenu,
-                            openMenuShortcut: settings.keyboardShortcutOpenMenu.wrappedValue,
-                            pasteTrimmedShortcut: settings.keyboardShortcutPasteTrimmed.wrappedValue
-                        ) { captured in
-                            settings.keyboardShortcutOpenMenu.wrappedValue = captured
+                        beginRecording(target: .openMenu, settings: settings)
+                    }
+                    Button("Clear") {
+                        if shortcutService.recordingTarget == .openMenu {
+                            shortcutService.stopRecording()
                         }
+                        settings.keyboardShortcutOpenMenu.wrappedValue = nil
+                        refreshValidation(using: settings)
                     }
                 }
             }
 
             Toggle("Enable global paste-trimmed shortcut", isOn: Binding(
                 get: { (settings.keyboardShortcutPasteTrimmed.wrappedValue ?? "").isEmpty == false },
-                set: { settings.keyboardShortcutPasteTrimmed.wrappedValue = $0 ? "⌥⌘T" : nil }
+                set: { enabled in
+                    settings.keyboardShortcutPasteTrimmed.wrappedValue = enabled
+                        ? (settings.keyboardShortcutPasteTrimmed.wrappedValue ?? shortcutService.defaultShortcut(for: .pasteTrimmed))
+                        : nil
+                    refreshValidation(using: settings)
+                }
             ))
             if (settings.keyboardShortcutPasteTrimmed.wrappedValue ?? "").isEmpty == false {
                 HStack {
-                    TextField("Paste-trimmed shortcut", text: Binding(
-                        get: { settings.keyboardShortcutPasteTrimmed.wrappedValue ?? "⌥⌘T" },
-                        set: { settings.keyboardShortcutPasteTrimmed.wrappedValue = $0 }
-                    ))
+                    Text(settings.keyboardShortcutPasteTrimmed.wrappedValue ?? shortcutService.defaultShortcut(for: .pasteTrimmed))
+                        .font(DS.Typography.mono)
+                    Spacer()
                     Button(shortcutService.isRecording && shortcutService.recordingTarget == .pasteTrimmed ? "Recording..." : "Record Shortcut") {
-                        shortcutService.beginRecording(
-                            target: .pasteTrimmed,
-                            openMenuShortcut: settings.keyboardShortcutOpenMenu.wrappedValue,
-                            pasteTrimmedShortcut: settings.keyboardShortcutPasteTrimmed.wrappedValue
-                        ) { captured in
-                            settings.keyboardShortcutPasteTrimmed.wrappedValue = captured
+                        beginRecording(target: .pasteTrimmed, settings: settings)
+                    }
+                    Button("Clear") {
+                        if shortcutService.recordingTarget == .pasteTrimmed {
+                            shortcutService.stopRecording()
                         }
+                        settings.keyboardShortcutPasteTrimmed.wrappedValue = nil
+                        refreshValidation(using: settings)
+                    }
+                }
+            }
+
+            if shortcutService.isRecording {
+                HStack {
+                    Text(recordingPrompt)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                    Spacer()
+                    Button("Cancel Recording") {
+                        shortcutService.stopRecording()
+                        refreshValidation(using: settings)
                     }
                 }
             }
@@ -64,5 +87,54 @@ struct ShortcutsTabView: View {
             }
             DSHelperText(text: "Use Record Shortcut to capture a key combo. Press Escape to cancel recording.")
         }
+        .onAppear {
+            refreshValidation(using: settings)
+        }
+        .onChange(of: settings.keyboardShortcutOpenMenu.wrappedValue) { _, _ in
+            refreshValidation(using: settings)
+        }
+        .onChange(of: settings.keyboardShortcutPasteTrimmed.wrappedValue) { _, _ in
+            refreshValidation(using: settings)
+        }
+    }
+
+    private var recordingPrompt: String {
+        switch shortcutService.recordingTarget {
+        case .openMenu:
+            return "Recording open-menu shortcut. Press a key combo now."
+        case .pasteTrimmed:
+            return "Recording paste-trimmed shortcut. Press a key combo now."
+        case .none:
+            return "Recording shortcut. Press a key combo now."
+        }
+    }
+
+    private func beginRecording(target: ShortcutTarget, settings: Binding<SettingsModel>) {
+        shortcutService.beginRecording(
+            target: target,
+            openMenuShortcut: settings.keyboardShortcutOpenMenu.wrappedValue,
+            pasteTrimmedShortcut: settings.keyboardShortcutPasteTrimmed.wrappedValue
+        ) { captured in
+            guard let assigned = shortcutService.assignShortcut(
+                target: target,
+                shortcut: captured,
+                openMenuShortcut: settings.keyboardShortcutOpenMenu.wrappedValue,
+                pasteTrimmedShortcut: settings.keyboardShortcutPasteTrimmed.wrappedValue
+            ) else {
+                return
+            }
+            settings.keyboardShortcutOpenMenu.wrappedValue = assigned.openMenu
+            settings.keyboardShortcutPasteTrimmed.wrappedValue = assigned.pasteTrimmed
+            refreshValidation(using: settings)
+        } onCancel: {
+            refreshValidation(using: settings)
+        }
+    }
+
+    private func refreshValidation(using settings: Binding<SettingsModel>) {
+        shortcutService.validationMessage = shortcutService.validateConfiguredShortcuts(
+            openMenuShortcut: settings.keyboardShortcutOpenMenu.wrappedValue,
+            pasteTrimmedShortcut: settings.keyboardShortcutPasteTrimmed.wrappedValue
+        )
     }
 }

@@ -16,13 +16,20 @@ final class AppViewModelInstallStateTests: XCTestCase {
     }
 
     private func makeViewModel(scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> AppViewModel {
+        makeViewModel(scan: scan, recentJobs: RecentJobsStore(maxItems: 20, fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")))
+    }
+
+    private func makeViewModel(
+        scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?),
+        recentJobs: RecentJobsStore
+    ) -> AppViewModel {
         let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         let settings = SettingsStore(defaults: defaults)
         let locator = ToolLocator(scanOverride: scan)
         let startup = StartupService(statusProvider: { false }, setter: { _ in true })
-        return AppViewModel(settingsStore: settings, toolLocator: locator, startupService: startup)
+        return AppViewModel(settingsStore: settings, recentJobs: recentJobs, toolLocator: locator, startupService: startup)
     }
 
     private func makeRunnerBackedViewModel() -> AppViewModel {
@@ -30,6 +37,36 @@ final class AppViewModelInstallStateTests: XCTestCase {
         return makeViewModel {
             (ytDlp: stub, ffmpeg: stub, aria2c: nil)
         }
+    }
+
+    private func makeRecentJobsStore(_ jobs: [DownloadJob]) -> RecentJobsStore {
+        let store = RecentJobsStore(
+            maxItems: 20,
+            fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+        )
+        for job in jobs {
+            store.append(job)
+        }
+        return store
+    }
+
+    private func makeJob(
+        url: String,
+        mediaType: MediaType,
+        quality: VideoQuality,
+        outputFolder: String,
+        concurrent: Int = 1,
+        fragments: Int = 16,
+        rateLimit: String? = nil
+    ) -> DownloadJob {
+        var job = DownloadJob(urls: [url])
+        job.mediaType = mediaType
+        job.videoQuality = quality
+        job.outputFolder = outputFolder
+        job.concurrentDownloads = concurrent
+        job.fragments = fragments
+        job.rateLimit = rateLimit
+        return job
     }
 
     private func waitForCondition(
@@ -132,6 +169,83 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(viewModel.settingsStore.model.mediaType, .audioOnly)
         XCTAssertEqual(viewModel.settingsStore.model.audioFormat, .mp3)
         XCTAssertEqual(viewModel.settingsStore.model.performanceProfile, .balanced)
+    }
+
+    func testLocalRecommendationFavorsAudioOnlyWhenRecentJobsAreAudioHeavy() {
+        let jobs = [
+            makeJob(
+                url: "https://www.youtube.com/watch?v=aaa111",
+                mediaType: .audioOnly,
+                quality: .best,
+                outputFolder: "/tmp/audio"
+            ),
+            makeJob(
+                url: "https://www.youtube.com/watch?v=bbb222",
+                mediaType: .audioOnly,
+                quality: .best,
+                outputFolder: "/tmp/audio"
+            ),
+            makeJob(
+                url: "https://www.youtube.com/watch?v=ccc333",
+                mediaType: .videoWithAudio,
+                quality: .max1080,
+                outputFolder: "/tmp/video"
+            )
+        ]
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .audioOnly)
+        XCTAssertEqual(viewModel.localRecommendation?.mediaType, .audioOnly)
+    }
+
+    func testApplyLocalRecommendationUpdatesPresetAndOutputFolder() {
+        let targetFolder = "/tmp/recommended-folder"
+        let jobs = [
+            makeJob(
+                url: "https://www.youtube.com/watch?v=ddd444",
+                mediaType: .videoWithAudio,
+                quality: .max720,
+                outputFolder: targetFolder,
+                concurrent: 1,
+                fragments: 4,
+                rateLimit: "2M"
+            ),
+            makeJob(
+                url: "https://www.youtube.com/watch?v=eee555",
+                mediaType: .videoWithAudio,
+                quality: .max720,
+                outputFolder: targetFolder,
+                concurrent: 1,
+                fragments: 4,
+                rateLimit: "2M"
+            ),
+            makeJob(
+                url: "https://www.youtube.com/watch?v=fff666",
+                mediaType: .videoWithAudio,
+                quality: .max720,
+                outputFolder: targetFolder,
+                concurrent: 1,
+                fragments: 4,
+                rateLimit: "2M"
+            )
+        ]
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store
+        )
+
+        viewModel.settingsStore.model.outputFolder = "/tmp/original"
+        let applied = viewModel.applyLocalRecommendation()
+
+        XCTAssertTrue(applied)
+        XCTAssertEqual(viewModel.selectedPreset, .fast)
+        XCTAssertEqual(viewModel.settingsStore.model.outputFolder, targetFolder)
+        XCTAssertEqual(viewModel.settingsStore.model.mediaType, .videoWithAudio)
     }
 
     func testRetryAllFailedMovesFailedItemsToQueued() {

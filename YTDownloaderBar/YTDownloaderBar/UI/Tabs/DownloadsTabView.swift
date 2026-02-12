@@ -153,6 +153,39 @@ struct DownloadsTabView: View {
                 Spacer()
             }
 
+            if let recommendation = viewModel.localRecommendation {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        DSBadge(text: "Local Recommendation", color: DS.Colors.primaryAccent)
+                        Text(recommendation.preset.title)
+                            .font(DS.Typography.sectionTitle)
+                    }
+
+                    Text(recommendation.reason)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+
+                    HStack {
+                        Button("Apply Recommendation") {
+                            _ = viewModel.applyLocalRecommendation()
+                        }
+                        .accessibilityIdentifier("apply-local-recommendation")
+                        Spacer()
+                        if recommendation.outputFolder != "<redacted>" {
+                            Text(recommendation.outputFolder)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(DS.Colors.secondaryText)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .padding(DS.Spacing.xs)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.sm)
+                        .fill(DS.Colors.subtleBackground)
+                )
+            }
+
             Text("Args summary: \(viewModel.presetArgumentSummary(viewModel.selectedPreset))")
                 .font(DS.Typography.caption)
                 .foregroundStyle(DS.Colors.secondaryText)

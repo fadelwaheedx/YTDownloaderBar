@@ -17,11 +17,42 @@ private enum IntentDispatchError: LocalizedError {
 }
 
 @available(macOS 14.0, *)
-private func currentStatusTextOrThrow() throws -> String {
-    guard let statusReader = AppCommandBus.shared.readMenuBarStatus else {
-        throw IntentDispatchError.unavailable(action: "Read downloader status")
+private func resolveAction<T>(
+    actionName: String,
+    timeout: TimeInterval = 2.0,
+    pollIntervalNanoseconds: UInt64 = 100_000_000,
+    action: @escaping () -> T?
+) async throws -> T {
+    let deadline = Date().addingTimeInterval(timeout)
+    while Date() < deadline {
+        if let resolved = action() {
+            return resolved
+        }
+        try await Task.sleep(nanoseconds: pollIntervalNanoseconds)
+    }
+    throw IntentDispatchError.unavailable(action: actionName)
+}
+
+@available(macOS 14.0, *)
+private func currentStatusTextOrThrow() async throws -> String {
+    let statusReader: () -> String = try await resolveAction(actionName: "Read downloader status") {
+        AppCommandBus.shared.readMenuBarStatus
     }
     return statusReader()
+}
+
+@available(macOS 14.0, *)
+private func validatedHTTPURLString(_ raw: String) throws -> String {
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard
+        let components = URLComponents(string: trimmed),
+        let scheme = components.scheme?.lowercased(),
+        (scheme == "http" || scheme == "https"),
+        components.host != nil
+    else {
+        throw IntentDispatchError.invalidURL
+    }
+    return trimmed
 }
 
 @available(macOS 14.0, *)
@@ -30,12 +61,12 @@ struct DownloadFromClipboardIntent: AppIntent {
     static var description = IntentDescription("Starts a download using URLs from your clipboard.")
     static var openAppWhenRun = true
 
-    func perform() async throws -> some IntentResult {
-        guard let action = AppCommandBus.shared.startDownloadFromClipboard else {
-            throw IntentDispatchError.unavailable(action: "Clipboard download")
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let action: () -> Void = try await resolveAction(actionName: "Clipboard download") {
+            AppCommandBus.shared.startDownloadFromClipboard
         }
         await MainActor.run { action() }
-        return .result()
+        return .result(dialog: IntentDialog("Started clipboard download."))
     }
 }
 
@@ -45,12 +76,12 @@ struct OpenPanelIntent: AppIntent {
     static var description = IntentDescription("Opens the YT Downloader settings panel.")
     static var openAppWhenRun = true
 
-    func perform() async throws -> some IntentResult {
-        guard let action = AppCommandBus.shared.openPanel else {
-            throw IntentDispatchError.unavailable(action: "Open panel")
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let action: () -> Void = try await resolveAction(actionName: "Open panel") {
+            AppCommandBus.shared.openPanel
         }
         await MainActor.run { action() }
-        return .result()
+        return .result(dialog: IntentDialog("Opened YT Downloader panel."))
     }
 }
 
@@ -60,12 +91,12 @@ struct InstallMissingToolsIntent: AppIntent {
     static var description = IntentDescription("Installs required missing tools using Homebrew.")
     static var openAppWhenRun = true
 
-    func perform() async throws -> some IntentResult {
-        guard let action = AppCommandBus.shared.installMissingTools else {
-            throw IntentDispatchError.unavailable(action: "Install missing tools")
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let action: () -> Void = try await resolveAction(actionName: "Install missing tools") {
+            AppCommandBus.shared.installMissingTools
         }
         await MainActor.run { action() }
-        return .result()
+        return .result(dialog: IntentDialog("Started tool installation workflow."))
     }
 }
 
@@ -78,15 +109,13 @@ struct StartDownloadIntent: AppIntent {
     @Parameter(title: "URL")
     var url: String
 
-    func perform() async throws -> some IntentResult {
-        guard let parsed = URL(string: url), let scheme = parsed.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-            throw IntentDispatchError.invalidURL
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let validURL = try validatedHTTPURLString(url)
+        let action: (String) -> Void = try await resolveAction(actionName: "Start download") {
+            AppCommandBus.shared.startDownloadWithURL
         }
-        guard let action = AppCommandBus.shared.startDownloadWithURL else {
-            throw IntentDispatchError.unavailable(action: "Start download")
-        }
-        await MainActor.run { action(url) }
-        return .result()
+        await MainActor.run { action(validURL) }
+        return .result(dialog: IntentDialog("Started download for \(validURL)."))
     }
 }
 
@@ -97,14 +126,14 @@ struct RecoverDownloaderIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let action = AppCommandBus.shared.runRecoveryAction else {
-            throw IntentDispatchError.unavailable(action: "Recovery action")
+        let action: () -> Bool = try await resolveAction(actionName: "Recovery action") {
+            AppCommandBus.shared.runRecoveryAction
         }
-        let statusBefore = try currentStatusTextOrThrow()
+        let statusBefore = try await currentStatusTextOrThrow()
         let didRecover = await MainActor.run {
             action()
         }
-        let statusAfter = try currentStatusTextOrThrow()
+        let statusAfter = try await currentStatusTextOrThrow()
         if didRecover {
             return .result(dialog: IntentDialog("Recovery complete. \(statusAfter)"))
         }
@@ -119,7 +148,7 @@ struct GetDownloaderStatusIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let status = try currentStatusTextOrThrow()
+        let status = try await currentStatusTextOrThrow()
         return .result(dialog: IntentDialog("Current status: \(status)"))
     }
 }
@@ -131,8 +160,8 @@ struct CopyDebugInfoIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let action = AppCommandBus.shared.copyDebugInfo else {
-            throw IntentDispatchError.unavailable(action: "Copy debug info")
+        let action: () -> Void = try await resolveAction(actionName: "Copy debug info") {
+            AppCommandBus.shared.copyDebugInfo
         }
         await MainActor.run { action() }
         return .result(dialog: IntentDialog("Debug information copied to clipboard."))

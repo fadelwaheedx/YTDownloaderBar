@@ -4,12 +4,20 @@ final class RecentJobsStore {
     private let maxItems: Int
     private let url: URL
 
-    init(maxItems: Int = 20) {
+    init(maxItems: Int = 20, fileURL: URL? = nil) {
         self.maxItems = maxItems
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let dir = appSupport.appendingPathComponent("YTDownloaderBar", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        self.url = dir.appendingPathComponent("recent_jobs.json")
+        if let fileURL {
+            self.url = fileURL
+            try? FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+        } else {
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            let dir = appSupport.appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            self.url = dir.appendingPathComponent("recent_jobs.json")
+        }
     }
 
     func load() -> [DownloadJob] {

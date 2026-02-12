@@ -74,3 +74,11 @@ struct InstallDiagnosticEntry: Equatable, Identifiable {
     let message: String
     let suggestedAction: String?
 }
+
+struct LocalRecommendation: Equatable {
+    let preset: SmartPreset
+    let mediaType: MediaType
+    let outputFolder: String
+    let reason: String
+    let sampleSize: Int
+}
