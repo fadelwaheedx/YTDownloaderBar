@@ -91,7 +91,7 @@ struct PopoverView: View {
                     Text("Cancelling...")
                         .font(DS.Typography.caption)
                         .foregroundStyle(DS.Colors.warning)
-                        .accessibilityIdentifier("cancel-download")
+                        .accessibilityIdentifier("canceling-state")
                 } else if uiState.isCancelable {
                     Button("Cancel") { viewModel.cancel() }
                         .accessibilityIdentifier("cancel-download")

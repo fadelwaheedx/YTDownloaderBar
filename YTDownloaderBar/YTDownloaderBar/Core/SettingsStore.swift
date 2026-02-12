@@ -16,8 +16,11 @@ final class SettingsStore: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let arguments = ProcessInfo.processInfo.arguments
-        if let data = defaults.data(forKey: key),
-           let model = try? JSONDecoder().decode(SettingsModel.self, from: data) {
+        if arguments.contains("--uitest") {
+            // Keep UI tests deterministic regardless of host user defaults.
+            self.model = .default()
+        } else if let data = defaults.data(forKey: key),
+                  let model = try? JSONDecoder().decode(SettingsModel.self, from: data) {
             self.model = model
         } else {
             self.model = .default()
