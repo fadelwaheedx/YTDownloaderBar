@@ -37,6 +37,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.runRecoveryAction = nil
         AppCommandBus.shared.readMenuBarStatus = nil
         AppCommandBus.shared.copyDebugInfo = nil
+        AppCommandBus.shared.applyLocalRecommendation = nil
+        AppCommandBus.shared.readLocalRecommendation = nil
     }
 
     override init() {
@@ -63,6 +65,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         observeState()
         updateStatusPresentation()
         updateMenuState()
+        LaunchPerformanceTracker.shared.markStatusBarReady()
     }
 
     private func configurePopover() {
@@ -267,6 +270,28 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             DispatchQueue.main.async {
                 self?.viewModel.copyDebugInfoToClipboard()
             }
+        }
+        AppCommandBus.shared.applyLocalRecommendation = { [weak self] in
+            guard let self else { return false }
+            if Thread.isMainThread {
+                return self.viewModel.applyLocalRecommendation()
+            }
+            var applied = false
+            DispatchQueue.main.sync {
+                applied = self.viewModel.applyLocalRecommendation()
+            }
+            return applied
+        }
+        AppCommandBus.shared.readLocalRecommendation = { [weak self] in
+            guard let self else { return "No local recommendation available." }
+            if Thread.isMainThread {
+                return self.viewModel.localRecommendationSummary
+            }
+            var summary = "No local recommendation available."
+            DispatchQueue.main.sync {
+                summary = self.viewModel.localRecommendationSummary
+            }
+            return summary
         }
     }
 

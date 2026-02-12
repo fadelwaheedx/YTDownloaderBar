@@ -154,6 +154,39 @@ struct GetDownloaderStatusIntent: AppIntent {
 }
 
 @available(macOS 14.0, *)
+struct ApplyLocalRecommendationIntent: AppIntent {
+    static var title: LocalizedStringResource = "Apply Local Recommendation"
+    static var description = IntentDescription("Applies the local on-device recommendation for preset and output behavior.")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let action: () -> Bool = try await resolveAction(actionName: "Apply local recommendation") {
+            AppCommandBus.shared.applyLocalRecommendation
+        }
+        let applied = await MainActor.run { action() }
+        if applied {
+            return .result(dialog: IntentDialog("Applied local recommendation."))
+        }
+        return .result(dialog: IntentDialog("No local recommendation is currently available."))
+    }
+}
+
+@available(macOS 14.0, *)
+struct GetLocalRecommendationIntent: AppIntent {
+    static var title: LocalizedStringResource = "Get Local Recommendation"
+    static var description = IntentDescription("Returns the current local recommendation summary.")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let readSummary: () -> String = try await resolveAction(actionName: "Read local recommendation") {
+            AppCommandBus.shared.readLocalRecommendation
+        }
+        let summary = await MainActor.run { readSummary() }
+        return .result(dialog: IntentDialog("\(summary)"))
+    }
+}
+
+@available(macOS 14.0, *)
 struct CopyDebugInfoIntent: AppIntent {
     static var title: LocalizedStringResource = "Copy Debug Info"
     static var description = IntentDescription("Copies support diagnostics to the clipboard.")
@@ -173,6 +206,8 @@ struct DownloaderShortcutsProvider: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: DownloadFromClipboardIntent(), phrases: ["Download from clipboard in \(.applicationName)"], shortTitle: "Clipboard Download", systemImageName: "clipboard")
         AppShortcut(intent: StartDownloadIntent(), phrases: ["Start URL download in \(.applicationName)"], shortTitle: "Start Download", systemImageName: "arrow.down.circle")
+        AppShortcut(intent: GetLocalRecommendationIntent(), phrases: ["Get local recommendation in \(.applicationName)"], shortTitle: "Recommendation", systemImageName: "lightbulb")
+        AppShortcut(intent: ApplyLocalRecommendationIntent(), phrases: ["Apply local recommendation in \(.applicationName)"], shortTitle: "Apply Recommendation", systemImageName: "sparkles")
         AppShortcut(intent: RecoverDownloaderIntent(), phrases: ["Recover downloader in \(.applicationName)"], shortTitle: "Recover", systemImageName: "wrench.and.screwdriver")
         AppShortcut(intent: GetDownloaderStatusIntent(), phrases: ["Get downloader status in \(.applicationName)"], shortTitle: "Status", systemImageName: "chart.bar")
         AppShortcut(intent: OpenPanelIntent(), phrases: ["Open downloader panel in \(.applicationName)"], shortTitle: "Open Panel", systemImageName: "macwindow")

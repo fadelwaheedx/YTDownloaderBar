@@ -16,12 +16,20 @@ final class AppViewModelInstallStateTests: XCTestCase {
     }
 
     private func makeViewModel(scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> AppViewModel {
-        makeViewModel(scan: scan, recentJobs: RecentJobsStore(maxItems: 20, fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")))
+        makeViewModel(
+            scan: scan,
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            nowProvider: Date.init
+        )
     }
 
     private func makeViewModel(
         scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?),
-        recentJobs: RecentJobsStore
+        recentJobs: RecentJobsStore,
+        nowProvider: @escaping () -> Date = Date.init
     ) -> AppViewModel {
         let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -29,7 +37,13 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let settings = SettingsStore(defaults: defaults)
         let locator = ToolLocator(scanOverride: scan)
         let startup = StartupService(statusProvider: { false }, setter: { _ in true })
-        return AppViewModel(settingsStore: settings, recentJobs: recentJobs, toolLocator: locator, startupService: startup)
+        return AppViewModel(
+            settingsStore: settings,
+            recentJobs: recentJobs,
+            toolLocator: locator,
+            startupService: startup,
+            nowProvider: nowProvider
+        )
     }
 
     private func makeRunnerBackedViewModel() -> AppViewModel {
@@ -57,9 +71,11 @@ final class AppViewModelInstallStateTests: XCTestCase {
         outputFolder: String,
         concurrent: Int = 1,
         fragments: Int = 16,
-        rateLimit: String? = nil
+        rateLimit: String? = nil,
+        createdAt: Date = Date()
     ) -> DownloadJob {
         var job = DownloadJob(urls: [url])
+        job.createdAt = createdAt
         job.mediaType = mediaType
         job.videoQuality = quality
         job.outputFolder = outputFolder
@@ -246,6 +262,49 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(viewModel.selectedPreset, .fast)
         XCTAssertEqual(viewModel.settingsStore.model.outputFolder, targetFolder)
         XCTAssertEqual(viewModel.settingsStore.model.mediaType, .videoWithAudio)
+    }
+
+    func testLocalRecommendationPrefersMatchingTimeAndDayHabit() {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 2
+        components.day = 12
+        components.hour = 9
+        components.minute = 0
+        let calendar = Calendar(identifier: .gregorian)
+        let now = calendar.date(from: components)!
+
+        let contextualA = calendar.date(byAdding: .day, value: -7, to: now)!
+        let contextualB = calendar.date(byAdding: .day, value: -14, to: now)!
+        let contextualC = calendar.date(byAdding: .day, value: -21, to: now)!
+
+        let eveningBase = calendar.date(byAdding: .hour, value: 10, to: now)!
+        let eveningA = calendar.date(byAdding: .day, value: -1, to: eveningBase)!
+        let eveningB = calendar.date(byAdding: .day, value: -2, to: eveningBase)!
+        let eveningC = calendar.date(byAdding: .day, value: -3, to: eveningBase)!
+        let eveningD = calendar.date(byAdding: .day, value: -4, to: eveningBase)!
+        let eveningE = calendar.date(byAdding: .day, value: -5, to: eveningBase)!
+
+        let jobs = [
+            makeJob(url: "https://www.youtube.com/watch?v=eve1", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/video", concurrent: 3, fragments: 24, createdAt: eveningA),
+            makeJob(url: "https://www.youtube.com/watch?v=eve2", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/video", concurrent: 3, fragments: 24, createdAt: eveningB),
+            makeJob(url: "https://www.youtube.com/watch?v=eve3", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/video", concurrent: 3, fragments: 24, createdAt: eveningC),
+            makeJob(url: "https://www.youtube.com/watch?v=eve4", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/video", concurrent: 3, fragments: 24, createdAt: eveningD),
+            makeJob(url: "https://www.youtube.com/watch?v=eve5", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/video", concurrent: 3, fragments: 24, createdAt: eveningE),
+            makeJob(url: "https://www.youtube.com/watch?v=ctx1", mediaType: .audioOnly, quality: .max1080, outputFolder: "/tmp/audio", createdAt: contextualA),
+            makeJob(url: "https://www.youtube.com/watch?v=ctx2", mediaType: .audioOnly, quality: .max1080, outputFolder: "/tmp/audio", createdAt: contextualB),
+            makeJob(url: "https://www.youtube.com/watch?v=ctx3", mediaType: .audioOnly, quality: .max1080, outputFolder: "/tmp/audio", createdAt: contextualC)
+        ]
+
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store,
+            nowProvider: { now }
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .audioOnly)
+        XCTAssertTrue(viewModel.localRecommendation?.reason.contains("weekday morning habit") == true)
     }
 
     func testRetryAllFailedMovesFailedItemsToQueued() {

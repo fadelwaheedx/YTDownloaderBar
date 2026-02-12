@@ -10,6 +10,8 @@ final class AppCommandBus {
     var runRecoveryAction: (() -> Bool)?
     var readMenuBarStatus: (() -> String)?
     var copyDebugInfo: (() -> Void)?
+    var applyLocalRecommendation: (() -> Bool)?
+    var readLocalRecommendation: (() -> String)?
 
     private init() {}
 }

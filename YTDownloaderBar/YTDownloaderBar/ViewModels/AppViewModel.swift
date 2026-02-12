@@ -23,6 +23,7 @@ final class AppViewModel: ObservableObject {
     let toolLocator: ToolLocator
     let startupService: StartupService
     let shortcutService: ShortcutService
+    private let nowProvider: () -> Date
 
     private var toolPaths: ToolPaths?
     private var installProcess: Process?
@@ -40,7 +41,8 @@ final class AppViewModel: ObservableObject {
         recentJobs: RecentJobsStore = RecentJobsStore(),
         toolLocator: ToolLocator = ToolLocator(),
         startupService: StartupService = StartupService(),
-        shortcutService: ShortcutService = ShortcutService()
+        shortcutService: ShortcutService = ShortcutService(),
+        nowProvider: @escaping () -> Date = Date.init
     ) {
         self.settingsStore = settingsStore
         self.runner = runner
@@ -48,6 +50,7 @@ final class AppViewModel: ObservableObject {
         self.toolLocator = toolLocator
         self.startupService = startupService
         self.shortcutService = shortcutService
+        self.nowProvider = nowProvider
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         refreshLocalRecommendation()
     }
@@ -187,6 +190,13 @@ final class AppViewModel: ObservableObject {
         }
 
         return .idle
+    }
+
+    var localRecommendationSummary: String {
+        guard let localRecommendation else {
+            return "No local recommendation available."
+        }
+        return "Suggested \(localRecommendation.preset.title), \(localRecommendation.mediaType == .audioOnly ? "audio-only" : "video+audio"), based on \(localRecommendation.sampleSize) local jobs."
     }
 
     @discardableResult
@@ -551,6 +561,7 @@ final class AppViewModel: ObservableObject {
         let scan = toolLocator.scan()
         let required = missingRequiredTools(from: scan)
         let optional = missingOptionalTools(from: scan)
+        let launchSnapshot = LaunchPerformanceTracker.shared.snapshot()
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
@@ -558,15 +569,18 @@ final class AppViewModel: ObservableObject {
             "App version: \(version) (\(build))",
             "Install state: \(String(describing: installState))",
             "Download state: \(runner.state.rawValue)",
+            launchSnapshot.summary,
             "Required missing: \(required.joined(separator: ", "))",
             "Optional missing: \(optional.joined(separator: ", "))",
             "startAtLogin requested: \(settingsStore.model.startAtLogin)",
             "startAtLogin active: \(startupService.isEnabled)",
+            "hidePersonalInformation: \(settingsStore.model.hidePersonalInformation)",
             "Queue size: \(queueItems.count)",
-            "Last line: \(runner.lastLine)"
+            "Last line: \(sanitizeSensitiveText(runner.lastLine))",
+            "Local recommendation: \(localRecommendationSummary)"
         ]
         let diagnosticLines = installDiagnostics.suffix(40).map { entry in
-            "\(entry.timestamp): [\(entry.level.rawValue)] \(entry.message)"
+            "\(entry.timestamp): [\(entry.level.rawValue)] \(sanitizeSensitiveText(entry.message))"
         }
         return (summary + ["", "Recent install diagnostics:"] + diagnosticLines).joined(separator: "\n")
     }
@@ -718,8 +732,34 @@ final class AppViewModel: ObservableObject {
         localRecommendation = deriveLocalRecommendation(from: recentJobs.load())
     }
 
+    private enum HabitDayType: String {
+        case weekday
+        case weekend
+
+        var title: String {
+            switch self {
+            case .weekday:
+                return "weekday"
+            case .weekend:
+                return "weekend"
+            }
+        }
+    }
+
+    private enum HabitTimeBucket: String {
+        case morning
+        case afternoon
+        case evening
+        case night
+
+        var title: String {
+            rawValue
+        }
+    }
+
     private func deriveLocalRecommendation(from jobs: [DownloadJob]) -> LocalRecommendation? {
-        let sample = Array(jobs.prefix(12))
+        let now = nowProvider()
+        let (sample, contextReason) = recommendationSample(from: jobs, now: now)
         guard sample.count >= 3 else { return nil }
 
         let mediaType = mostFrequent(sample.map(\.mediaType)) ?? .videoWithAudio
@@ -732,7 +772,7 @@ final class AppViewModel: ObservableObject {
 
         let mediaCount = sample.filter { $0.mediaType == mediaType }.count
         let folderCount = folders.filter { $0 == outputFolder }.count
-        var reason = "Based on \(sample.count) recent jobs, \(mediaCount) used \(mediaType == .audioOnly ? "audio-only" : "video+audio")."
+        var reason = "\(contextReason) \(mediaCount) used \(mediaType == .audioOnly ? "audio-only" : "video+audio")."
         if folderCount > 0 {
             reason += " Most-used output folder appeared \(folderCount)x."
         }
@@ -744,6 +784,44 @@ final class AppViewModel: ObservableObject {
             reason: reason,
             sampleSize: sample.count
         )
+    }
+
+    private func recommendationSample(from jobs: [DownloadJob], now: Date) -> ([DownloadJob], String) {
+        let recent = Array(jobs.prefix(20))
+        let day = dayType(for: now)
+        let bucket = timeBucket(for: now)
+        let contextual = recent.filter {
+            dayType(for: $0.createdAt) == day &&
+            timeBucket(for: $0.createdAt) == bucket
+        }
+
+        if contextual.count >= 3 {
+            return (
+                Array(contextual.prefix(12)),
+                "Matched your \(day.title) \(bucket.title) habit (\(contextual.count) local jobs)."
+            )
+        }
+
+        let fallback = Array(recent.prefix(12))
+        return (fallback, "Based on \(fallback.count) recent local jobs.")
+    }
+
+    private func dayType(for date: Date) -> HabitDayType {
+        Calendar.current.isDateInWeekend(date) ? .weekend : .weekday
+    }
+
+    private func timeBucket(for date: Date) -> HabitTimeBucket {
+        let hour = Calendar.current.component(.hour, from: date)
+        switch hour {
+        case 5..<12:
+            return .morning
+        case 12..<17:
+            return .afternoon
+        case 17..<22:
+            return .evening
+        default:
+            return .night
+        }
     }
 
     private func recommendedPreset(from jobs: [DownloadJob]) -> SmartPreset {
@@ -797,6 +875,25 @@ final class AppViewModel: ObservableObject {
         return values.max { lhs, rhs in
             counts[lhs, default: 0] < counts[rhs, default: 0]
         }
+    }
+
+    private func sanitizeSensitiveText(_ input: String) -> String {
+        var sanitized = input
+        let patterns: [(String, String)] = [
+            (#"https?://\S+"#, "<redacted-url>"),
+            (#"/Users/[^\s]+"#, "/Users/<redacted>"),
+            (#"(?i)(cookies?(?:file)?|password|token)\s*[:=]\s*\S+"#, "$1=<redacted>")
+        ]
+
+        for (pattern, replacement) in patterns {
+            sanitized = sanitized.replacingOccurrences(
+                of: pattern,
+                with: replacement,
+                options: .regularExpression
+            )
+        }
+
+        return sanitized
     }
 }
 

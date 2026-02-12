@@ -34,6 +34,10 @@ struct PopoverView: View {
                 .accessibilityIdentifier("status-text")
                 .accessibilityValue(uiState.phaseText)
 
+            if let recommendation = viewModel.localRecommendation {
+                recommendationGlance(recommendation)
+            }
+
             timelineView(for: uiState.phase)
                 .accessibilityIdentifier("status-timeline")
 
@@ -101,6 +105,30 @@ struct PopoverView: View {
         .padding(DS.Spacing.md)
         .frame(width: 360)
         .accessibilityElement(children: .contain)
+    }
+
+    private func recommendationGlance(_ recommendation: LocalRecommendation) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
+                DSBadge(text: "Recommended", color: DS.Colors.primaryAccent)
+                Text(recommendation.preset.title)
+                    .font(DS.Typography.sectionTitle)
+                Spacer()
+                Button("Apply") {
+                    _ = viewModel.applyLocalRecommendation()
+                }
+                .accessibilityIdentifier("popover-apply-recommendation")
+            }
+            Text(recommendation.reason)
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .lineLimit(2)
+        }
+        .padding(DS.Spacing.xs)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.sm)
+                .fill(DS.Colors.primaryAccent.opacity(0.08))
+        )
     }
 
     private func timelineView(for phase: DownloadUIState.Phase) -> some View {

@@ -20,7 +20,7 @@ final class Runner: ObservableObject {
     private var workerProcesses: [Process] = []
     private var isCanceled = false
     private let controlLock = NSLock()
-    private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .userInitiated)
+    private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .utility)
     private let parser = ProgressParser()
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
