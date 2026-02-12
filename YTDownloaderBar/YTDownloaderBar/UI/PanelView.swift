@@ -28,10 +28,17 @@ private struct LegacyPanelView: View {
                         TextEditor(text: $urlText)
                             .frame(minHeight: 80)
                             .border(Color.gray.opacity(0.3))
+                            .onAppear {
+                                viewModel.syncInputAnalysis(raw: urlText)
+                            }
+                            .onChange(of: urlText) { _, newValue in
+                                viewModel.syncInputAnalysis(raw: newValue)
+                            }
                             .accessibilityIdentifier("input-urls")
                         HStack {
                             Button("Paste from Clipboard") {
                                 urlText = NSPasteboard.general.string(forType: .string) ?? ""
+                                viewModel.syncInputAnalysis(raw: urlText)
                             }
                             Button("Start Download") {
                                 let urls = URLParser.split(raw: urlText)

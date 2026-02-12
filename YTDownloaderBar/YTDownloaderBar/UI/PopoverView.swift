@@ -7,6 +7,7 @@ struct PopoverView: View {
 
     var body: some View {
         let uiState = viewModel.downloadUIState
+        let glance = viewModel.menuBarGlanceState
 
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             installerSection
@@ -15,6 +16,11 @@ struct PopoverView: View {
                 DSBadge(text: uiState.phaseText, color: phaseColor(uiState.phase))
                 if uiState.progress > 0 {
                     DSBadge(text: "\(Int(uiState.progress))%", color: DS.Colors.primaryAccent)
+                }
+                if glance.phase == .blocked {
+                    DSBadge(text: "Blocked", color: DS.Colors.danger)
+                } else if glance.phase == .needsAttention {
+                    DSBadge(text: "Needs Attention", color: DS.Colors.warning)
                 }
                 Spacer()
                 Text("Queue \(viewModel.queueReadyCount) pending")
@@ -74,6 +80,12 @@ struct PopoverView: View {
                 Button("View Log") { viewModel.viewLog() }
                 Button("Open Panel…") { onOpenPanel() }
                     .accessibilityIdentifier("open-panel-from-popover")
+                if (glance.phase == .blocked || glance.phase == .needsAttention), let recoveryTitle = glance.recoveryTitle {
+                    Button(recoveryTitle) {
+                        _ = viewModel.performMenuBarRecoveryAction(openPanel: onOpenPanel)
+                    }
+                    .accessibilityIdentifier("popover-recovery-action")
+                }
                 Spacer()
                 if uiState.phase == .canceling {
                     Text("Cancelling...")

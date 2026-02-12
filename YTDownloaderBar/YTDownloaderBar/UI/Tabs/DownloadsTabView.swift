@@ -9,7 +9,50 @@ struct DownloadsTabView: View {
         let settings = $viewModel.settingsStore.model
         let inputAnalysis = viewModel.urlInputAnalysis(raw: urlText)
 
-        DSSectionCard(title: "Quick Run", subtitle: "Paste links and start immediately") {
+        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+            sectionHeader(title: "Input", subtitle: "Paste links and trigger quick runs")
+            quickRunCard(inputAnalysis: inputAnalysis)
+            smartPresetsCard
+
+            sectionHeader(title: "Live Queue", subtitle: "Current work and retries")
+            queueCard
+
+            sectionHeader(title: "Diagnostics & Actions", subtitle: "Blocked links, recovery, and output controls")
+            blockedLaneCard(inputAnalysis: inputAnalysis)
+
+            if let category = viewModel.lastErrorCategory, let message = viewModel.lastErrorMessage {
+                lastErrorCard(category: category, message: message)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            mediaCard(settings: settings)
+            playlistAndSubtitlesCard(settings: settings)
+            performanceCard(settings: settings)
+            outputCard(settings: settings)
+        }
+        .onAppear {
+            viewModel.syncInputAnalysis(raw: urlText)
+        }
+        .onChange(of: urlText) { _, newValue in
+            viewModel.syncInputAnalysis(raw: newValue)
+        }
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: inputAnalysis.blockedLinks.count)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: viewModel.downloadUIState.phase)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: viewModel.queueFailedCount)
+    }
+
+    private func sectionHeader(title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(title)
+                .font(DS.Typography.sectionTitle)
+            Text(subtitle)
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+        }
+    }
+
+    private func quickRunCard(inputAnalysis: URLInputAnalysis) -> some View {
+        DSSectionCard(title: "Quick Run", subtitle: "Muscle-memory lane: input, verify, run, cancel") {
             TextEditor(text: $urlText)
                 .font(DS.Typography.body)
                 .frame(minHeight: 90)
@@ -26,12 +69,15 @@ struct DownloadsTabView: View {
                     .accessibilityIdentifier("links-ready")
                 if !inputAnalysis.invalidLinks.isEmpty {
                     DSBadge(text: "\(inputAnalysis.invalidLinks.count) invalid", color: DS.Colors.danger)
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
                 if !inputAnalysis.duplicateLinks.isEmpty {
                     DSBadge(text: "\(inputAnalysis.duplicateLinks.count) duplicates", color: DS.Colors.warning)
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
                 if !inputAnalysis.blockedLinks.isEmpty {
                     DSBadge(text: "\(inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
                 }
                 Spacer()
             }
@@ -66,6 +112,7 @@ struct DownloadsTabView: View {
             HStack {
                 Button("Paste from Clipboard") {
                     urlText = NSPasteboard.general.string(forType: .string) ?? ""
+                    viewModel.syncInputAnalysis(raw: urlText)
                 }
                 Button("Start Download") {
                     let urls = URLParser.split(raw: urlText)
@@ -86,7 +133,9 @@ struct DownloadsTabView: View {
                 }
             }
         }
+    }
 
+    private var smartPresetsCard: some View {
         DSSectionCard(title: "Smart Presets", subtitle: "Choose speed/quality profile before starting") {
             Picker("Preset", selection: $viewModel.selectedPreset) {
                 ForEach(SmartPreset.allCases) { preset in
@@ -109,7 +158,9 @@ struct DownloadsTabView: View {
                 .foregroundStyle(DS.Colors.secondaryText)
                 .accessibilityIdentifier("preset-arg-summary")
         }
+    }
 
+    private var queueCard: some View {
         DSSectionCard(title: "Queue", subtitle: "Per-link run states and retry controls") {
             HStack(spacing: DS.Spacing.sm) {
                 DSBadge(text: "\(viewModel.queueReadyCount) queued", color: DS.Colors.primaryAccent)
@@ -163,23 +214,94 @@ struct DownloadsTabView: View {
                 .accessibilityIdentifier("queue-list")
             }
         }
+    }
 
-        if let category = viewModel.lastErrorCategory, let message = viewModel.lastErrorMessage {
-            DSSectionCard(title: "Last Error", subtitle: viewModel.errorCategoryTitle(category)) {
-                Text(message)
+    private func blockedLaneCard(inputAnalysis: URLInputAnalysis) -> some View {
+        DSSectionCard(title: "Blocked", subtitle: "Adult-content guardrail lane") {
+            HStack(spacing: DS.Spacing.sm) {
+                DSBadge(text: "\(inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
+                Text("Reason: Adult domain/content policy")
                     .font(DS.Typography.caption)
                     .foregroundStyle(DS.Colors.secondaryText)
-                    .lineLimit(3)
-                HStack {
-                    Button(viewModel.errorActionTitle(category)) {
-                        viewModel.performErrorAction(for: category)
+                Spacer()
+            }
+
+            if inputAnalysis.blockedLinks.isEmpty {
+                DSHelperText(text: "No adult URLs are currently blocked in the input lane.")
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        ForEach(Array(inputAnalysis.blockedLinks.enumerated()), id: \.offset) { _, link in
+                            HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                                Image(systemName: "hand.raised.fill")
+                                    .foregroundStyle(DS.Colors.danger)
+                                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                                    Text(link)
+                                        .font(DS.Typography.caption)
+                                        .lineLimit(1)
+                                    Text(blockedReason(for: link))
+                                        .font(DS.Typography.caption)
+                                        .foregroundStyle(DS.Colors.secondaryText)
+                                }
+                                Spacer()
+                            }
+                        }
                     }
-                    .accessibilityIdentifier("error-action-button")
+                    .padding(DS.Spacing.xs)
+                }
+                .frame(minHeight: 60, maxHeight: 140)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.sm)
+                        .fill(DS.Colors.subtleBackground)
+                )
+
+                HStack {
+                    Button("Keep Allowed URLs Only") {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                            urlText = inputAnalysis.readyLinks.joined(separator: "\n")
+                        }
+                        viewModel.syncInputAnalysis(raw: urlText)
+                    }
+                    .disabled(inputAnalysis.readyLinks.isEmpty)
+
+                    Button("Remove Blocked Entries") {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                            urlText = filteredInputExcludingBlocked(from: inputAnalysis)
+                        }
+                        viewModel.syncInputAnalysis(raw: urlText)
+                    }
+
+                    Button("Clear Input") {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                            urlText = ""
+                        }
+                        viewModel.syncInputAnalysis(raw: urlText)
+                    }
+
                     Spacer()
                 }
             }
         }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
 
+    private func lastErrorCard(category: DownloadErrorCategory, message: String) -> some View {
+        DSSectionCard(title: "Last Error", subtitle: viewModel.errorCategoryTitle(category)) {
+            Text(message)
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .lineLimit(3)
+            HStack {
+                Button(viewModel.errorActionTitle(category)) {
+                    viewModel.performErrorAction(for: category)
+                }
+                .accessibilityIdentifier("error-action-button")
+                Spacer()
+            }
+        }
+    }
+
+    private func mediaCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Media", subtitle: "Format and compatibility") {
             Picker("Media Type", selection: settings.mediaType) {
                 Text("Video with Audio").tag(MediaType.videoWithAudio)
@@ -211,7 +333,9 @@ struct DownloadsTabView: View {
                 }
             }
         }
+    }
 
+    private func playlistAndSubtitlesCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Playlist and Subtitles", subtitle: "Scope and caption options") {
             Picker("Playlist Mode", selection: settings.playlistMode) {
                 Text("Single").tag(PlaylistMode.single)
@@ -245,7 +369,9 @@ struct DownloadsTabView: View {
                 ))
             }
         }
+    }
 
+    private func performanceCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Performance", subtitle: "Parallelism and limits") {
             Picker("Profile", selection: settings.performanceProfile) {
                 Text("Balanced").tag(PerformanceProfile.balanced)
@@ -264,7 +390,9 @@ struct DownloadsTabView: View {
                 ))
             }
         }
+    }
 
+    private func outputCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Output", subtitle: "Path, naming, and runtime behavior") {
             HStack {
                 TextField("Output folder", text: settings.outputFolder)
@@ -290,6 +418,20 @@ struct DownloadsTabView: View {
             Toggle("Run in background", isOn: settings.runInBackground)
             Toggle("Open folder when done", isOn: settings.openFolderWhenDone)
         }
+    }
+
+    private func filteredInputExcludingBlocked(from analysis: URLInputAnalysis) -> String {
+        analysis.rows
+            .filter { $0.state != .blocked }
+            .map(\.token)
+            .joined(separator: "\n")
+    }
+
+    private func blockedReason(for token: String) -> String {
+        guard let host = URLComponents(string: token)?.host, !host.isEmpty else {
+            return "Adult-content keyword detected in the URL path or query."
+        }
+        return "Host \(host.lowercased()) matches blocked adult-domain policy."
     }
 
     private func rowColor(_ state: URLInputRowState) -> Color {

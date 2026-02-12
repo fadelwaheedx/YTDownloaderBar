@@ -40,6 +40,27 @@ struct DownloadUIState: Equatable {
     )
 }
 
+struct MenuBarGlanceState: Equatable {
+    enum Phase: Equatable {
+        case idle
+        case downloading
+        case blocked
+        case needsAttention
+    }
+
+    var phase: Phase
+    var shortText: String
+    var detailText: String
+    var recoveryTitle: String?
+
+    static let idle = MenuBarGlanceState(
+        phase: .idle,
+        shortText: "Idle",
+        detailText: "Idle",
+        recoveryTitle: nil
+    )
+}
+
 enum InstallDiagnosticLevel: String {
     case info
     case warning

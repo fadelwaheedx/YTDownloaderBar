@@ -12,6 +12,7 @@ final class AppViewModel: ObservableObject {
     @Published var installDiagnostics: [InstallDiagnosticEntry] = []
     @Published var queueItems: [QueueItem] = []
     @Published var isQueueRunning = false
+    @Published private(set) var latestInputAnalysis: URLInputAnalysis = .empty
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -125,16 +126,119 @@ final class AppViewModel: ObservableObject {
         )
     }
 
+    var menuBarGlanceState: MenuBarGlanceState {
+        if let category = lastErrorCategory {
+            let title = errorCategoryTitle(category)
+            return MenuBarGlanceState(
+                phase: .needsAttention,
+                shortText: "Attention",
+                detailText: "Needs Attention: \(title)",
+                recoveryTitle: errorActionTitle(category)
+            )
+        }
+
+        if queueFailedCount > 0 {
+            let suffix = queueFailedCount == 1 ? "item" : "items"
+            return MenuBarGlanceState(
+                phase: .needsAttention,
+                shortText: "Attention",
+                detailText: "Needs Attention: \(queueFailedCount) \(suffix) failed",
+                recoveryTitle: "Retry Failed"
+            )
+        }
+
+        let uiState = downloadUIState
+        let isDownloading =
+            uiState.phase == .preparing ||
+            uiState.phase == .downloading ||
+            uiState.phase == .postProcessing ||
+            uiState.phase == .canceling ||
+            queueRunningCount > 0
+
+        if isDownloading {
+            let shortText: String
+            if uiState.phase == .downloading && uiState.progress > 0 {
+                shortText = "\(Int(uiState.progress.rounded()))%"
+            } else if uiState.phase == .canceling {
+                shortText = "Stop..."
+            } else {
+                shortText = "DL"
+            }
+            return MenuBarGlanceState(
+                phase: .downloading,
+                shortText: shortText,
+                detailText: "Downloading: \(uiState.phaseText)",
+                recoveryTitle: uiState.isCancelable ? "Cancel Download" : nil
+            )
+        }
+
+        let blockedCount = latestInputAnalysis.blockedLinks.count
+        if blockedCount > 0 {
+            let suffix = blockedCount == 1 ? "URL" : "URLs"
+            let canRecover = !latestInputAnalysis.readyLinks.isEmpty
+            return MenuBarGlanceState(
+                phase: .blocked,
+                shortText: "Blocked \(blockedCount)",
+                detailText: "Blocked: \(blockedCount) adult \(suffix)",
+                recoveryTitle: canRecover ? "Download Allowed URLs" : "Open Panel"
+            )
+        }
+
+        return .idle
+    }
+
+    @discardableResult
+    func performMenuBarRecoveryAction(openPanel: (() -> Void)? = nil) -> Bool {
+        switch menuBarGlanceState.phase {
+        case .needsAttention:
+            if queueFailedCount > 0 {
+                retryAllFailed()
+                return true
+            }
+            if let category = lastErrorCategory {
+                performErrorAction(for: category)
+                return true
+            }
+            openPanel?()
+            return false
+        case .downloading:
+            if downloadUIState.isCancelable {
+                cancel()
+                return true
+            }
+            openPanel?()
+            return false
+        case .blocked:
+            if !latestInputAnalysis.readyLinks.isEmpty {
+                startDownload(urls: latestInputAnalysis.readyLinks)
+                return true
+            }
+            openPanel?()
+            return false
+        case .idle:
+            openPanel?()
+            return false
+        }
+    }
+
     func urlInputAnalysis(raw: String) -> URLInputAnalysis {
         URLParser.analyze(raw: raw)
     }
 
+    func syncInputAnalysis(raw: String) {
+        latestInputAnalysis = URLParser.analyze(raw: raw)
+    }
+
     func startDownload(urls: [String]) {
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty else {
+            latestInputAnalysis = .empty
+            return
+        }
         lastErrorMessage = nil
         lastErrorCategory = nil
 
         let analysis = URLParser.analyze(tokens: urls)
+        latestInputAnalysis = analysis
         guard !analysis.readyLinks.isEmpty else {
             let alert = NSAlert()
             if !analysis.blockedLinks.isEmpty && analysis.invalidLinks.isEmpty {

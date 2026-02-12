@@ -20,8 +20,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         )
     }()
     private lazy var menu: NSMenu = buildMenu()
+    private var statusSummaryItem: NSMenuItem?
     private var pasteItem: NSMenuItem?
     private var clipboardItem: NSMenuItem?
+    private var recoveryItem: NSMenuItem?
     private var startStopItem: NSMenuItem?
     private var viewLogItem: NSMenuItem?
 
@@ -47,6 +49,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func configureStatusItem() {
         if let button = statusItem.button {
             button.image = StatusIcon.idle
+            button.title = " Idle"
+            button.imagePosition = .imageLeading
             button.setAccessibilityLabel("YT Downloader")
             button.setAccessibilityIdentifier("yt-downloader-status-item")
             button.action = #selector(statusItemClicked)
@@ -54,6 +58,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         observeState()
+        updateStatusPresentation()
+        updateMenuState()
     }
 
     private func configurePopover() {
@@ -72,6 +78,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.delegate = self
         menu.autoenablesItems = false
 
+        let statusSummary = NSMenuItem(title: "Status: Idle", action: nil, keyEquivalent: "")
+        statusSummary.isEnabled = false
+        menu.addItem(statusSummary)
+        self.statusSummaryItem = statusSummary
+
+        menu.addItem(.separator())
+
         let pasteItem = NSMenuItem(title: "Paste URL(s) & Download", action: #selector(pasteAndDownload), keyEquivalent: "v")
         pasteItem.target = self
         menu.addItem(pasteItem)
@@ -81,6 +94,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         clipboardItem.target = self
         menu.addItem(clipboardItem)
         self.clipboardItem = clipboardItem
+
+        let recoveryItem = NSMenuItem(title: "Recovery", action: #selector(runRecovery), keyEquivalent: "")
+        recoveryItem.target = self
+        menu.addItem(recoveryItem)
+        self.recoveryItem = recoveryItem
 
         menu.addItem(.separator())
 
@@ -126,14 +144,29 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func observeState() {
-        viewModel.runner.$state.sink { [weak self] state in
-            guard let self else { return }
-            self.statusItem.button?.image = StatusIcon.icon(for: state)
-            self.statusItem.button?.toolTip = "YT Downloader - \(state.rawValue.capitalized)"
-            self.updateMenuState()
+        viewModel.runner.$state.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
         }.store(in: &cancellables)
         viewModel.$isQueueRunning.sink { [weak self] _ in
-            self?.updateMenuState()
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.runner.$progressPercent.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.runner.$activityPhase.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.$queueItems.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.$lastErrorCategory.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.$lastErrorMessage.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.$latestInputAnalysis.sink { [weak self] _ in
+            self?.refreshStatusSurfaces()
         }.store(in: &cancellables)
         viewModel.settingsStore.$model.sink { [weak self] model in
             guard let self else { return }
@@ -144,6 +177,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 onPasteTrimmed: { [weak self] in self?.viewModel.startFromClipboard() }
             )
         }.store(in: &cancellables)
+    }
+
+    private func refreshStatusSurfaces() {
+        updateStatusPresentation()
+        updateMenuState()
     }
 
     private func configureOnboarding() {
@@ -241,6 +279,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    @objc private func runRecovery() {
+        _ = viewModel.performMenuBarRecoveryAction(openPanel: { [weak self] in
+            self?.openPanel()
+        })
+    }
+
     @objc private func openPanel() {
         panelWindowController.showWindow(nil)
         presentWindow(panelWindowController.window)
@@ -310,25 +354,41 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func updateMenuState() {
         let isRunning = viewModel.runner.state == .running || viewModel.runner.state == .canceling || viewModel.isQueueRunning
+        let glance = viewModel.menuBarGlanceState
         startStopItem?.title = isRunning ? "Stop" : "Start"
         pasteItem?.isEnabled = !isRunning
         clipboardItem?.isEnabled = !isRunning
         viewLogItem?.isEnabled = viewModel.currentJob != nil
+        recoveryItem?.title = glance.recoveryTitle ?? "Recovery Unavailable"
+        recoveryItem?.isEnabled = glance.recoveryTitle != nil
+        statusSummaryItem?.title = "Status: \(glance.detailText)"
+    }
+
+    private func updateStatusPresentation() {
+        guard let button = statusItem.button else { return }
+        let glance = viewModel.menuBarGlanceState
+        button.image = StatusIcon.icon(for: glance.phase)
+        button.title = " \(glance.shortText)"
+        button.toolTip = "YT Downloader - \(glance.detailText)"
     }
 }
 
 enum StatusIcon {
     static let idle = NSImage(systemSymbolName: "circle", accessibilityDescription: "Idle")
-    static let working = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Working")
-    static let success = NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: "Success")
-    static let error = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Error")
+    static let working = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: "Downloading")
+    static let blocked = NSImage(systemSymbolName: "hand.raised.circle", accessibilityDescription: "Blocked")
+    static let attention = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Needs Attention")
 
-    static func icon(for state: JobState) -> NSImage? {
-        switch state {
-        case .idle: return idle
-        case .running, .canceling: return working
-        case .success: return success
-        case .error, .canceled: return error
+    static func icon(for phase: MenuBarGlanceState.Phase) -> NSImage? {
+        switch phase {
+        case .idle:
+            return idle
+        case .downloading:
+            return working
+        case .blocked:
+            return blocked
+        case .needsAttention:
+            return attention
         }
     }
 }
