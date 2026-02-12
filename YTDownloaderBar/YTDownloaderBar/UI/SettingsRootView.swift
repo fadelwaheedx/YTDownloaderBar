@@ -39,7 +39,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 struct SettingsRootView: View {
     @ObservedObject var viewModel: AppViewModel
     @Binding var urlText: String
-    @State private var selectedTab: SettingsTab = .downloads
+    @State private var selectedTab: SettingsTab? = .downloads
 
     private var availableTabs: [SettingsTab] {
         var tabs: [SettingsTab] = [.general, .downloads, .network, .shortcuts, .advanced, .about]
@@ -50,49 +50,38 @@ struct SettingsRootView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topTabs
-            Divider()
+        NavigationSplitView {
+            List(availableTabs, selection: $selectedTab) { tab in
+                Label(tab.title, systemImage: tab.icon)
+                    .tag(Optional(tab))
+                    .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
+            }
+            .navigationTitle("Settings")
+            .listStyle(.sidebar)
+            .frame(minWidth: 220)
+        } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    content
+                    content(for: selectedTab ?? .downloads)
                 }
                 .padding(DS.Spacing.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Color(nsColor: .windowBackgroundColor))
         }
+        .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 880, minHeight: 640)
-    }
-
-    private var topTabs: some View {
-        HStack(spacing: DS.Spacing.sm) {
-            ForEach(availableTabs) { tab in
-                Button {
-                    selectedTab = tab
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: tab.icon)
-                        Text(tab.title)
-                    }
-                    .padding(.horizontal, DS.Spacing.sm)
-                    .padding(.vertical, DS.Spacing.xs)
-                    .foregroundStyle(selectedTab == tab ? DS.Colors.primaryAccent : .primary)
-                    .background(
-                        RoundedRectangle(cornerRadius: DS.Radius.sm)
-                            .fill(selectedTab == tab ? DS.Colors.primaryAccent.opacity(0.12) : Color.clear)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
-            }
-            Spacer()
+        .onAppear {
+            normalizeSelectedTab()
         }
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.vertical, DS.Spacing.sm)
+        .onChange(of: viewModel.settingsStore.model.showDebugSettings) { _, _ in
+            normalizeSelectedTab()
+        }
     }
 
     @ViewBuilder
-    private var content: some View {
-        switch selectedTab {
+    private func content(for tab: SettingsTab) -> some View {
+        switch tab {
         case .general:
             GeneralTabView(viewModel: viewModel)
         case .downloads:
@@ -107,6 +96,16 @@ struct SettingsRootView: View {
             AboutTabView(viewModel: viewModel)
         case .debug:
             DebugTabView(viewModel: viewModel)
+        }
+    }
+
+    private func normalizeSelectedTab() {
+        guard let selectedTab else {
+            self.selectedTab = .downloads
+            return
+        }
+        if selectedTab == .debug && !viewModel.settingsStore.model.showDebugSettings {
+            self.selectedTab = .downloads
         }
     }
 }
