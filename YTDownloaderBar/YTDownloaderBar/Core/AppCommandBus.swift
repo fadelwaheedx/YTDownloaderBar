@@ -7,6 +7,9 @@ final class AppCommandBus {
     var openPanel: (() -> Void)?
     var installMissingTools: (() -> Void)?
     var startDownloadWithURL: ((String) -> Void)?
+    var runRecoveryAction: (() -> Bool)?
+    var readMenuBarStatus: (() -> String)?
+    var copyDebugInfo: (() -> Void)?
 
     private init() {}
 }

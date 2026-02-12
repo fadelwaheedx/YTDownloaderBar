@@ -34,6 +34,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.openPanel = nil
         AppCommandBus.shared.installMissingTools = nil
         AppCommandBus.shared.startDownloadWithURL = nil
+        AppCommandBus.shared.runRecoveryAction = nil
+        AppCommandBus.shared.readMenuBarStatus = nil
+        AppCommandBus.shared.copyDebugInfo = nil
     }
 
     override init() {
@@ -125,6 +128,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let viewInstallLog = NSMenuItem(title: "View Install Log", action: #selector(viewInstallLog), keyEquivalent: "")
         viewInstallLog.target = self
         menu.addItem(viewInstallLog)
+
+        let copyDebugInfo = NSMenuItem(title: "Copy Debug Info", action: #selector(copyDebugInfo), keyEquivalent: "")
+        copyDebugInfo.target = self
+        menu.addItem(copyDebugInfo)
 
         menu.addItem(.separator())
 
@@ -230,6 +237,37 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 self?.viewModel.startDownload(urls: [url])
             }
         }
+        AppCommandBus.shared.runRecoveryAction = { [weak self] in
+            guard let self else { return false }
+            if Thread.isMainThread {
+                return self.viewModel.performMenuBarRecoveryAction(openPanel: { [weak self] in
+                    self?.openPanel()
+                })
+            }
+            var handled = false
+            DispatchQueue.main.sync {
+                handled = self.viewModel.performMenuBarRecoveryAction(openPanel: { [weak self] in
+                    self?.openPanel()
+                })
+            }
+            return handled
+        }
+        AppCommandBus.shared.readMenuBarStatus = { [weak self] in
+            guard let self else { return "Unavailable" }
+            if Thread.isMainThread {
+                return self.viewModel.menuBarGlanceState.detailText
+            }
+            var statusText = "Unavailable"
+            DispatchQueue.main.sync {
+                statusText = self.viewModel.menuBarGlanceState.detailText
+            }
+            return statusText
+        }
+        AppCommandBus.shared.copyDebugInfo = { [weak self] in
+            DispatchQueue.main.async {
+                self?.viewModel.copyDebugInfoToClipboard()
+            }
+        }
     }
 
     private var cancellables = Set<AnyCancellable>()
@@ -305,6 +343,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func viewInstallLog() {
         viewModel.viewInstallLog()
+    }
+
+    @objc private func copyDebugInfo() {
+        viewModel.copyDebugInfoToClipboard()
     }
 
     @objc private func quit() {
