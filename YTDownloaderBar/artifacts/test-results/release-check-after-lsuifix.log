@@ -1,0 +1,12 @@
+[PASS] Found CFBundleExecutable: YT Downloader
+[PASS] Code signature verification passed
+[PASS] TeamIdentifier present
+[PASS] Hardened runtime flag detected
+[PASS] Entitlements are present
+[PASS] App Sandbox entitlement check skipped for direct distribution profile
+[PASS] Binary architectures: x86_64 arm64
+[PASS] Universal binary check passed (arm64 + x86_64)
+[PASS] LSUIElement is set to: true
+[PASS] Notarization ticket validation skipped (REQUIRE_STAPLED_NOTARIZATION=0)
+
+Summary: failures=0 warnings=0

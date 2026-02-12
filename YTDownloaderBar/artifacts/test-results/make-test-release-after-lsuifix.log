@@ -1,0 +1,1116 @@
+./scripts/test_release.sh
+==> Running unit/integration suite
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination platform=macOS "-only-testing:YTDownloaderBarTests"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-001039692EF0C01E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-001039692EF0C01E, name:My Mac }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-infoPlistUtility /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PkgInfo -expandbuildsettings -platform macosx -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app/Contents/MacOS/YT Downloader.debug.dylib: replacing existing signature
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/__preview.dylib (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/__preview.dylib
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app/Contents/MacOS/__preview.dylib: replacing existing signature
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/YT\ Downloader.app.xcent --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app: replacing existing signature
+
+Validate /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-validationUtility /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+RegisterWithLaunchServices /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app
+
+Test Suite 'All tests' started at 2026-02-12 16:35:31.758.
+Test Suite 'YTDownloaderBarTests.xctest' started at 2026-02-12 16:35:31.759.
+Test Suite 'AppViewModelInstallStateTests' started at 2026-02-12 16:35:31.759.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' passed (10.513 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelStopsQueueAfterCurrentItem]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelStopsQueueAfterCurrentItem]' passed (2.093 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testFormatUnavailableErrorActionSetsSaferDefaults]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testFormatUnavailableErrorActionSetsSaferDefaults]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsIdleWhenNothingMissing]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsIdleWhenNothingMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsPartialWhenAnyMissing]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsPartialWhenAnyMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleAdvisoryWhenOnlyOptionalToolsAbsent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleAdvisoryWhenOnlyOptionalToolsAbsent]' passed (0.007 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleHiddenWhenToolsPresent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleHiddenWhenToolsPresent]' passed (0.006 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleMissingWhenRequiredToolsAbsent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleMissingWhenRequiredToolsAbsent]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsFailedToFailed]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsFailedToFailed]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsPartialToPartial]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsPartialToPartial]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsRunningToInstalling]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsRunningToInstalling]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateTreatsMissingFFmpegAsOptional]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateTreatsMissingFFmpegAsOptional]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueueTreatsCaseSensitiveQueryValuesAsDistinct]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueueTreatsCaseSensitiveQueryValuesAsDistinct]' passed (0.028 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRemoveQueueItemDropsItFromList]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRemoveQueueItemDropsItFromList]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryAllFailedMovesFailedItemsToQueued]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryAllFailedMovesFailedItemsToQueued]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testURLInputAnalysisMarksAdultURLsAsBlocked]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testURLInputAnalysisMarksAdultURLsAsBlocked]' passed (0.002 seconds).
+Test Suite 'AppViewModelInstallStateTests' passed at 2026-02-12 16:35:44.453.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 12.685 (12.695) seconds
+Test Suite 'CommandBuilderTests' started at 2026-02-12 16:35:44.454.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAudioArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAudioArgs]' passed (0.276 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesDisableYoutubeClientOverride]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesDisableYoutubeClientOverride]' passed (0.015 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testExtraYTDlpArgumentsAreTokenizedAndApplied]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testExtraYTDlpArgumentsAreTokenizedAndApplied]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testForceH264AddsRecodeVideo]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testForceH264AddsRecodeVideo]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMultiProcessFallbackWithoutConcurrentDownloads]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMultiProcessFallbackWithoutConcurrentDownloads]' passed (0.123 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictAutoRenameAppendsUniqueTemplateSuffix]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictAutoRenameAppendsUniqueTemplateSuffix]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictOverwriteAddsForceOverwrite]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictOverwriteAddsForceOverwrite]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictSkipAddsNoOverwriteFlags]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictSkipAddsNoOverwriteFlags]' passed (0.012 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeArgs]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeWithoutEndOmitsPlaylistEndArg]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeWithoutEndOmitsPlaylistEndArg]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAndRateAndAria2Args]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAndRateAndAria2Args]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSupportsConcurrentDownloadsTimesOutForHungHelpProbe]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSupportsConcurrentDownloadsTimesOutForHungHelpProbe]' passed (2.089 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideo1080QualityAddsHeightConstraint]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideo1080QualityAddsHeightConstraint]' passed (0.103 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideoArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideoArgs]' passed (0.015 seconds).
+Test Suite 'CommandBuilderTests' passed at 2026-02-12 16:35:47.192.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 2.730 (2.739) seconds
+Test Suite 'RecentJobsStoreTests' started at 2026-02-12 16:35:47.193.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testAppendAndLoad]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testAppendAndLoad]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testHidePersonalInformationRedactsPersistedRecentJobs]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testHidePersonalInformationRedactsPersistedRecentJobs]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testMaxItemsEnforced]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testMaxItemsEnforced]' passed (0.003 seconds).
+Test Suite 'RecentJobsStoreTests' passed at 2026-02-12 16:35:47.205.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.010 (0.012) seconds
+Test Suite 'RunnerIntegrationTests' started at 2026-02-12 16:35:47.205.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeMultiProcessLogRemainsReadable]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeMultiProcessLogRemainsReadable]' passed (1.767 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeSuppressesLiveProgress]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeSuppressesLiveProgress]' passed (0.169 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelSingleProcess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelSingleProcess]' passed (0.210 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerFailure]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerFailure]' passed (0.026 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessCancel]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessCancel]' passed (0.311 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessFailure]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessFailure]' passed (0.107 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessIgnoresPlaylistStderrNoise]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessIgnoresPlaylistStderrNoise]' passed (0.081 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessSuccess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessSuccess]' passed (1.643 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSuccess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSuccess]' passed (0.165 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerTransitionsToCancelingBeforeCanceled]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerTransitionsToCancelingBeforeCanceled]' passed (0.205 seconds).
+Test Suite 'RunnerIntegrationTests' passed at 2026-02-12 16:35:51.898.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 4.685 (4.693) seconds
+Test Suite 'SettingsStoreTests' started at 2026-02-12 16:35:51.898.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testExtraYTDlpArgumentsPersist]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testExtraYTDlpArgumentsPersist]' passed (0.005 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOnboardingPersistence]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOnboardingPersistence]' passed (0.005 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOutputConflictPolicyPersists]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOutputConflictPolicyPersists]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testPersistSettings]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testPersistSettings]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testProxyPasswordIsNotPersistedInUserDefaults]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testProxyPasswordIsNotPersistedInUserDefaults]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testRunOptionTogglesPersist]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testRunOptionTogglesPersist]' passed (0.003 seconds).
+Test Suite 'SettingsStoreTests' passed at 2026-02-12 16:35:51.925.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.023 (0.026) seconds
+Test Suite 'ShortcutServiceTests' started at 2026-02-12 16:35:51.925.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testConfigureAndClearGlobalShortcuts]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testConfigureAndClearGlobalShortcuts]' passed (0.018 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateAcceptsUniqueShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateAcceptsUniqueShortcut]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcut]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsReservedShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsReservedShortcut]' passed (0.001 seconds).
+Test Suite 'ShortcutServiceTests' passed at 2026-02-12 16:35:51.947.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.021 (0.022) seconds
+Test Suite 'StartupServiceTests' started at 2026-02-12 16:35:51.948.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testIsEnabledUsesInjectedStatusProvider]' started.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testIsEnabledUsesInjectedStatusProvider]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testSetEnabledUsesInjectedSetter]' started.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testSetEnabledUsesInjectedSetter]' passed (0.001 seconds).
+Test Suite 'StartupServiceTests' passed at 2026-02-12 16:35:51.950.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'ToolLocatorTests' started at 2026-02-12 16:35:51.951.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateAllowsMissingFFmpeg]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateAllowsMissingFFmpeg]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateReturnsRequiredAndOptionalToolsWhenPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateReturnsRequiredAndOptionalToolsWhenPresent]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenYTDlpMissing]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenYTDlpMissing]' passed (0.002 seconds).
+Test Suite 'ToolLocatorTests' passed at 2026-02-12 16:35:51.956.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'URLParserPerformanceTests' started at 2026-02-12 16:35:51.956.
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' started.
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests/URLParserPerformanceTests.swift:9: Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' measured [Time, seconds] average: 0.009, relative standard deviation: 28.839%, values: [0.013269, 0.010588, 0.011406, 0.012015, 0.009451, 0.007926, 0.007050, 0.006569, 0.005902, 0.005700], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' passed (0.455 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' started.
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests/URLParserPerformanceTests.swift:17: Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' measured [Time, seconds] average: 0.229, relative standard deviation: 5.657%, values: [0.267145, 0.221365, 0.221243, 0.224541, 0.224899, 0.225904, 0.226067, 0.224461, 0.225572, 0.225315], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' passed (2.542 seconds).
+Test Suite 'URLParserPerformanceTests' passed at 2026-02-12 16:35:54.954.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 2.997 (2.998) seconds
+Test Suite 'URLParserTests' started at 2026-02-12 16:35:54.954.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeClassifiesBlockedLinks]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeClassifiesBlockedLinks]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeDedupesDuplicatesAndClassifiesRows]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeDedupesDuplicatesAndClassifiesRows]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeKeepsCaseSensitivePathAndQueryDistinct]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeKeepsCaseSensitivePathAndQueryDistinct]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testClassifySeparatesValidAndInvalidTokens]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testClassifySeparatesValidAndInvalidTokens]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplit]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplit]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplitEmptyInput]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplitEmptyInput]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidate]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidate]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsBlockedAdultURLs]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsBlockedAdultURLs]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsExplicitAdultDomainSetAndAllowsControls]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsExplicitAdultDomainSetAndAllowsControls]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsNonHTTPAndOptionLikeTokens]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsNonHTTPAndOptionLikeTokens]' passed (0.000 seconds).
+Test Suite 'URLParserTests' passed at 2026-02-12 16:35:54.965.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.007 (0.011) seconds
+Test Suite 'YTDownloaderBarTests.xctest' passed at 2026-02-12 16:35:54.972.
+	 Executed 72 tests, with 0 failures (0 unexpected) in 23.164 (23.213) seconds
+Test Suite 'All tests' passed at 2026-02-12 16:35:54.972.
+	 Executed 72 tests, with 0 failures (0 unexpected) in 23.164 (23.214) seconds
+2026-02-12 16:35:55.296 xcodebuild[65640:2555221] [MT] IDETestOperationsObserverDebug: 26.642 elapsed -- Testing started completed.
+2026-02-12 16:35:55.296 xcodebuild[65640:2555221] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-12 16:35:55.296 xcodebuild[65640:2555221] [MT] IDETestOperationsObserverDebug: 26.642 sec, +26.642 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.12_16-35-26-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
+==> Running UI suite
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination platform=macOS "-only-testing:YTDownloaderBarUITests"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-001039692EF0C01E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-001039692EF0C01E, name:My Mac }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+2026-02-12 16:36:00.874536+0200 YTDownloaderBarUITests-Runner[66010:2556813] [Default] Running tests...
+Test Suite 'All tests' started at 2026-02-12 16:36:01.239.
+Test Suite 'YTDownloaderBarUITests.xctest' started at 2026-02-12 16:36:01.240.
+Test Suite 'YTDownloaderBarUITests' started at 2026-02-12 16:36:01.240.
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testEmptyInputStartKeepsIdle]' started.
+    t =     0.00s Start Test at 2026-02-12 16:36:01.240
+    t =     0.19s Set Up
+    t =     0.26s Open com.fadelwaheed.yt-downloader
+    t =     0.26s     Launch com.fadelwaheed.yt-downloader
+    t =     1.22s         Wait for accessibility to load
+    t =     1.27s         Setting up automation session
+    t =     1.29s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.29s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.33s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.33s         Checking existence of `"YT Downloader" Window`
+    t =     2.67s Waiting 3.0s for "YT Downloader" Window to exist
+    t =     3.70s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     3.70s         Checking existence of `"YT Downloader" Window`
+    t =     3.89s Click "start-download" Button
+    t =     3.89s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.89s     Find the "start-download" Button
+    t =     3.96s     Check for interrupting elements affecting "start-download" Button
+    t =     4.00s     Synthesize event
+    t =     4.33s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.33s Waiting 1.0s for "YT Downloader" Window to exist
+    t =     5.34s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     5.34s         Checking existence of `"YT Downloader" Window`
+    t =     5.45s     Checking existence of `"YT Downloader" Window`
+    t =     5.52s Checking existence of `"action-button-1" Button`
+    t =     5.59s Checking existence of `"action-button-2" Button`
+    t =     5.66s Tear Down
+    t =     6.81s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testEmptyInputStartKeepsIdle]' passed (26.821 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testFullMultipleScenariosWorkflow]' started.
+    t =     0.00s Start Test at 2026-02-12 16:36:28.063
+    t =     0.21s Set Up
+    t =     0.28s Open com.fadelwaheed.yt-downloader
+    t =     0.28s     Launch com.fadelwaheed.yt-downloader
+    t =     1.00s         Wait for accessibility to load
+    t =     1.04s         Setting up automation session
+    t =     1.09s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.19s Waiting 3.0s for "onboarding-continue" Button to exist
+    t =     2.20s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-continue" Button`
+    t =     2.20s         Checking existence of `"onboarding-continue" Button`
+    t =     2.40s Find the "onboarding-continue" Button
+    t =     2.56s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     3.58s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     3.58s         Checking existence of `"YT Downloader" Window`
+    t =     3.71s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     4.73s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     4.73s         Checking existence of `"Paste from Clipboard" Button`
+    t =     4.86s Click "Paste from Clipboard" Button
+    t =     4.86s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.86s     Find the "Paste from Clipboard" Button
+    t =     4.95s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     4.97s     Synthesize event
+    t =     5.40s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.40s Waiting 3.0s for "start-download" Button to exist
+    t =     6.43s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     6.43s         Checking existence of `"start-download" Button`
+    t =     6.55s Click "start-download" Button
+    t =     6.55s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.55s     Find the "start-download" Button
+    t =     6.64s     Check for interrupting elements affecting "start-download" Button
+    t =     6.65s     Synthesize event
+    t =     7.08s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.08s Checking existence of `"status-text" StaticText`
+    t =     7.17s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.18s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.18s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     8.31s Click "yt-downloader-status-item" StatusItem
+    t =     8.31s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.31s     Find the "yt-downloader-status-item" StatusItem
+    t =     8.39s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     8.39s     Synthesize event
+    t =     8.80s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.82s Waiting 1.5s for "status-text" StaticText to exist
+    t =     9.83s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     9.83s         Checking existence of `"status-text" StaticText`
+    t =     9.97s Find the "status-text" StaticText
+    t =    10.07s Waiting 3.0s for "cancel-download" Button to exist
+    t =    11.11s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.11s         Checking existence of `"cancel-download" Button`
+    t =    11.24s Click "cancel-download" Button
+    t =    11.24s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.25s     Find the "cancel-download" Button
+    t =    11.35s     Check for interrupting elements affecting "cancel-download" Button
+    t =    11.36s     Synthesize event
+    t =    11.76s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.76s Click "yt-downloader-status-item" StatusItem
+    t =    11.76s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.77s     Find the "yt-downloader-status-item" StatusItem
+    t =    11.86s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    11.86s     Synthesize event
+    t =    12.20s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.20s Tear Down
+    t =    12.89s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testFullMultipleScenariosWorkflow]' passed (32.908 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInlineValidationShowsLinksReadyCounter]' started.
+    t =     0.00s Start Test at 2026-02-12 16:37:00.971
+    t =     0.16s Set Up
+    t =     0.25s Open com.fadelwaheed.yt-downloader
+    t =     0.26s     Launch com.fadelwaheed.yt-downloader
+    t =     0.82s         Setting up automation session
+    t =     0.83s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.83s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.90s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.90s         Checking existence of `"YT Downloader" Window`
+    t =     2.10s Waiting 3.0s for "input-urls" TextView to exist
+    t =     3.12s     Checking `Expect predicate `existsNoRetry == 1` for object "input-urls" TextView`
+    t =     3.12s         Checking existence of `"input-urls" TextView`
+    t =     3.27s Click "input-urls" TextView
+    t =     3.27s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.27s     Find the "input-urls" TextView
+    t =     3.35s     Check for interrupting elements affecting "input-urls" TextView
+    t =     3.37s     Synthesize event
+    t =     3.72s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.72s Type 'a' key with modifiers '⌘' (0x10)
+    t =     3.72s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.73s     Find the "input-urls" TextView
+    t =     3.83s     Check for interrupting elements affecting "input-urls" TextView
+    t =     3.84s     Synthesize event
+    t =     3.93s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.94s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =     3.94s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.94s     Find the "input-urls" TextView
+    t =     4.02s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.04s     Synthesize event
+    t =     4.06s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.07s Type 'https://www.youtub...' into "input-urls" TextView
+    t =     4.07s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.07s     Find the "input-urls" TextView
+    t =     4.15s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.17s     Synthesize event
+    t =    10.95s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.96s Waiting 2.0s for "links-ready" StaticText to exist
+    t =    11.99s     Checking `Expect predicate `existsNoRetry == 1` for object "links-ready" StaticText`
+    t =    11.99s         Checking existence of `"links-ready" StaticText`
+    t =    12.11s Tear Down
+    t =    12.79s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInlineValidationShowsLinksReadyCounter]' passed (32.804 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerBehavior]' started.
+    t =     0.00s Start Test at 2026-02-12 16:37:33.775
+    t =     0.12s Set Up
+    t =     0.18s Open com.fadelwaheed.yt-downloader
+    t =     0.18s     Launch com.fadelwaheed.yt-downloader
+    t =     0.68s         Setting up automation session
+    t =     0.69s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.69s Checking existence of `"status-text" StaticText`
+    t =     0.79s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     1.80s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     1.80s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     1.92s Click "yt-downloader-status-item" StatusItem
+    t =     1.92s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.92s     Find the "yt-downloader-status-item" StatusItem
+    t =     1.95s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     1.95s     Open com.fadelwaheed.yt-downloader
+    t =     1.95s         Activate com.fadelwaheed.yt-downloader
+    t =     1.98s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.98s     Synthesize event
+    t =     2.48s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.49s Waiting 1.5s for "status-text" StaticText to exist
+    t =     3.50s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     3.50s         Checking existence of `"status-text" StaticText`
+    t =     3.58s Find the "status-text" StaticText
+    t =     3.63s Waiting 2.0s for "install-only-missing-tools" Button to exist
+    t =     4.65s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     4.65s         Checking existence of `"install-only-missing-tools" Button`
+    t =     4.70s         Capturing element debug description
+    t =     5.63s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     5.63s         Checking existence of `"install-only-missing-tools" Button`
+    t =     5.67s         Capturing element debug description
+    t =     5.67s     Checking existence of `"install-only-missing-tools" Button`
+    t =     5.71s Collecting debug information to assist test failure triage
+    t =     5.71s     Requesting snapshot of accessibility hierarchy for app with pid 66348
+    t =     5.79s Waiting 2.0s for "Install Only Missing Tools" Button to exist
+    t =     6.81s     Checking `Expect predicate `existsNoRetry == 1` for object "Install Only Missing Tools" Button`
+    t =     6.81s         Checking existence of `"Install Only Missing Tools" Button`
+    t =     6.88s Tear Down
+    t =     7.28s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerBehavior]' passed (27.300 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerHiddenWhenToolsPresent]' started.
+    t =     0.00s Start Test at 2026-02-12 16:38:01.077
+    t =     0.11s Set Up
+    t =     0.22s Open com.fadelwaheed.yt-downloader
+    t =     0.22s     Launch com.fadelwaheed.yt-downloader
+    t =     0.73s         Wait for accessibility to load
+    t =     0.79s         Setting up automation session
+    t =     0.79s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.80s Checking existence of `"status-text" StaticText`
+    t =     0.87s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     1.90s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     1.90s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.03s Click "yt-downloader-status-item" StatusItem
+    t =     2.03s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.03s     Find the "yt-downloader-status-item" StatusItem
+    t =     2.07s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     2.07s     Open com.fadelwaheed.yt-downloader
+    t =     2.07s         Activate com.fadelwaheed.yt-downloader
+    t =     2.09s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.11s     Synthesize event
+    t =     2.53s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.54s Waiting 1.5s for "status-text" StaticText to exist
+    t =     3.56s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     3.56s         Checking existence of `"status-text" StaticText`
+    t =     3.63s Find the "status-text" StaticText
+    t =     3.68s Waiting 1.5s for "install-only-missing-tools" Button to exist
+    t =     4.69s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     4.70s         Checking existence of `"install-only-missing-tools" Button`
+    t =     4.75s         Capturing element debug description
+    t =     5.19s     Checking existence of `"install-only-missing-tools" Button`
+    t =     5.24s Collecting debug information to assist test failure triage
+    t =     5.24s     Requesting snapshot of accessibility hierarchy for app with pid 66438
+    t =     5.31s Waiting 1.5s for "Install Only Missing Tools" Button to exist
+    t =     6.35s     Checking `Expect predicate `existsNoRetry == 1` for object "Install Only Missing Tools" Button`
+    t =     6.35s         Checking existence of `"Install Only Missing Tools" Button`
+    t =     6.41s         Capturing element debug description
+    t =     6.82s     Checking existence of `"Install Only Missing Tools" Button`
+    t =     6.87s Collecting debug information to assist test failure triage
+    t =     6.87s     Requesting snapshot of accessibility hierarchy for app with pid 66438
+    t =     6.95s Waiting 1.5s for "open-install-command" Button to exist
+    t =     7.98s     Checking `Expect predicate `existsNoRetry == 1` for object "open-install-command" Button`
+    t =     7.98s         Checking existence of `"open-install-command" Button`
+    t =     8.04s         Capturing element debug description
+    t =     8.46s     Checking existence of `"open-install-command" Button`
+    t =     8.51s Collecting debug information to assist test failure triage
+    t =     8.51s     Requesting snapshot of accessibility hierarchy for app with pid 66438
+    t =     8.58s Waiting 1.5s for "Open Command…" Button to exist
+    t =     9.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Open Command…" Button`
+    t =     9.60s         Checking existence of `"Open Command…" Button`
+    t =     9.66s         Capturing element debug description
+    t =    10.09s     Checking existence of `"Open Command…" Button`
+    t =    10.14s Collecting debug information to assist test failure triage
+    t =    10.14s     Requesting snapshot of accessibility hierarchy for app with pid 66438
+    t =    10.22s Tear Down
+    t =    10.77s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerHiddenWhenToolsPresent]' passed (30.791 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallLogMenuItemVisible]' started.
+    t =     0.00s Start Test at 2026-02-12 16:38:31.869
+    t =     0.14s Set Up
+    t =     0.23s Open com.fadelwaheed.yt-downloader
+    t =     0.23s     Launch com.fadelwaheed.yt-downloader
+    t =     0.76s         Wait for accessibility to load
+    t =     0.89s         Setting up automation session
+    t =     0.90s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.90s Waiting 5.0s for "onboarding-title" StaticText to exist
+    t =     1.93s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-title" StaticText`
+    t =     1.93s         Checking existence of `"onboarding-title" StaticText`
+    t =     2.05s Waiting 3.0s for "Quick Start" Button to exist
+    t =     3.09s     Checking `Expect predicate `existsNoRetry == 1` for object "Quick Start" Button`
+    t =     3.09s         Checking existence of `"Quick Start" Button`
+    t =     3.21s Click "Quick Start" Button
+    t =     3.21s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.22s     Find the "Quick Start" Button
+    t =     3.26s     Check for interrupting elements affecting "Quick Start" Button
+    t =     3.29s     Synthesize event
+    t =     3.66s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.66s Waiting 3.0s for "View Install Log" Button to exist
+    t =     4.69s     Checking `Expect predicate `existsNoRetry == 1` for object "View Install Log" Button`
+    t =     4.69s         Checking existence of `"View Install Log" Button`
+    t =     4.77s Tear Down
+    t =     5.01s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallLogMenuItemVisible]' passed (25.062 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' started.
+    t =     0.00s Start Test at 2026-02-12 16:38:56.951
+    t =     0.11s Set Up
+    t =     0.20s Open com.fadelwaheed.yt-downloader
+    t =     0.20s     Launch com.fadelwaheed.yt-downloader
+    t =     0.67s         Wait for accessibility to load
+    t =     0.70s         Setting up automation session
+    t =     0.72s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.76s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.81s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.81s         Checking existence of `"YT Downloader" Window`
+    t =     2.00s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.03s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.18s Click "Paste from Clipboard" Button
+    t =     3.18s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.18s     Find the "Paste from Clipboard" Button
+    t =     3.25s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     3.27s     Synthesize event
+    t =     3.74s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.74s Waiting 3.0s for "start-download" Button to exist
+    t =     4.76s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     4.76s         Checking existence of `"start-download" Button`
+    t =     4.87s Click "start-download" Button
+    t =     4.87s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.87s     Find the "start-download" Button
+    t =     4.96s     Check for interrupting elements affecting "start-download" Button
+    t =     4.98s     Synthesize event
+    t =     5.45s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.46s Waiting 3.0s for "action-button-1" Button to exist
+    t =     6.48s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-1" Button`
+    t =     6.48s         Checking existence of `"action-button-1" Button`
+    t =     6.60s Click "action-button-1" Button
+    t =     6.60s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.60s     Find the "action-button-1" Button
+    t =     6.67s     Check for interrupting elements affecting "action-button-1" Button
+    t =     6.68s     Synthesize event
+    t =     7.11s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.12s Checking existence of `"status-text" StaticText`
+    t =     7.20s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.21s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.21s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     8.33s Click "yt-downloader-status-item" StatusItem
+    t =     8.33s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.33s     Find the "yt-downloader-status-item" StatusItem
+    t =     8.40s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     8.40s     Synthesize event
+    t =     8.83s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.83s Waiting 1.5s for "status-text" StaticText to exist
+    t =     9.86s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     9.86s         Checking existence of `"status-text" StaticText`
+    t =     9.98s Find the "status-text" StaticText
+    t =    10.08s Waiting 3.0s for "cancel-download" Button to exist
+    t =    11.11s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.11s         Checking existence of `"cancel-download" Button`
+    t =    11.22s Click "cancel-download" Button
+    t =    11.22s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.22s     Find the "cancel-download" Button
+    t =    11.41s     Check for interrupting elements affecting "cancel-download" Button
+    t =    11.43s     Synthesize event
+    t =    11.86s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.87s Tear Down
+    t =    12.68s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' passed (32.694 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLReenterKeepsAppIdle]' started.
+    t =     0.00s Start Test at 2026-02-12 16:39:29.645
+    t =     0.20s Set Up
+    t =     0.27s Open com.fadelwaheed.yt-downloader
+    t =     0.27s     Launch com.fadelwaheed.yt-downloader
+    t =     1.11s         Wait for accessibility to load
+    t =     1.16s         Setting up automation session
+    t =     1.17s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.17s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.20s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.20s         Checking existence of `"YT Downloader" Window`
+    t =     2.45s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.46s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.46s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.61s Click "Paste from Clipboard" Button
+    t =     3.61s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.61s     Find the "Paste from Clipboard" Button
+    t =     3.68s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     3.70s     Synthesize event
+    t =     4.18s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.18s Waiting 3.0s for "start-download" Button to exist
+    t =     5.20s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     5.20s         Checking existence of `"start-download" Button`
+    t =     5.30s Click "start-download" Button
+    t =     5.30s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.31s     Find the "start-download" Button
+    t =     5.38s     Check for interrupting elements affecting "start-download" Button
+    t =     5.40s     Synthesize event
+    t =     5.87s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.87s Waiting 3.0s for "action-button-2" Button to exist
+    t =     6.90s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-2" Button`
+    t =     6.90s         Checking existence of `"action-button-2" Button`
+    t =     7.01s Click "action-button-2" Button
+    t =     7.02s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.02s     Find the "action-button-2" Button
+    t =     7.09s     Check for interrupting elements affecting "action-button-2" Button
+    t =     7.12s     Synthesize event
+    t =     7.49s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.50s Checking existence of `"status-text" StaticText`
+    t =     7.57s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.60s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.60s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     8.71s Click "yt-downloader-status-item" StatusItem
+    t =     8.71s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.71s     Find the "yt-downloader-status-item" StatusItem
+    t =     8.78s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     8.79s     Synthesize event
+    t =     9.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.18s Waiting 1.5s for "status-text" StaticText to exist
+    t =    10.20s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    10.20s         Checking existence of `"status-text" StaticText`
+    t =    10.32s Find the "status-text" StaticText
+    t =    10.41s Waiting 1.5s for "cancel-download" Button to exist
+    t =    11.43s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.44s         Checking existence of `"cancel-download" Button`
+    t =    11.55s         Capturing element debug description
+    t =    11.92s     Checking existence of `"cancel-download" Button`
+    t =    12.02s Collecting debug information to assist test failure triage
+    t =    12.03s     Requesting snapshot of accessibility hierarchy for app with pid 66812
+    t =    12.17s Click "yt-downloader-status-item" StatusItem
+    t =    12.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.17s     Find the "yt-downloader-status-item" StatusItem
+    t =    12.25s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    12.25s     Synthesize event
+    t =    12.58s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.59s Tear Down
+    t =    13.22s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLReenterKeepsAppIdle]' passed (33.240 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testLaunchesAndShowsStatusItem]' started.
+    t =     0.00s Start Test at 2026-02-12 16:40:02.886
+    t =     0.23s Set Up
+    t =     0.32s Open com.fadelwaheed.yt-downloader
+    t =     0.32s     Launch com.fadelwaheed.yt-downloader
+    t =     0.94s         Wait for accessibility to load
+    t =     0.99s         Setting up automation session
+    t =     1.00s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.00s Waiting 5.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.02s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.02s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.16s Tear Down
+    t =     2.30s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testLaunchesAndShowsStatusItem]' passed (22.312 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testMenuStateTransitionsFromStartToStop]' started.
+    t =     0.00s Start Test at 2026-02-12 16:40:25.198
+    t =     0.11s Set Up
+    t =     0.18s Open com.fadelwaheed.yt-downloader
+    t =     0.18s     Launch com.fadelwaheed.yt-downloader
+    t =     0.67s         Wait for accessibility to load
+    t =     0.71s         Setting up automation session
+    t =     0.72s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.83s Checking existence of `"status-text" StaticText`
+    t =     0.98s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.00s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.00s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.14s Click "yt-downloader-status-item" StatusItem
+    t =     2.14s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.15s     Find the "yt-downloader-status-item" StatusItem
+    t =     2.22s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     2.22s     Synthesize event
+    t =     2.59s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.59s Waiting 1.5s for "status-text" StaticText to exist
+    t =     3.62s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     3.63s         Checking existence of `"status-text" StaticText`
+    t =     3.74s Find the "status-text" StaticText
+    t =     3.82s Waiting 1.5s for "cancel-download" Button to exist
+    t =     4.86s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     4.86s         Checking existence of `"cancel-download" Button`
+    t =     4.97s         Capturing element debug description
+    t =     5.33s     Checking existence of `"cancel-download" Button`
+    t =     5.44s Collecting debug information to assist test failure triage
+    t =     5.44s     Requesting snapshot of accessibility hierarchy for app with pid 66954
+    t =     5.57s Click "yt-downloader-status-item" StatusItem
+    t =     5.57s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.57s     Find the "yt-downloader-status-item" StatusItem
+    t =     5.64s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     5.64s     Synthesize event
+    t =     5.98s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.98s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     7.01s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     7.01s         Checking existence of `"YT Downloader" Window`
+    t =     7.12s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     8.15s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     8.15s         Checking existence of `"Paste from Clipboard" Button`
+    t =     8.26s Click "Paste from Clipboard" Button
+    t =     8.26s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.26s     Find the "Paste from Clipboard" Button
+    t =     8.33s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     8.35s     Synthesize event
+    t =     8.78s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.78s Waiting 3.0s for "start-download" Button to exist
+    t =     9.80s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     9.80s         Checking existence of `"start-download" Button`
+    t =     9.91s Click "start-download" Button
+    t =     9.91s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.92s     Find the "start-download" Button
+    t =     9.99s     Check for interrupting elements affecting "start-download" Button
+    t =    10.01s     Synthesize event
+    t =    10.44s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.45s Checking existence of `"status-text" StaticText`
+    t =    10.52s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =    11.56s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =    11.56s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =    11.67s Click "yt-downloader-status-item" StatusItem
+    t =    11.67s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.67s     Find the "yt-downloader-status-item" StatusItem
+    t =    11.74s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    11.74s     Synthesize event
+    t =    12.11s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.12s Waiting 1.5s for "status-text" StaticText to exist
+    t =    13.14s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    13.14s         Checking existence of `"status-text" StaticText`
+    t =    13.25s Find the "status-text" StaticText
+    t =    13.34s Waiting 3.0s for "cancel-download" Button to exist
+    t =    14.36s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    14.36s         Checking existence of `"cancel-download" Button`
+    t =    14.46s Click "cancel-download" Button
+    t =    14.46s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.46s     Find the "cancel-download" Button
+    t =    14.54s     Check for interrupting elements affecting "cancel-download" Button
+    t =    14.56s     Synthesize event
+    t =    14.97s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.98s Waiting 1.5s for "cancel-download" Button to exist
+    t =    16.00s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    16.00s         Checking existence of `"cancel-download" Button`
+    t =    16.12s         Capturing element debug description
+    t =    16.12s             Requesting snapshot of accessibility hierarchy for app with pid 66954
+    t =    16.23s             Find: Descendants matching type Button
+    t =    16.24s             Find: Elements matching predicate '"cancel-download" IN identifiers'
+    t =    16.25s             Requesting snapshot of accessibility hierarchy for app with pid 66954
+    t =    16.25s Using snapshot previously cached by application
+    t =    16.25s             Find: Descendants matching type Button
+    t =    16.26s             Requesting snapshot of accessibility hierarchy for app with pid 66954
+    t =    16.26s Using snapshot previously cached by application
+    t =    16.48s     Checking existence of `"cancel-download" Button`
+    t =    16.59s Collecting debug information to assist test failure triage
+    t =    16.59s     Requesting snapshot of accessibility hierarchy for app with pid 66954
+    t =    16.72s Tear Down
+    t =    17.45s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testMenuStateTransitionsFromStartToStop]' passed (37.464 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOnboardingDisplay]' started.
+    t =     0.00s Start Test at 2026-02-12 16:41:02.663
+    t =     0.11s Set Up
+    t =     0.18s Open com.fadelwaheed.yt-downloader
+    t =     0.18s     Launch com.fadelwaheed.yt-downloader
+    t =     0.71s         Wait for accessibility to load
+    t =     0.76s         Setting up automation session
+    t =     0.81s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.84s Waiting 5.0s for "onboarding-title" StaticText to exist
+    t =     1.85s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-title" StaticText`
+    t =     1.85s         Checking existence of `"onboarding-title" StaticText`
+    t =     1.97s Tear Down
+    t =     2.21s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOnboardingDisplay]' passed (22.229 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOpenPanelFromMenu]' started.
+    t =     0.00s Start Test at 2026-02-12 16:41:24.893
+    t =     0.13s Set Up
+    t =     0.21s Open com.fadelwaheed.yt-downloader
+    t =     0.21s     Launch com.fadelwaheed.yt-downloader
+    t =     0.70s         Wait for accessibility to load
+    t =     0.74s         Setting up automation session
+    t =     0.75s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.75s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.79s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.79s         Checking existence of `"YT Downloader" Window`
+    t =     2.01s Checking existence of `"input-urls" TextView`
+    t =     2.13s Tear Down
+    t =     2.32s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOpenPanelFromMenu]' passed (22.337 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' started.
+    t =     0.00s Start Test at 2026-02-12 16:41:47.231
+    t =     0.11s Set Up
+    t =     0.22s Open com.fadelwaheed.yt-downloader
+    t =     0.22s     Launch com.fadelwaheed.yt-downloader
+    t =     0.73s         Wait for accessibility to load
+    t =     0.76s         Setting up automation session
+    t =     0.79s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.79s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.81s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.81s         Checking existence of `"YT Downloader" Window`
+    t =     2.01s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.04s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.04s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.30s Click "Paste from Clipboard" Button
+    t =     3.30s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.30s     Find the "Paste from Clipboard" Button
+    t =     3.39s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     3.43s     Synthesize event
+    t =     3.89s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.90s Click "start-download" Button
+    t =     3.90s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.90s     Find the "start-download" Button
+    t =     3.99s     Check for interrupting elements affecting "start-download" Button
+    t =     4.00s     Synthesize event
+    t =     4.43s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.44s Checking existence of `"status-text" StaticText`
+    t =     4.51s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     5.54s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     5.54s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     5.66s Click "yt-downloader-status-item" StatusItem
+    t =     5.66s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.66s     Find the "yt-downloader-status-item" StatusItem
+    t =     5.74s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     5.74s     Synthesize event
+    t =     6.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.18s Waiting 1.5s for "status-text" StaticText to exist
+    t =     7.21s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     7.22s         Checking existence of `"status-text" StaticText`
+    t =     7.33s Find the "status-text" StaticText
+    t =     7.43s Waiting 3.0s for "cancel-download" Button to exist
+    t =     8.45s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     8.45s         Checking existence of `"cancel-download" Button`
+    t =     8.56s Click "cancel-download" Button
+    t =     8.56s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.57s     Find the "cancel-download" Button
+    t =     8.65s     Check for interrupting elements affecting "cancel-download" Button
+    t =     8.67s     Synthesize event
+    t =     9.07s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.08s Tear Down
+    t =     9.70s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' passed (29.728 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' started.
+    t =     0.00s Start Test at 2026-02-12 16:42:16.961
+    t =     0.11s Set Up
+    t =     0.22s Open com.fadelwaheed.yt-downloader
+    t =     0.22s     Launch com.fadelwaheed.yt-downloader
+    t =     0.72s         Setting up automation session
+    t =     0.72s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.72s Waiting 5.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     1.75s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     1.75s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     1.87s Click "yt-downloader-status-item" StatusItem
+    t =     1.87s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.87s     Find the "yt-downloader-status-item" StatusItem
+    t =     1.94s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     1.94s     Open com.fadelwaheed.yt-downloader
+    t =     1.94s         Activate com.fadelwaheed.yt-downloader
+    t =     1.96s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.97s     Synthesize event
+    t =     2.39s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.39s Waiting 3.0s for "status-text" StaticText to exist
+    t =     3.42s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     3.42s         Checking existence of `"status-text" StaticText`
+    t =     3.49s Click "yt-downloader-status-item" StatusItem
+    t =     3.49s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.50s     Find the "yt-downloader-status-item" StatusItem
+    t =     3.53s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     3.53s     Synthesize event
+    t =     3.88s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.89s Waiting 1.0s for "status-text" StaticText to exist
+    t =     4.89s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     4.89s         Checking existence of `"status-text" StaticText`
+    t =     4.94s         Capturing element debug description
+    t =     4.95s     Checking existence of `"status-text" StaticText`
+    t =     4.98s Collecting debug information to assist test failure triage
+    t =     4.98s     Requesting snapshot of accessibility hierarchy for app with pid 67384
+    t =     5.05s Tear Down
+    t =     5.27s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' passed (25.281 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testQueueAndPresetControlsExist]' started.
+    t =     0.00s Start Test at 2026-02-12 16:42:42.242
+    t =     0.11s Set Up
+    t =     0.20s Open com.fadelwaheed.yt-downloader
+    t =     0.20s     Launch com.fadelwaheed.yt-downloader
+    t =     0.68s         Wait for accessibility to load
+    t =     0.73s         Setting up automation session
+    t =     0.74s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.74s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.77s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.78s         Checking existence of `"YT Downloader" Window`
+    t =     2.13s Waiting 3.0s for "queue-list" Other to exist
+    t =     3.17s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     3.17s         Checking existence of `"queue-list" Other`
+    t =     3.32s         Capturing element debug description
+    t =     4.15s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     4.15s         Checking existence of `"queue-list" Other`
+    t =     4.25s         Capturing element debug description
+    t =     5.13s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     5.13s         Checking existence of `"queue-list" Other`
+    t =     5.24s         Capturing element debug description
+    t =     5.24s     Checking existence of `"queue-list" Other`
+    t =     5.32s Collecting debug information to assist test failure triage
+    t =     5.32s     Requesting snapshot of accessibility hierarchy for app with pid 67515
+    t =     5.49s Waiting 3.0s for "No queued links yet." StaticText to exist
+    t =     6.51s     Checking `Expect predicate `existsNoRetry == 1` for object "No queued links yet." StaticText`
+    t =     6.51s         Checking existence of `"No queued links yet." StaticText`
+    t =     6.62s Waiting 3.0s for "queue-retry-all" Button to exist
+    t =     7.65s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-retry-all" Button`
+    t =     7.65s         Checking existence of `"queue-retry-all" Button`
+    t =     7.76s Waiting 3.0s for "apply-preset" Button to exist
+    t =     8.78s     Checking `Expect predicate `existsNoRetry == 1` for object "apply-preset" Button`
+    t =     8.78s         Checking existence of `"apply-preset" Button`
+    t =     8.89s Waiting 3.0s for "preset-arg-summary" StaticText to exist
+    t =     9.91s     Checking `Expect predicate `existsNoRetry == 1` for object "preset-arg-summary" StaticText`
+    t =     9.91s         Checking existence of `"preset-arg-summary" StaticText`
+    t =    10.03s Tear Down
+    t =    11.21s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testQueueAndPresetControlsExist]' passed (31.232 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' started.
+    t =     0.00s Start Test at 2026-02-12 16:43:13.476
+    t =     0.21s Set Up
+    t =     0.30s Open com.fadelwaheed.yt-downloader
+    t =     0.30s     Launch com.fadelwaheed.yt-downloader
+    t =     1.57s         Wait for accessibility to load
+    t =     1.64s         Setting up automation session
+    t =     1.67s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.68s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.69s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.70s         Checking existence of `"YT Downloader" Window`
+    t =     2.97s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.99s         Checking existence of `"Paste from Clipboard" Button`
+    t =     4.16s Click "Paste from Clipboard" Button
+    t =     4.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.17s     Find the "Paste from Clipboard" Button
+    t =     4.25s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     4.28s     Synthesize event
+    t =     4.76s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.77s Waiting 3.0s for "start-download" Button to exist
+    t =     5.80s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     5.80s         Checking existence of `"start-download" Button`
+    t =     5.92s Click "start-download" Button
+    t =     5.92s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.92s     Find the "start-download" Button
+    t =     6.00s     Check for interrupting elements affecting "start-download" Button
+    t =     6.02s     Synthesize event
+    t =     6.44s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.45s Click "yt-downloader-status-item" StatusItem
+    t =     6.45s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.45s     Find the "yt-downloader-status-item" StatusItem
+    t =     6.53s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     6.53s     Synthesize event
+    t =     7.01s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.02s Waiting 3.0s for "status-text" StaticText to exist
+    t =     8.04s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     8.04s         Checking existence of `"status-text" StaticText`
+    t =     8.16s Waiting 3.0s for "cancel-download" Button to exist
+    t =     9.18s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     9.18s         Checking existence of `"cancel-download" Button`
+    t =     9.30s Click "cancel-download" Button
+    t =     9.30s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.30s     Find the "cancel-download" Button
+    t =     9.38s     Check for interrupting elements affecting "cancel-download" Button
+    t =     9.39s     Synthesize event
+    t =     9.83s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.84s Tear Down
+    t =    10.91s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' passed (30.927 seconds).
+Test Suite 'YTDownloaderBarUITests' passed at 2026-02-12 16:43:44.403.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 463.130 (463.163) seconds
+Test Suite 'YTDownloaderBarUITests.xctest' passed at 2026-02-12 16:43:44.404.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 463.130 (463.164) seconds
+Test Suite 'All tests' passed at 2026-02-12 16:43:44.405.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 463.130 (463.165) seconds
+2026-02-12 16:43:44.804 xcodebuild[66002:2556611] [MT] IDETestOperationsObserverDebug: 465.010 elapsed -- Testing started completed.
+2026-02-12 16:43:44.804 xcodebuild[66002:2556611] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-12 16:43:44.804 xcodebuild[66002:2556611] [MT] IDETestOperationsObserverDebug: 465.010 sec, +465.010 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.12_16-35-57-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
+==> Building app artifact
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build -project "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -configuration Release -destination platform=macOS
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-001039692EF0C01E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-001039692EF0C01E, name:My Mac }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+ProcessProductPackaging "" /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Entitlements:
+    
+    {
+    "com.apple.security.get-task-allow" = 1;
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent
+
+ProcessProductPackagingDER /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent.der (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /usr/bin/derq query -f xml -i /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent.der --raw
+
+ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Info.plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-infoPlistUtility /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/PkgInfo -expandbuildsettings -platform macosx -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Info.plist
+
+CopySwiftLibs /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/MacOS/YT\ Downloader --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Frameworks --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/PlugIns --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Library/SystemExtensions --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.48.0.DoJ9lA/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - -o runtime --entitlements /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Release/YTDownloaderBar.build/YT\ Downloader.app.xcent --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT Downloader.app: replacing existing signature
+
+Validate /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-validationUtility /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+RegisterWithLaunchServices /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Release/YT\ Downloader.app
+
+** BUILD SUCCEEDED **
+
+==> Resolving built app path
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-001039692EF0C01E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-001039692EF0C01E, name:My Mac }
+==> Running macOS release checks
+[PASS] Found CFBundleExecutable: YT Downloader
+[PASS] Code signature verification passed
+[PASS] TeamIdentifier present
+[PASS] Hardened runtime flag detected
+[PASS] Entitlements are present
+[PASS] App Sandbox entitlement check skipped for direct distribution profile
+[PASS] Binary architectures: x86_64 arm64
+[PASS] Universal binary check passed (arm64 + x86_64)
+[PASS] LSUIElement is set to: true
+[PASS] Notarization ticket validation skipped (REQUIRE_STAPLED_NOTARIZATION=0)
+
+Summary: failures=0 warnings=0
+==> Summary written to /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/xcresults/test-release-summary-20260212T143525Z.txt

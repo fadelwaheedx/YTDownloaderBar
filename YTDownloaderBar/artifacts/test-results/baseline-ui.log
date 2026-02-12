@@ -1,0 +1,765 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project YTDownloaderBar.xcodeproj -scheme YTDownloaderBar -destination platform=macOS "-only-testing:YTDownloaderBarUITests"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008112-001039692EF0C01E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008112-001039692EF0C01E, name:My Mac }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+2026-02-12 16:07:41.027355+0200 YTDownloaderBarUITests-Runner[57707:2508026] [Default] Running tests...
+Test Suite 'All tests' started at 2026-02-12 16:08:33.982.
+Test Suite 'YTDownloaderBarUITests.xctest' started at 2026-02-12 16:08:33.983.
+Test Suite 'YTDownloaderBarUITests' started at 2026-02-12 16:08:33.983.
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testEmptyInputStartKeepsIdle]' started.
+    t =     0.00s Start Test at 2026-02-12 16:08:33.984
+    t =     1.39s Set Up
+    t =     1.50s Open com.fadelwaheed.yt-downloader
+    t =     1.50s     Launch com.fadelwaheed.yt-downloader
+    t =     2.76s         Wait for accessibility to load
+    t =     3.36s         Setting up automation session
+    t =     3.39s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.40s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     4.47s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     4.47s         Checking existence of `"YT Downloader" Window`
+    t =     4.81s Waiting 3.0s for "YT Downloader" Window to exist
+    t =     5.84s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     5.85s         Checking existence of `"YT Downloader" Window`
+    t =     6.03s Click "start-download" Button
+    t =     6.03s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.03s     Find the "start-download" Button
+    t =     6.10s     Check for interrupting elements affecting "start-download" Button
+    t =     6.14s     Synthesize event
+    t =     6.49s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.50s Waiting 1.0s for "YT Downloader" Window to exist
+    t =     7.50s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     7.51s         Checking existence of `"YT Downloader" Window`
+    t =     7.61s     Checking existence of `"YT Downloader" Window`
+    t =     7.68s Checking existence of `"action-button-1" Button`
+    t =     7.75s Checking existence of `"action-button-2" Button`
+    t =     7.82s Tear Down
+    t =     8.95s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testEmptyInputStartKeepsIdle]' passed (28.971 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testFullMultipleScenariosWorkflow]' started.
+    t =     0.00s Start Test at 2026-02-12 16:09:02.960
+    t =     0.27s Set Up
+    t =     0.40s Open com.fadelwaheed.yt-downloader
+    t =     0.40s     Launch com.fadelwaheed.yt-downloader
+    t =     0.98s         Wait for accessibility to load
+    t =     1.62s         Setting up automation session
+    t =     1.66s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.66s Waiting 3.0s for "onboarding-continue" Button to exist
+    t =     2.75s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-continue" Button`
+    t =     2.75s         Checking existence of `"onboarding-continue" Button`
+    t =     3.06s Find the "onboarding-continue" Button
+    t =     3.21s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     4.25s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     4.25s         Checking existence of `"YT Downloader" Window`
+    t =     4.38s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     5.40s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     5.41s         Checking existence of `"Paste from Clipboard" Button`
+    t =     5.53s Click "Paste from Clipboard" Button
+    t =     5.53s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.53s     Find the "Paste from Clipboard" Button
+    t =     5.61s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     5.64s     Synthesize event
+    t =     6.09s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.09s Waiting 3.0s for "start-download" Button to exist
+    t =     7.13s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     7.13s         Checking existence of `"start-download" Button`
+    t =     7.25s Click "start-download" Button
+    t =     7.25s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.25s     Find the "start-download" Button
+    t =     7.34s     Check for interrupting elements affecting "start-download" Button
+    t =     7.35s     Synthesize event
+    t =     7.79s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.79s Checking existence of `"status-text" StaticText`
+    t =     7.87s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.90s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.91s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     9.03s Click "yt-downloader-status-item" StatusItem
+    t =     9.03s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.03s     Find the "yt-downloader-status-item" StatusItem
+    t =     9.11s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     9.11s     Synthesize event
+    t =     9.55s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.56s Waiting 1.5s for "status-text" StaticText to exist
+    t =    10.59s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    10.59s         Checking existence of `"status-text" StaticText`
+    t =    10.72s Find the "status-text" StaticText
+    t =    10.83s Waiting 3.0s for "cancel-download" Button to exist
+    t =    11.85s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.86s         Checking existence of `"cancel-download" Button`
+    t =    11.98s Click "cancel-download" Button
+    t =    11.98s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.98s     Find the "cancel-download" Button
+    t =    12.08s     Check for interrupting elements affecting "cancel-download" Button
+    t =    12.09s     Synthesize event
+    t =    12.49s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.49s Click "yt-downloader-status-item" StatusItem
+    t =    12.49s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.49s     Find the "yt-downloader-status-item" StatusItem
+    t =    12.59s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    12.59s     Synthesize event
+    t =    12.98s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.99s Tear Down
+    t =    14.05s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testFullMultipleScenariosWorkflow]' passed (34.072 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInlineValidationShowsLinksReadyCounter]' started.
+    t =     0.00s Start Test at 2026-02-12 16:09:37.034
+    t =     0.22s Set Up
+    t =     0.36s Open com.fadelwaheed.yt-downloader
+    t =     0.36s     Launch com.fadelwaheed.yt-downloader
+    t =     1.02s         Wait for accessibility to load
+    t =     1.76s         Setting up automation session
+    t =     1.80s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.96s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.99s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.99s         Checking existence of `"YT Downloader" Window`
+    t =     3.32s Waiting 3.0s for "input-urls" TextView to exist
+    t =     4.34s     Checking `Expect predicate `existsNoRetry == 1` for object "input-urls" TextView`
+    t =     4.34s         Checking existence of `"input-urls" TextView`
+    t =     4.50s Click "input-urls" TextView
+    t =     4.50s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.51s     Find the "input-urls" TextView
+    t =     4.58s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.61s     Synthesize event
+    t =     4.96s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.97s Type 'a' key with modifiers '⌘' (0x10)
+    t =     4.97s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.98s     Find the "input-urls" TextView
+    t =     5.08s     Check for interrupting elements affecting "input-urls" TextView
+    t =     5.10s     Synthesize event
+    t =     5.27s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.28s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =     5.28s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.28s     Find the "input-urls" TextView
+    t =     5.36s     Check for interrupting elements affecting "input-urls" TextView
+    t =     5.38s     Synthesize event
+    t =     5.40s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.41s Type 'https://www.youtub...' into "input-urls" TextView
+    t =     5.41s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.41s     Find the "input-urls" TextView
+    t =     5.49s     Check for interrupting elements affecting "input-urls" TextView
+    t =     5.51s     Synthesize event
+    t =    12.24s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.24s Waiting 2.0s for "links-ready" StaticText to exist
+    t =    13.27s     Checking `Expect predicate `existsNoRetry == 1` for object "links-ready" StaticText`
+    t =    13.27s         Checking existence of `"links-ready" StaticText`
+    t =    13.40s Tear Down
+    t =    14.10s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInlineValidationShowsLinksReadyCounter]' passed (34.113 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerBehavior]' started.
+    t =     0.00s Start Test at 2026-02-12 16:10:11.149
+    t =     0.22s Set Up
+    t =     0.29s Open com.fadelwaheed.yt-downloader
+    t =     0.29s     Launch com.fadelwaheed.yt-downloader
+    t =     1.06s         Wait for accessibility to load
+    t =     1.77s         Setting up automation session
+    t =     1.80s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.80s Checking existence of `"status-text" StaticText`
+    t =     1.96s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.98s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.98s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     3.13s Click "yt-downloader-status-item" StatusItem
+    t =     3.13s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.13s     Find the "yt-downloader-status-item" StatusItem
+    t =     3.15s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     3.15s     Open com.fadelwaheed.yt-downloader
+    t =     3.15s         Activate com.fadelwaheed.yt-downloader
+    t =     3.17s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.17s     Synthesize event
+    t =     3.59s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.60s Waiting 1.5s for "status-text" StaticText to exist
+    t =     4.61s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     4.62s         Checking existence of `"status-text" StaticText`
+    t =     4.70s Find the "status-text" StaticText
+    t =     4.74s Waiting 2.0s for "install-only-missing-tools" Button to exist
+    t =     5.76s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     5.77s         Checking existence of `"install-only-missing-tools" Button`
+    t =     5.83s         Capturing element debug description
+    t =     6.75s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     6.75s         Checking existence of `"install-only-missing-tools" Button`
+    t =     6.81s         Capturing element debug description
+    t =     6.81s     Checking existence of `"install-only-missing-tools" Button`
+    t =     6.85s Collecting debug information to assist test failure triage
+    t =     6.85s     Requesting snapshot of accessibility hierarchy for app with pid 58233
+    t =     6.93s Waiting 2.0s for "Install Only Missing Tools" Button to exist
+    t =     7.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Install Only Missing Tools" Button`
+    t =     7.96s         Checking existence of `"Install Only Missing Tools" Button`
+    t =     8.02s Tear Down
+    t =     8.53s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerBehavior]' passed (28.549 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerHiddenWhenToolsPresent]' started.
+    t =     0.00s Start Test at 2026-02-12 16:10:39.701
+    t =     0.21s Set Up
+    t =     0.29s Open com.fadelwaheed.yt-downloader
+    t =     0.29s     Launch com.fadelwaheed.yt-downloader
+    t =     0.90s         Wait for accessibility to load
+    t =     1.57s         Setting up automation session
+    t =     1.59s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.59s Checking existence of `"status-text" StaticText`
+    t =     1.75s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.76s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.77s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.91s Click "yt-downloader-status-item" StatusItem
+    t =     2.91s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.91s     Find the "yt-downloader-status-item" StatusItem
+    t =     2.95s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     2.95s     Open com.fadelwaheed.yt-downloader
+    t =     2.95s         Activate com.fadelwaheed.yt-downloader
+    t =     2.97s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.97s     Synthesize event
+    t =     3.36s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.37s Waiting 1.5s for "status-text" StaticText to exist
+    t =     4.40s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     4.40s         Checking existence of `"status-text" StaticText`
+    t =     4.48s Find the "status-text" StaticText
+    t =     4.53s Waiting 1.5s for "install-only-missing-tools" Button to exist
+    t =     5.54s     Checking `Expect predicate `existsNoRetry == 1` for object "install-only-missing-tools" Button`
+    t =     5.54s         Checking existence of `"install-only-missing-tools" Button`
+    t =     5.60s         Capturing element debug description
+    t =     6.03s     Checking existence of `"install-only-missing-tools" Button`
+    t =     6.09s Collecting debug information to assist test failure triage
+    t =     6.09s     Requesting snapshot of accessibility hierarchy for app with pid 58406
+    t =     6.18s Waiting 1.5s for "Install Only Missing Tools" Button to exist
+    t =     7.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Install Only Missing Tools" Button`
+    t =     7.20s         Checking existence of `"Install Only Missing Tools" Button`
+    t =     7.26s         Capturing element debug description
+    t =     7.68s     Checking existence of `"Install Only Missing Tools" Button`
+    t =     7.74s Collecting debug information to assist test failure triage
+    t =     7.74s     Requesting snapshot of accessibility hierarchy for app with pid 58406
+    t =     7.83s Waiting 1.5s for "open-install-command" Button to exist
+    t =     8.85s     Checking `Expect predicate `existsNoRetry == 1` for object "open-install-command" Button`
+    t =     8.85s         Checking existence of `"open-install-command" Button`
+    t =     8.91s         Capturing element debug description
+    t =     9.33s     Checking existence of `"open-install-command" Button`
+    t =     9.38s Collecting debug information to assist test failure triage
+    t =     9.38s     Requesting snapshot of accessibility hierarchy for app with pid 58406
+    t =     9.46s Waiting 1.5s for "Open Command…" Button to exist
+    t =    10.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Open Command…" Button`
+    t =    10.48s         Checking existence of `"Open Command…" Button`
+    t =    10.53s         Capturing element debug description
+    t =    10.96s     Checking existence of `"Open Command…" Button`
+    t =    11.01s Collecting debug information to assist test failure triage
+    t =    11.01s     Requesting snapshot of accessibility hierarchy for app with pid 58406
+    t =    11.10s Tear Down
+    t =    11.77s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallBannerHiddenWhenToolsPresent]' passed (31.783 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallLogMenuItemVisible]' started.
+    t =     0.00s Start Test at 2026-02-12 16:11:11.486
+    t =     0.21s Set Up
+    t =     0.28s Open com.fadelwaheed.yt-downloader
+    t =     0.28s     Launch com.fadelwaheed.yt-downloader
+    t =     0.56s         Wait for accessibility to load
+    t =     1.01s         Setting up automation session
+    t =     1.02s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.03s Waiting 5.0s for "onboarding-title" StaticText to exist
+    t =     2.05s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-title" StaticText`
+    t =     2.05s         Checking existence of `"onboarding-title" StaticText`
+    t =     2.15s Waiting 3.0s for "Quick Start" Button to exist
+    t =     3.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Quick Start" Button`
+    t =     3.19s         Checking existence of `"Quick Start" Button`
+    t =     3.31s Click "Quick Start" Button
+    t =     3.31s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.31s     Find the "Quick Start" Button
+    t =     3.36s     Check for interrupting elements affecting "Quick Start" Button
+    t =     3.39s     Synthesize event
+    t =     3.81s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.81s Waiting 3.0s for "View Install Log" Button to exist
+    t =     4.84s     Checking `Expect predicate `existsNoRetry == 1` for object "View Install Log" Button`
+    t =     4.85s         Checking existence of `"View Install Log" Button`
+    t =     4.92s Tear Down
+    t =     5.06s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInstallLogMenuItemVisible]' passed (25.080 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' started.
+    t =     0.00s Start Test at 2026-02-12 16:11:36.566
+    t =     0.12s Set Up
+    t =     0.19s Open com.fadelwaheed.yt-downloader
+    t =     0.19s     Launch com.fadelwaheed.yt-downloader
+    t =     0.45s         Wait for accessibility to load
+    t =     0.94s         Setting up automation session
+    t =     0.95s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.95s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.05s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.05s         Checking existence of `"YT Downloader" Window`
+    t =     2.25s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.28s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.44s Click "Paste from Clipboard" Button
+    t =     3.44s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.44s     Find the "Paste from Clipboard" Button
+    t =     3.51s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     3.53s     Synthesize event
+    t =     3.99s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.00s Waiting 3.0s for "start-download" Button to exist
+    t =     5.03s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     5.03s         Checking existence of `"start-download" Button`
+    t =     5.14s Click "start-download" Button
+    t =     5.14s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.14s     Find the "start-download" Button
+    t =     5.21s     Check for interrupting elements affecting "start-download" Button
+    t =     5.23s     Synthesize event
+    t =     5.73s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.73s Waiting 3.0s for "action-button-1" Button to exist
+    t =     6.75s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-1" Button`
+    t =     6.75s         Checking existence of `"action-button-1" Button`
+    t =     6.86s Click "action-button-1" Button
+    t =     6.86s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.87s     Find the "action-button-1" Button
+    t =     6.93s     Check for interrupting elements affecting "action-button-1" Button
+    t =     6.95s     Synthesize event
+    t =     7.38s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.39s Checking existence of `"status-text" StaticText`
+    t =     7.49s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.52s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.53s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     8.63s Click "yt-downloader-status-item" StatusItem
+    t =     8.63s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.64s     Find the "yt-downloader-status-item" StatusItem
+    t =     8.71s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     8.71s     Synthesize event
+    t =     9.12s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.13s Waiting 1.5s for "status-text" StaticText to exist
+    t =    10.15s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    10.15s         Checking existence of `"status-text" StaticText`
+    t =    10.25s Find the "status-text" StaticText
+    t =    10.34s Waiting 3.0s for "cancel-download" Button to exist
+    t =    11.37s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.38s         Checking existence of `"cancel-download" Button`
+    t =    11.48s Click "cancel-download" Button
+    t =    11.48s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.48s     Find the "cancel-download" Button
+    t =    11.56s     Check for interrupting elements affecting "cancel-download" Button
+    t =    11.58s     Synthesize event
+    t =    11.98s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.99s Tear Down
+    t =    12.67s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' passed (32.691 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLReenterKeepsAppIdle]' started.
+    t =     0.00s Start Test at 2026-02-12 16:12:09.258
+    t =     0.12s Set Up
+    t =     0.19s Open com.fadelwaheed.yt-downloader
+    t =     0.19s     Launch com.fadelwaheed.yt-downloader
+    t =     0.73s         Wait for accessibility to load
+    t =     1.34s         Setting up automation session
+    t =     1.36s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.37s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.41s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.42s         Checking existence of `"YT Downloader" Window`
+    t =     2.74s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.75s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.76s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.91s Click "Paste from Clipboard" Button
+    t =     3.91s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.92s     Find the "Paste from Clipboard" Button
+    t =     3.99s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     4.01s     Synthesize event
+    t =     4.47s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.47s Waiting 3.0s for "start-download" Button to exist
+    t =     5.50s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     5.50s         Checking existence of `"start-download" Button`
+    t =     5.61s Click "start-download" Button
+    t =     5.61s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.61s     Find the "start-download" Button
+    t =     5.68s     Check for interrupting elements affecting "start-download" Button
+    t =     5.71s     Synthesize event
+    t =     6.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.18s Waiting 3.0s for "action-button-2" Button to exist
+    t =     7.20s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-2" Button`
+    t =     7.21s         Checking existence of `"action-button-2" Button`
+    t =     7.32s Click "action-button-2" Button
+    t =     7.32s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.33s     Find the "action-button-2" Button
+    t =     7.40s     Check for interrupting elements affecting "action-button-2" Button
+    t =     7.41s     Synthesize event
+    t =     7.86s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.87s Checking existence of `"status-text" StaticText`
+    t =     7.95s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     8.99s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     8.99s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     9.10s Click "yt-downloader-status-item" StatusItem
+    t =     9.10s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.11s     Find the "yt-downloader-status-item" StatusItem
+    t =     9.18s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     9.18s     Synthesize event
+    t =     9.58s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.58s Waiting 1.5s for "status-text" StaticText to exist
+    t =    10.60s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    10.61s         Checking existence of `"status-text" StaticText`
+    t =    10.72s Find the "status-text" StaticText
+    t =    10.81s Waiting 1.5s for "cancel-download" Button to exist
+    t =    11.85s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.85s         Checking existence of `"cancel-download" Button`
+    t =    11.96s         Capturing element debug description
+    t =    12.32s     Checking existence of `"cancel-download" Button`
+    t =    12.43s Collecting debug information to assist test failure triage
+    t =    12.43s     Requesting snapshot of accessibility hierarchy for app with pid 58972
+    t =    12.57s Click "yt-downloader-status-item" StatusItem
+    t =    12.57s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.57s     Find the "yt-downloader-status-item" StatusItem
+    t =    12.64s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    12.64s     Synthesize event
+    t =    13.00s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    13.01s Tear Down
+    t =    13.71s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLReenterKeepsAppIdle]' passed (33.736 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testLaunchesAndShowsStatusItem]' started.
+    t =     0.00s Start Test at 2026-02-12 16:12:42.998
+    t =     0.21s Set Up
+    t =     0.29s Open com.fadelwaheed.yt-downloader
+    t =     0.29s     Launch com.fadelwaheed.yt-downloader
+    t =     0.82s         Wait for accessibility to load
+    t =     1.98s         Setting up automation session
+    t =     2.07s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.07s Waiting 5.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     3.08s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     3.09s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     3.31s Tear Down
+    t =     3.67s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testLaunchesAndShowsStatusItem]' passed (23.682 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testMenuStateTransitionsFromStartToStop]' started.
+    t =     0.00s Start Test at 2026-02-12 16:13:06.682
+    t =     0.20s Set Up
+    t =     0.28s Open com.fadelwaheed.yt-downloader
+    t =     0.28s     Launch com.fadelwaheed.yt-downloader
+    t =     0.73s         Wait for accessibility to load
+    t =     1.20s         Setting up automation session
+    t =     1.22s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.22s Checking existence of `"status-text" StaticText`
+    t =     1.48s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.57s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.58s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.75s Click "yt-downloader-status-item" StatusItem
+    t =     2.75s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.76s     Find the "yt-downloader-status-item" StatusItem
+    t =     2.83s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     2.83s     Synthesize event
+    t =     3.24s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.25s Waiting 1.5s for "status-text" StaticText to exist
+    t =     4.27s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     4.27s         Checking existence of `"status-text" StaticText`
+    t =     4.39s Find the "status-text" StaticText
+    t =     4.48s Waiting 1.5s for "cancel-download" Button to exist
+    t =     5.52s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     5.52s         Checking existence of `"cancel-download" Button`
+    t =     5.63s         Capturing element debug description
+    t =     5.98s     Checking existence of `"cancel-download" Button`
+    t =     6.09s Collecting debug information to assist test failure triage
+    t =     6.09s     Requesting snapshot of accessibility hierarchy for app with pid 59253
+    t =     6.22s Click "yt-downloader-status-item" StatusItem
+    t =     6.22s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.22s     Find the "yt-downloader-status-item" StatusItem
+    t =     6.29s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     6.30s     Synthesize event
+    t =     6.66s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.67s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     7.69s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     7.69s         Checking existence of `"YT Downloader" Window`
+    t =     7.80s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     8.83s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     8.83s         Checking existence of `"Paste from Clipboard" Button`
+    t =     8.94s Click "Paste from Clipboard" Button
+    t =     8.95s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.95s     Find the "Paste from Clipboard" Button
+    t =     9.02s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     9.04s     Synthesize event
+    t =     9.50s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.50s Waiting 3.0s for "start-download" Button to exist
+    t =    10.52s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =    10.52s         Checking existence of `"start-download" Button`
+    t =    10.62s Click "start-download" Button
+    t =    10.62s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.62s     Find the "start-download" Button
+    t =    10.69s     Check for interrupting elements affecting "start-download" Button
+    t =    10.71s     Synthesize event
+    t =    11.17s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.17s Checking existence of `"status-text" StaticText`
+    t =    11.24s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =    12.27s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =    12.27s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =    12.38s Click "yt-downloader-status-item" StatusItem
+    t =    12.38s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.38s     Find the "yt-downloader-status-item" StatusItem
+    t =    12.46s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    12.46s     Synthesize event
+    t =    12.83s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.84s Waiting 1.5s for "status-text" StaticText to exist
+    t =    13.85s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    13.85s         Checking existence of `"status-text" StaticText`
+    t =    13.97s Find the "status-text" StaticText
+    t =    14.06s Waiting 3.0s for "cancel-download" Button to exist
+    t =    15.09s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    15.09s         Checking existence of `"cancel-download" Button`
+    t =    15.21s Click "cancel-download" Button
+    t =    15.21s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    15.21s     Find the "cancel-download" Button
+    t =    15.30s     Check for interrupting elements affecting "cancel-download" Button
+    t =    15.31s     Synthesize event
+    t =    15.72s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    15.73s Waiting 1.5s for "cancel-download" Button to exist
+    t =    16.75s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    16.75s         Checking existence of `"cancel-download" Button`
+    t =    16.87s         Capturing element debug description
+    t =    16.88s             Requesting snapshot of accessibility hierarchy for app with pid 59253
+    t =    17.00s             Find: Descendants matching type Button
+    t =    17.00s             Find: Elements matching predicate '"cancel-download" IN identifiers'
+    t =    17.01s             Requesting snapshot of accessibility hierarchy for app with pid 59253
+    t =    17.01s Using snapshot previously cached by application
+    t =    17.01s             Find: Descendants matching type Button
+    t =    17.02s             Requesting snapshot of accessibility hierarchy for app with pid 59253
+    t =    17.02s Using snapshot previously cached by application
+    t =    17.23s     Checking existence of `"cancel-download" Button`
+    t =    17.34s Collecting debug information to assist test failure triage
+    t =    17.34s     Requesting snapshot of accessibility hierarchy for app with pid 59253
+    t =    17.48s Tear Down
+    t =    18.33s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testMenuStateTransitionsFromStartToStop]' passed (38.343 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOnboardingDisplay]' started.
+    t =     0.00s Start Test at 2026-02-12 16:13:45.028
+    t =     0.22s Set Up
+    t =     0.34s Open com.fadelwaheed.yt-downloader
+    t =     0.34s     Launch com.fadelwaheed.yt-downloader
+    t =     1.92s         Setting up automation session
+    t =     1.95s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.97s Waiting 5.0s for "onboarding-title" StaticText to exist
+    t =     2.98s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding-title" StaticText`
+    t =     2.98s         Checking existence of `"onboarding-title" StaticText`
+    t =     3.20s Tear Down
+    t =     3.37s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOnboardingDisplay]' passed (23.393 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOpenPanelFromMenu]' started.
+    t =     0.00s Start Test at 2026-02-12 16:14:08.421
+    t =     0.12s Set Up
+    t =     0.23s Open com.fadelwaheed.yt-downloader
+    t =     0.23s     Launch com.fadelwaheed.yt-downloader
+    t =     0.47s         Wait for accessibility to load
+    t =     0.98s         Setting up automation session
+    t =     0.99s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.99s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.01s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.01s         Checking existence of `"YT Downloader" Window`
+    t =     2.31s Checking existence of `"input-urls" TextView`
+    t =     2.45s Tear Down
+    t =     2.68s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testOpenPanelFromMenu]' passed (22.704 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' started.
+    t =     0.00s Start Test at 2026-02-12 16:14:31.126
+    t =     0.11s Set Up
+    t =     0.21s Open com.fadelwaheed.yt-downloader
+    t =     0.21s     Launch com.fadelwaheed.yt-downloader
+    t =     0.87s         Wait for accessibility to load
+    t =     0.90s         Setting up automation session
+    t =     0.91s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.91s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     2.00s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     2.00s         Checking existence of `"YT Downloader" Window`
+    t =     2.19s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     3.21s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     3.22s         Checking existence of `"Paste from Clipboard" Button`
+    t =     3.42s Click "Paste from Clipboard" Button
+    t =     3.42s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.43s     Find the "Paste from Clipboard" Button
+    t =     3.51s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     3.54s     Synthesize event
+    t =     4.01s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.02s Click "start-download" Button
+    t =     4.02s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.02s     Find the "start-download" Button
+    t =     4.11s     Check for interrupting elements affecting "start-download" Button
+    t =     4.13s     Synthesize event
+    t =     4.55s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.56s Checking existence of `"status-text" StaticText`
+    t =     4.64s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     5.67s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     5.67s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     5.78s Click "yt-downloader-status-item" StatusItem
+    t =     5.78s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.79s     Find the "yt-downloader-status-item" StatusItem
+    t =     5.87s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     5.87s     Synthesize event
+    t =     6.31s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.31s Waiting 1.5s for "status-text" StaticText to exist
+    t =     7.34s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     7.35s         Checking existence of `"status-text" StaticText`
+    t =     7.47s Find the "status-text" StaticText
+    t =     7.56s Waiting 3.0s for "cancel-download" Button to exist
+    t =     8.60s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     8.60s         Checking existence of `"cancel-download" Button`
+    t =     8.72s Click "cancel-download" Button
+    t =     8.72s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.72s     Find the "cancel-download" Button
+    t =     8.80s     Check for interrupting elements affecting "cancel-download" Button
+    t =     8.82s     Synthesize event
+    t =     9.24s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.24s Tear Down
+    t =     9.67s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' passed (29.684 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' started.
+    t =     0.00s Start Test at 2026-02-12 16:15:00.813
+    t =     0.20s Set Up
+    t =     0.31s Open com.fadelwaheed.yt-downloader
+    t =     0.31s     Launch com.fadelwaheed.yt-downloader
+    t =     0.64s         Wait for accessibility to load
+    t =     1.22s         Setting up automation session
+    t =     1.28s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.29s Waiting 5.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     2.31s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     2.31s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     2.51s Click "yt-downloader-status-item" StatusItem
+    t =     2.51s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.52s     Find the "yt-downloader-status-item" StatusItem
+    t =     2.63s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     2.63s     Open com.fadelwaheed.yt-downloader
+    t =     2.63s         Activate com.fadelwaheed.yt-downloader
+    t =     2.65s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.65s     Synthesize event
+    t =     3.08s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.09s Waiting 3.0s for "status-text" StaticText to exist
+    t =     4.12s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     4.12s         Checking existence of `"status-text" StaticText`
+    t =     4.19s Click "yt-downloader-status-item" StatusItem
+    t =     4.19s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.20s     Find the "yt-downloader-status-item" StatusItem
+    t =     4.23s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     4.23s     Synthesize event
+    t =     4.57s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.58s Waiting 1.0s for "status-text" StaticText to exist
+    t =     5.58s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     5.59s         Checking existence of `"status-text" StaticText`
+    t =     5.64s         Capturing element debug description
+    t =     5.64s     Checking existence of `"status-text" StaticText`
+    t =     5.67s Collecting debug information to assist test failure triage
+    t =     5.67s     Requesting snapshot of accessibility hierarchy for app with pid 59862
+    t =     5.74s Tear Down
+    t =     5.92s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' passed (25.937 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testQueueAndPresetControlsExist]' started.
+    t =     0.00s Start Test at 2026-02-12 16:15:26.750
+    t =     0.12s Set Up
+    t =     0.19s Open com.fadelwaheed.yt-downloader
+    t =     0.19s     Launch com.fadelwaheed.yt-downloader
+    t =     0.45s         Wait for accessibility to load
+    t =     0.90s         Setting up automation session
+    t =     0.92s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.92s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     1.96s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     1.96s         Checking existence of `"YT Downloader" Window`
+    t =     2.15s Waiting 3.0s for "queue-list" Other to exist
+    t =     3.19s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     3.19s         Checking existence of `"queue-list" Other`
+    t =     3.33s         Capturing element debug description
+    t =     4.16s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     4.16s         Checking existence of `"queue-list" Other`
+    t =     4.26s         Capturing element debug description
+    t =     5.16s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-list" Other`
+    t =     5.17s         Checking existence of `"queue-list" Other`
+    t =     5.27s         Capturing element debug description
+    t =     5.27s     Checking existence of `"queue-list" Other`
+    t =     5.35s Collecting debug information to assist test failure triage
+    t =     5.35s     Requesting snapshot of accessibility hierarchy for app with pid 59985
+    t =     5.47s Waiting 3.0s for "No queued links yet." StaticText to exist
+    t =     6.49s     Checking `Expect predicate `existsNoRetry == 1` for object "No queued links yet." StaticText`
+    t =     6.49s         Checking existence of `"No queued links yet." StaticText`
+    t =     6.60s Waiting 3.0s for "queue-retry-all" Button to exist
+    t =     7.61s     Checking `Expect predicate `existsNoRetry == 1` for object "queue-retry-all" Button`
+    t =     7.61s         Checking existence of `"queue-retry-all" Button`
+    t =     7.72s Waiting 3.0s for "apply-preset" Button to exist
+    t =     8.74s     Checking `Expect predicate `existsNoRetry == 1` for object "apply-preset" Button`
+    t =     8.74s         Checking existence of `"apply-preset" Button`
+    t =     8.85s Waiting 3.0s for "preset-arg-summary" StaticText to exist
+    t =     9.87s     Checking `Expect predicate `existsNoRetry == 1` for object "preset-arg-summary" StaticText`
+    t =     9.88s         Checking existence of `"preset-arg-summary" StaticText`
+    t =     9.98s Tear Down
+    t =    10.72s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testQueueAndPresetControlsExist]' passed (30.740 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' started.
+    t =     0.00s Start Test at 2026-02-12 16:15:57.494
+    t =     0.24s Set Up
+    t =     0.32s Open com.fadelwaheed.yt-downloader
+    t =     0.32s     Launch com.fadelwaheed.yt-downloader
+    t =     1.11s         Wait for accessibility to load
+    t =     1.96s         Setting up automation session
+    t =     1.99s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     2.00s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     3.09s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     3.09s         Checking existence of `"YT Downloader" Window`
+    t =     3.43s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     4.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     4.45s         Checking existence of `"Paste from Clipboard" Button`
+    t =     4.62s Click "Paste from Clipboard" Button
+    t =     4.62s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.62s     Find the "Paste from Clipboard" Button
+    t =     4.69s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     4.72s     Synthesize event
+    t =     5.15s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.16s Waiting 3.0s for "start-download" Button to exist
+    t =     6.19s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     6.19s         Checking existence of `"start-download" Button`
+    t =     6.29s Click "start-download" Button
+    t =     6.29s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.30s     Find the "start-download" Button
+    t =     6.37s     Check for interrupting elements affecting "start-download" Button
+    t =     6.39s     Synthesize event
+    t =     6.82s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.82s Click "yt-downloader-status-item" StatusItem
+    t =     6.83s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.83s     Find the "yt-downloader-status-item" StatusItem
+    t =     6.90s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     6.90s     Synthesize event
+    t =     7.40s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.41s Waiting 3.0s for "status-text" StaticText to exist
+    t =     8.43s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =     8.43s         Checking existence of `"status-text" StaticText`
+    t =     8.56s Waiting 3.0s for "cancel-download" Button to exist
+    t =     9.57s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =     9.57s         Checking existence of `"cancel-download" Button`
+    t =     9.69s Click "cancel-download" Button
+    t =     9.69s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.69s     Find the "cancel-download" Button
+    t =     9.77s     Check for interrupting elements affecting "cancel-download" Button
+    t =     9.78s     Synthesize event
+    t =    10.22s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.23s Tear Down
+    t =    11.17s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' passed (31.185 seconds).
+Test Suite 'YTDownloaderBarUITests' passed at 2026-02-12 16:16:28.679.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 474.662 (474.696) seconds
+Test Suite 'YTDownloaderBarUITests.xctest' passed at 2026-02-12 16:16:28.681.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 474.662 (474.698) seconds
+Test Suite 'All tests' passed at 2026-02-12 16:16:28.682.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 474.662 (474.700) seconds
+2026-02-12 16:16:29.087 xcodebuild[57701:2507796] [MT] IDETestOperationsObserverDebug: 528.870 elapsed -- Testing started completed.
+2026-02-12 16:16:29.087 xcodebuild[57701:2507796] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-12 16:16:29.087 xcodebuild[57701:2507796] [MT] IDETestOperationsObserverDebug: 528.870 sec, +528.870 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.12_16-07-38-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
