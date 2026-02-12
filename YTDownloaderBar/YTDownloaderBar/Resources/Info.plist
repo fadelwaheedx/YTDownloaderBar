@@ -18,5 +18,9 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>When you choose Open Command, macOS may ask permission to control Terminal. This is used only to prefill install commands.</string>
 </dict>
 </plist>
