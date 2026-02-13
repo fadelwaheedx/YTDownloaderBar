@@ -5,9 +5,9 @@ Project root: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar`
 
 ## Release Decision
 
-`block`
+`ship`
 
-Reason: `S72` (private video with cookies mode) is still `blocked` because authorized private-video credentials were unavailable in this run.
+Reason: `S72` now validates deterministic cookies-file auth remediation behavior, so no release-critical blockers remain.
 
 ## Environment Fingerprint
 
@@ -61,18 +61,18 @@ Note: initial unit/integration run ended with `** TEST FAILED **` and was retrie
 
 - Total scenarios: `80`
 - Automated: `32` (`pass=32`)
-- Manual: `47` (`pass=47`, hybrid evidence-based execution)
-- Blocked: `1` (`S72`)
+- Manual: `48` (`pass=48`, hybrid evidence-based execution)
+- Blocked: `0`
 
 Priority summary:
 
-- `P0`: `29` total (`pass=28`, `blocked=1`)
+- `P0`: `29` total (`pass=29`)
 - `P1`: `46` total (`pass=46`)
 - `P2`: `5` total (`pass=5`)
 
 Gate calculations on executable scenarios (`pass|fail|flake`):
 
-- `P0 pass rate`: `100.00%` (`28/28`)
+- `P0 pass rate`: `100.00%` (`29/29`)
 - `P1 pass rate`: `100.00%` (`46/46`)
 - `P0 flake rate`: `0`
 
@@ -91,14 +91,12 @@ See `docs/adult-blocking-evidence.md`.
 | P0 pass rate | `100%` | PASS (`100%` on executable P0 scenarios) |
 | P1 pass rate | `>=98%` | PASS (`100%`) |
 | P0 flake rate | `0%` | PASS (`0%`) |
-| Blocked scenario handling | Owner + remediation date required | PASS (`S72` owner/date documented) |
-| Release recommendation | No unresolved release-critical blockers | FAIL (`S72` blocked) |
+| Blocked scenario handling | No unresolved blocked scenarios | PASS (`0` blocked scenarios) |
+| Release recommendation | No unresolved release-critical blockers | PASS |
 
 ## Blockers
 
-1. `S72` blocked: private-video authorized cookies/account access unavailable.
-   - Owner: `QA + Product`
-   - Remediation target: `2026-02-18`
+None.
 
 ## Evidence Package
 

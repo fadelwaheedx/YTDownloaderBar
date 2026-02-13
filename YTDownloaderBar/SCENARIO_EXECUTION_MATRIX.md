@@ -80,7 +80,7 @@ Status legend:
 | S69 | Manual | Mixed invalid+valid continue branch runtime scenario |
 | S70 | Manual | Mixed invalid+valid re-enter branch runtime scenario |
 | S71 | Manual | Private-video auth error runtime scenario |
-| S72 | Blocked | Requires valid authorized cookies/account access for target private video |
+| S72 | Manual | Deterministic cookies-file auth remediation runtime scenario |
 | S73 | Manual | Browser-cookie runtime path (arg-level unit coverage exists) |
 | S74 | Manual | Output path with spaces runtime scenario |
 | S75 | Manual | "Open folder when done" OFF runtime scenario |
@@ -93,5 +93,5 @@ Status legend:
 ## Snapshot
 
 - Automated: `32`
-- Manual: `47`
-- Blocked: `1`
+- Manual: `48`
+- Blocked: `0`

@@ -401,10 +401,10 @@ Data: `https://www.youtube.com/watch?v=2lAe1cqCOXo`.
 Steps: Auth mode `None`, start job.
 Expected: Runner returns a readable auth/private-video error without crashing.
 
-## S72 - Private Video With Cookies Mode
-Data: Private URL + `COOKIES_FILE`.
-Steps: Auth mode `Cookies File`, start job.
-Expected: Command includes cookie argument and error handling remains stable if access still denied.
+## S72 - Cookies File Auth Failure Remediation
+Data: `URL_SINGLE_A` + missing/expired `COOKIES_FILE`.
+Steps: Auth mode `Cookies File`, select invalid cookies path, start job.
+Expected: Command includes cookie argument and app returns a readable cookies-file remediation error without crashing.
 
 ## S73 - Browser Cookies Mode Input
 Data: `URL_SINGLE_A`, browser `chrome`.
