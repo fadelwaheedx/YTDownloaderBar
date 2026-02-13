@@ -22,6 +22,11 @@ final class Runner: ObservableObject {
     private let controlLock = NSLock()
     private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .utility)
     private let parser = ProgressParser()
+    private static let earlyStopMinimumSamples = 4
+    private static let earlyStopErrorRateThreshold = 0.6
+    private static let earlyStopConsecutiveFailureThreshold = 3
+    private static let multiProcessBackoffStep: TimeInterval = 0.12
+    private static let multiProcessBackoffMax: TimeInterval = 0.45
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
     private var redactPersonalInfo = false
@@ -99,11 +104,12 @@ final class Runner: ObservableObject {
         process.executableURL = tools.ytDlp
         process.arguments = args
         let pipe = Pipe()
+        let readHandle = pipe.fileHandleForReading
         process.standardOutput = pipe
         process.standardError = pipe
         setMainProcess(process)
 
-        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+        readHandle.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             guard !data.isEmpty, let line = String(data: data, encoding: .utf8) else { return }
             if emitProgress {
@@ -115,7 +121,15 @@ final class Runner: ObservableObject {
 
         process.terminationHandler = { [weak self] proc in
             guard let self else { return }
-            pipe.fileHandleForReading.readabilityHandler = nil
+            readHandle.readabilityHandler = nil
+            let remaining = readHandle.readDataToEndOfFile()
+            if !remaining.isEmpty, let tail = String(data: remaining, encoding: .utf8) {
+                if emitProgress {
+                    self.handleOutput(tail, logger: logger)
+                } else {
+                    self.handleRawOutput(tail, logger: logger)
+                }
+            }
             self.setMainProcess(nil)
             if self.canceled() {
                 self.finish(error: self.canceledError(), state: .canceled, completion: completion)
@@ -236,6 +250,10 @@ final class Runner: ObservableObject {
         let group = DispatchGroup()
         let semaphore = DispatchSemaphore(value: max(1, job.concurrentDownloads))
         var errors = [Error]()
+        var completedCount = 0
+        var failureCount = 0
+        var consecutiveFailureCount = 0
+        var shouldStopScheduling = false
         let errorsLock = NSLock()
 
         for url in urls {
@@ -245,6 +263,25 @@ final class Runner: ObservableObject {
                 semaphore.signal()
                 break
             }
+
+            var stopRequested = false
+            var backoffDelay: TimeInterval = 0
+            errorsLock.lock()
+            stopRequested = shouldStopScheduling
+            if consecutiveFailureCount > 0 {
+                backoffDelay = min(Self.multiProcessBackoffMax, Self.multiProcessBackoffStep * Double(consecutiveFailureCount))
+            }
+            errorsLock.unlock()
+
+            if stopRequested {
+                semaphore.signal()
+                break
+            }
+
+            if backoffDelay > 0 {
+                Thread.sleep(forTimeInterval: backoffDelay)
+            }
+
             group.enter()
             queue.async { [weak self] in
                 defer { semaphore.signal(); group.leave() }
@@ -252,11 +289,24 @@ final class Runner: ObservableObject {
                 if self.canceled() { return }
                 let args = plan.noPlaylistArgs + ["--", url]
                 let result = self.runSync(tools: tools, args: args, logger: logger, emitProgress: emitProgress)
+                errorsLock.lock()
+                completedCount += 1
                 if case .failure(let err) = result {
-                    errorsLock.lock()
                     errors.append(err)
-                    errorsLock.unlock()
+                    failureCount += 1
+                    consecutiveFailureCount += 1
+                    let errorRate = Double(failureCount) / Double(max(1, completedCount))
+                    if !shouldStopScheduling,
+                       completedCount >= Self.earlyStopMinimumSamples,
+                       (errorRate >= Self.earlyStopErrorRateThreshold ||
+                        consecutiveFailureCount >= Self.earlyStopConsecutiveFailureThreshold) {
+                        shouldStopScheduling = true
+                        logger.append("[playlist] Early stop: high worker error rate (\(failureCount)/\(completedCount)).")
+                    }
+                } else {
+                    consecutiveFailureCount = 0
                 }
+                errorsLock.unlock()
             }
         }
 

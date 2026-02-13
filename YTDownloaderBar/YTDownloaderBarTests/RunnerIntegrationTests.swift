@@ -240,4 +240,55 @@ final class RunnerIntegrationTests: XCTestCase {
         XCTAssertGreaterThan(lines.filter { $0.contains("[download]") }.count, 0)
         XCTAssertFalse(logText.contains("\u{0}"))
     }
+
+    func testRunnerSingleProcessFlushesTailOutputAtEOF() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "single-eof-tail")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=eof-tail"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("single-eof-tail")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 8.0)
+        XCTAssertEqual(runner.state, .success)
+        XCTAssertEqual(runner.lastLine, "TAIL_NO_NEWLINE_MARKER")
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertTrue(logText.contains("TAIL_NO_NEWLINE_MARKER"))
+    }
+
+    func testRunnerMultiProcessStopsSchedulingWhenFailureRateIsHigh() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "multi-failure-early-stop")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw&stub=playlist-burst-fail"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.playlistMode = .full
+        job.concurrentDownloads = 3
+        let logURL = makeLogURL("multi-failure-early-stop")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .success = result {
+                XCTFail("expected failure")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 20.0)
+        XCTAssertEqual(runner.state, .error)
+
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        let startedItems = logText.split(separator: "\n").filter { $0.contains("BEGIN-ITEM") }
+        XCTAssertFalse(startedItems.isEmpty)
+        XCTAssertLessThan(startedItems.count, 12)
+        XCTAssertTrue(logText.contains("Early stop"))
+    }
 }
