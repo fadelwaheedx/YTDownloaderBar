@@ -41,8 +41,7 @@ private struct LegacyPanelView: View {
                                 viewModel.syncInputAnalysis(raw: urlText)
                             }
                             Button("Start Download") {
-                                let urls = URLParser.split(raw: urlText)
-                                viewModel.startDownload(urls: urls)
+                                startDownloadFromEditorInput()
                             }
                             .accessibilityIdentifier("start-download")
                         }
@@ -122,5 +121,10 @@ private struct LegacyPanelView: View {
             .padding(16)
         }
         .frame(minWidth: 520, minHeight: 600)
+    }
+
+    private func startDownloadFromEditorInput() {
+        let urls = URLParser.split(raw: urlText)
+        viewModel.startDownload(urls: urls)
     }
 }

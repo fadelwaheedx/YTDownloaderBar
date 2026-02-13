@@ -6,6 +6,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private let viewModel = AppViewModel()
+    private let interactionPresenter = AppInteractionPresenter()
     private let panelWindowController: PanelWindowController
     private lazy var onboardingWindowController: OnboardingWindowController = {
         OnboardingWindowController(
@@ -177,6 +178,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }.store(in: &cancellables)
         viewModel.$latestInputAnalysis.sink { [weak self] _ in
             self?.refreshStatusSurfaces()
+        }.store(in: &cancellables)
+        viewModel.$pendingInteractionEvent.compactMap { $0 }.sink { [weak self] event in
+            self?.handleInteractionEvent(event)
         }.store(in: &cancellables)
         viewModel.settingsStore.$model.sink { [weak self] model in
             guard let self else { return }
@@ -437,6 +441,58 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         button.image = StatusIcon.icon(for: glance.phase)
         button.title = " \(glance.shortText)"
         button.toolTip = "YT Downloader - \(glance.detailText)"
+    }
+
+    private func handleInteractionEvent(_ event: AppInteractionEvent) {
+        if case .confirmInvalidURLs = event {
+            presentInvalidURLDecisionAlert()
+            viewModel.pendingInteractionEvent = nil
+            return
+        }
+
+        interactionPresenter.handle(
+            event,
+            openOnboarding: { [weak self] in
+                self?.openOnboarding()
+            },
+            openURL: { url in
+                NSWorkspace.shared.open(url)
+            },
+            showAlert: { [weak self] message in
+                self?.presentInteractionAlert(message: message)
+            }
+        )
+        viewModel.pendingInteractionEvent = nil
+    }
+
+    private func presentInteractionAlert(message: String) {
+        let alert = NSAlert()
+        alert.messageText = "Action Required"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    private func presentInvalidURLDecisionAlert() {
+        let analysis = viewModel.latestInputAnalysis
+        guard !analysis.readyLinks.isEmpty else { return }
+
+        let alert = NSAlert()
+        if !analysis.invalidLinks.isEmpty && !analysis.blockedLinks.isEmpty {
+            alert.messageText = "Some URLs cannot be used"
+            alert.informativeText = "Invalid and blocked URLs will be ignored. Continue with allowed URLs only?"
+        } else if !analysis.invalidLinks.isEmpty {
+            alert.messageText = "Some URLs look invalid"
+            alert.informativeText = "Invalid tokens will be ignored. Continue with valid URLs only?"
+        } else {
+            alert.messageText = "Some URLs are blocked"
+            alert.informativeText = "Adult-content websites are blocked and will be ignored. Continue with allowed URLs only?"
+        }
+        alert.addButton(withTitle: "Continue")
+        alert.addButton(withTitle: "Re-enter")
+        if alert.runModal() == .alertFirstButtonReturn {
+            viewModel.startDownload(urls: analysis.readyLinks)
+        }
     }
 }
 
