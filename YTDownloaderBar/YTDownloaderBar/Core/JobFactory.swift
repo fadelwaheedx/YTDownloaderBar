@@ -64,8 +64,19 @@ struct JobFactory {
 
 struct BatteryDetector {
     private static let probeTimeout: TimeInterval = 1.0
+    private static let cacheTTL: TimeInterval = 30.0
+    private static var cached: (timestamp: Date, onBattery: Bool)?
+    private static let cacheLock = NSLock()
 
     static func isOnBattery() -> Bool {
+        cacheLock.lock()
+        if let cached, Date().timeIntervalSince(cached.timestamp) < cacheTTL {
+            let value = cached.onBattery
+            cacheLock.unlock()
+            return value
+        }
+        cacheLock.unlock()
+
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["-g", "batt"]
@@ -75,6 +86,7 @@ struct BatteryDetector {
         do {
             try process.run()
         } catch {
+            cacheResult(false)
             return false
         }
         // Close the parent writer so readDataToEndOfFile can observe EOF.
@@ -94,11 +106,23 @@ struct BatteryDetector {
                 kill(process.processIdentifier, SIGKILL)
             }
             process.waitUntilExit()
+            cacheResult(false)
             return false
         }
 
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let text = String(data: data, encoding: .utf8) else { return false }
-        return text.contains("Battery Power")
+        guard let text = String(data: data, encoding: .utf8) else {
+            cacheResult(false)
+            return false
+        }
+        let result = text.contains("Battery Power")
+        cacheResult(result)
+        return result
+    }
+
+    private static func cacheResult(_ value: Bool) {
+        cacheLock.lock()
+        cached = (Date(), value)
+        cacheLock.unlock()
     }
 }

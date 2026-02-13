@@ -1,6 +1,7 @@
 import XCTest
 @testable import YT_Downloader
 
+@MainActor
 final class AppViewModelInstallStateTests: XCTestCase {
     private func resourceURL(named: String) -> URL {
         let testFile = URL(fileURLWithPath: #file)
@@ -46,10 +47,21 @@ final class AppViewModelInstallStateTests: XCTestCase {
         )
     }
 
+    private func appSupportLogsDirectory() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+    }
+
     private func makeRunnerBackedViewModel() -> AppViewModel {
         let stub = executableURL(named: "yt-dlp-stub")
         return makeViewModel {
             (ytDlp: stub, ffmpeg: stub, aria2c: nil)
+        }
+    }
+
+    private func makeViewModelWithOnlyOptionalMissing() -> AppViewModel {
+        makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
         }
     }
 
@@ -144,14 +156,39 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let viewModel = makeViewModel { (ytDlp: nil, ffmpeg: nil, aria2c: nil) }
         viewModel.installState = .idle
         XCTAssertEqual(viewModel.installerUIState, .missingRequired(["yt-dlp"]))
+        XCTAssertTrue(viewModel.installerBlocksPrimaryWorkflow)
     }
 
     func testInstallerUIStateIdleAdvisoryWhenOnlyOptionalToolsAbsent() {
-        let viewModel = makeViewModel {
-            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
-        }
+        let viewModel = makeViewModelWithOnlyOptionalMissing()
         viewModel.installState = .idle
         XCTAssertEqual(viewModel.installerUIState, .advisoryOptional(["aria2c"]))
+    }
+
+    func testAdvisoryOptionalStateUsesOptionalActionSet() {
+        let viewModel = makeViewModelWithOnlyOptionalMissing()
+        viewModel.installState = .idle
+        XCTAssertEqual(viewModel.installerUIState, .advisoryOptional(["aria2c"]))
+        XCTAssertFalse(viewModel.installerBlocksPrimaryWorkflow)
+    }
+
+    func testInstallerStateReadsReuseCachedToolScan() {
+        var scanCount = 0
+        let viewModel = makeViewModel {
+            scanCount += 1
+            return (
+                ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                aria2c: nil
+            )
+        }
+
+        viewModel.installState = .idle
+        _ = viewModel.installerUIState
+        _ = viewModel.installerActionSet
+        _ = viewModel.installerBlocksPrimaryWorkflow
+
+        XCTAssertEqual(scanCount, 1)
     }
 
     func testInstallerUIStateTreatsMissingFFmpegAsOptional() {
@@ -307,6 +344,143 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertTrue(viewModel.localRecommendation?.reason.contains("weekday morning habit") == true)
     }
 
+    func testLocalRecommendationUsesNightBucketAtBoundaryBeforeFiveAM() {
+        let calendar = Calendar.current
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 2
+        components.day = 12
+        components.hour = 4
+        components.minute = 59
+        let now = calendar.date(from: components)!
+
+        let nightA = calendar.date(byAdding: .day, value: -7, to: now)!
+        let nightB = calendar.date(byAdding: .day, value: -14, to: now)!
+        let nightC = calendar.date(byAdding: .day, value: -21, to: now)!
+
+        let morningBase = calendar.date(bySettingHour: 7, minute: 30, second: 0, of: now)!
+        let morningA = calendar.date(byAdding: .day, value: -1, to: morningBase)!
+        let morningB = calendar.date(byAdding: .day, value: -2, to: morningBase)!
+        let morningC = calendar.date(byAdding: .day, value: -3, to: morningBase)!
+        let morningD = calendar.date(byAdding: .day, value: -4, to: morningBase)!
+
+        let jobs = [
+            makeJob(url: "https://www.youtube.com/watch?v=night1", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightA),
+            makeJob(url: "https://www.youtube.com/watch?v=night2", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightB),
+            makeJob(url: "https://www.youtube.com/watch?v=night3", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightC),
+            makeJob(url: "https://www.youtube.com/watch?v=morning1", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningA),
+            makeJob(url: "https://www.youtube.com/watch?v=morning2", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningB),
+            makeJob(url: "https://www.youtube.com/watch?v=morning3", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningC),
+            makeJob(url: "https://www.youtube.com/watch?v=morning4", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningD)
+        ]
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store,
+            nowProvider: { now }
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .audioOnly)
+        XCTAssertTrue(viewModel.localRecommendation?.reason.contains("weekday night habit") == true)
+    }
+
+    func testLocalRecommendationUsesMorningBucketAtBoundaryFromFiveAM() {
+        let calendar = Calendar.current
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 2
+        components.day = 12
+        components.hour = 5
+        components.minute = 0
+        let now = calendar.date(from: components)!
+
+        let nightBase = calendar.date(bySettingHour: 4, minute: 30, second: 0, of: now)!
+        let nightA = calendar.date(byAdding: .day, value: -1, to: nightBase)!
+        let nightB = calendar.date(byAdding: .day, value: -2, to: nightBase)!
+        let nightC = calendar.date(byAdding: .day, value: -3, to: nightBase)!
+
+        let morningBase = calendar.date(bySettingHour: 7, minute: 15, second: 0, of: now)!
+        let morningA = calendar.date(byAdding: .day, value: -7, to: morningBase)!
+        let morningB = calendar.date(byAdding: .day, value: -14, to: morningBase)!
+        let morningC = calendar.date(byAdding: .day, value: -21, to: morningBase)!
+
+        let jobs = [
+            makeJob(url: "https://www.youtube.com/watch?v=nighta", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightA),
+            makeJob(url: "https://www.youtube.com/watch?v=nightb", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightB),
+            makeJob(url: "https://www.youtube.com/watch?v=nightc", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/night", createdAt: nightC),
+            makeJob(url: "https://www.youtube.com/watch?v=morninga", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningA),
+            makeJob(url: "https://www.youtube.com/watch?v=morningb", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningB),
+            makeJob(url: "https://www.youtube.com/watch?v=morningc", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/morning", concurrent: 1, fragments: 4, rateLimit: "2M", createdAt: morningC)
+        ]
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store,
+            nowProvider: { now }
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .fast)
+        XCTAssertTrue(viewModel.localRecommendation?.reason.contains("weekday morning habit") == true)
+    }
+
+    func testLocalRecommendationPrefersWeekendContextOverWeekdayHistory() {
+        let calendar = Calendar.current
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 2
+        components.day = 14
+        components.hour = 9
+        components.minute = 0
+        let now = calendar.date(from: components)! // Saturday
+
+        let weekendA = calendar.date(byAdding: .day, value: -7, to: now)!
+        let weekendB = calendar.date(byAdding: .day, value: -14, to: now)!
+        let weekendC = calendar.date(byAdding: .day, value: -21, to: now)!
+
+        let weekdayBase = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: calendar.date(byAdding: .day, value: -2, to: now)!)!
+        let weekdayA = calendar.date(byAdding: .day, value: -7, to: weekdayBase)!
+        let weekdayB = calendar.date(byAdding: .day, value: -14, to: weekdayBase)!
+        let weekdayC = calendar.date(byAdding: .day, value: -21, to: weekdayBase)!
+        let weekdayD = calendar.date(byAdding: .day, value: -28, to: weekdayBase)!
+
+        let jobs = [
+            makeJob(url: "https://www.youtube.com/watch?v=weekend1", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/weekend", createdAt: weekendA),
+            makeJob(url: "https://www.youtube.com/watch?v=weekend2", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/weekend", createdAt: weekendB),
+            makeJob(url: "https://www.youtube.com/watch?v=weekend3", mediaType: .audioOnly, quality: .best, outputFolder: "/tmp/weekend", createdAt: weekendC),
+            makeJob(url: "https://www.youtube.com/watch?v=weekday1", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/weekday", concurrent: 3, fragments: 24, createdAt: weekdayA),
+            makeJob(url: "https://www.youtube.com/watch?v=weekday2", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/weekday", concurrent: 3, fragments: 24, createdAt: weekdayB),
+            makeJob(url: "https://www.youtube.com/watch?v=weekday3", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/weekday", concurrent: 3, fragments: 24, createdAt: weekdayC),
+            makeJob(url: "https://www.youtube.com/watch?v=weekday4", mediaType: .videoWithAudio, quality: .best, outputFolder: "/tmp/weekday", concurrent: 3, fragments: 24, createdAt: weekdayD)
+        ]
+
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store,
+            nowProvider: { now }
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .audioOnly)
+        XCTAssertTrue(viewModel.localRecommendation?.reason.contains("weekend morning habit") == true)
+    }
+
+    func testLocalRecommendationPresetTieBreakPrefersBalanced() {
+        let now = Date()
+        let jobs = [
+            makeJob(url: "https://www.youtube.com/watch?v=tie1", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/tie", fragments: 16, createdAt: now.addingTimeInterval(-60)),
+            makeJob(url: "https://www.youtube.com/watch?v=tie2", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/tie", fragments: 16, createdAt: now.addingTimeInterval(-120)),
+            makeJob(url: "https://www.youtube.com/watch?v=tie3", mediaType: .videoWithAudio, quality: .max720, outputFolder: "/tmp/tie", fragments: 16, createdAt: now.addingTimeInterval(-180))
+        ]
+
+        let store = makeRecentJobsStore(jobs)
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: store
+        )
+
+        XCTAssertEqual(viewModel.localRecommendation?.preset, .balanced)
+    }
+
     func testRetryAllFailedMovesFailedItemsToQueued() {
         let viewModel = makeViewModel {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
@@ -340,6 +514,32 @@ final class AppViewModelInstallStateTests: XCTestCase {
         ])
     }
 
+    func testOutputFolderCreationFailureMarksQueueItemFailedImmediately() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        viewModel.settingsStore.model.outputFolder = "/dev/null/YTDownloaderBarTests"
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems[0].state, .failed)
+        XCTAssertTrue(viewModel.queueItems[0].lastErrorMessage?.contains("Failed to create output folder") == true)
+        XCTAssertEqual(viewModel.queuedPayloadCount, 0)
+    }
+
+    func testCompletedQueueItemPrunesQueuedPayload() {
+        let viewModel = makeRunnerBackedViewModel()
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        waitForCondition {
+            guard let state = viewModel.queueItems.first?.state else { return false }
+            return state == .success || state == .failed || state == .canceled
+        }
+        XCTAssertEqual(viewModel.queuedPayloadCount, 0)
+    }
+
     func testURLInputAnalysisMarksAdultURLsAsBlocked() {
         let viewModel = makeViewModel {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: nil, aria2c: nil)
@@ -369,6 +569,60 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         XCTAssertEqual(viewModel.queueItems.count, 1)
         XCTAssertEqual(viewModel.queueItems.first?.id, idB)
+    }
+
+    func testMenuBarGlanceNeedsAttentionForFailedQueueItemsAndRecoveryRetries() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        viewModel.queueItems = [
+            QueueItem(id: UUID(), url: "https://a.example", createdAt: Date(), attemptCount: 1, state: .failed, lastErrorMessage: "boom"),
+            QueueItem(id: UUID(), url: "https://b.example", createdAt: Date(), attemptCount: 1, state: .failed, lastErrorMessage: "boom2")
+        ]
+
+        XCTAssertEqual(viewModel.menuBarGlanceState.phase, .needsAttention)
+        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: 2 items failed")
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Retry Failed")
+
+        let handled = viewModel.performMenuBarRecoveryAction()
+
+        XCTAssertTrue(handled)
+        XCTAssertTrue(viewModel.queueItems.allSatisfy { $0.state == .queued })
+    }
+
+    func testMenuBarGlanceNeedsAttentionForErrorCategoryAndRecoveryAppliesAction() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        viewModel.settingsStore.model.videoQuality = .best
+        viewModel.settingsStore.model.compatibility = .forceH264Recode
+        viewModel.lastErrorCategory = .formatUnavailable
+        viewModel.lastErrorMessage = "Requested format not available"
+
+        XCTAssertEqual(viewModel.menuBarGlanceState.phase, .needsAttention)
+        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Format unavailable")
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Use safer format")
+
+        let handled = viewModel.performMenuBarRecoveryAction()
+
+        XCTAssertTrue(handled)
+        XCTAssertEqual(viewModel.settingsStore.model.videoQuality, .max720)
+        XCTAssertEqual(viewModel.settingsStore.model.compatibility, .default)
+    }
+
+    func testMenuBarGlanceErrorCategoryTakesPriorityOverFailedCount() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        viewModel.queueItems = [
+            QueueItem(id: UUID(), url: "https://a.example", createdAt: Date(), attemptCount: 1, state: .failed, lastErrorMessage: "boom")
+        ]
+        viewModel.lastErrorCategory = .network
+        viewModel.lastErrorMessage = "Timeout"
+
+        XCTAssertEqual(viewModel.menuBarGlanceState.phase, .needsAttention)
+        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Network error")
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Network help")
     }
 
     func testFormatUnavailableErrorActionSetsSaferDefaults() {
@@ -431,5 +685,178 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertNil(viewModel.queueItems[0].lastErrorMessage)
         XCTAssertNil(viewModel.lastErrorMessage)
         XCTAssertNil(viewModel.lastErrorCategory)
+    }
+
+    func testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken() {
+        let input = "Authorization: Bearer super-secret-token cookies=abc123 token=def456"
+        let sanitized = AppViewModel.sanitizeSensitiveTextForSupport(input)
+
+        XCTAssertFalse(sanitized.localizedCaseInsensitiveContains("super-secret-token"))
+        XCTAssertFalse(sanitized.contains("abc123"))
+        XCTAssertFalse(sanitized.contains("def456"))
+        XCTAssertTrue(sanitized.contains("Authorization: <redacted>"))
+        XCTAssertTrue(sanitized.contains("cookies=<redacted>"))
+        XCTAssertTrue(sanitized.contains("token=<redacted>"))
+    }
+
+    func testSanitizeSensitiveTextRedactsMixedSensitiveContent() {
+        let input = "URL https://example.com/watch?v=abc path /Users/alex/private token=xyz"
+        let sanitized = AppViewModel.sanitizeSensitiveTextForSupport(input)
+
+        XCTAssertFalse(sanitized.contains("https://example.com/watch?v=abc"))
+        XCTAssertFalse(sanitized.contains("/Users/alex/private"))
+        XCTAssertFalse(sanitized.contains("token=xyz"))
+        XCTAssertTrue(sanitized.contains("<redacted-url>"))
+        XCTAssertTrue(sanitized.contains("/Users/<redacted>"))
+        XCTAssertTrue(sanitized.contains("token=<redacted>"))
+    }
+
+    func testUpdateStartAtLoginFailurePresentsAlertMessage() {
+        let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsStore(defaults: defaults)
+        let locator = ToolLocator(scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) })
+        let startup = StartupService(statusProvider: { false }, setter: { _ in false })
+        var presentedAlert: (title: String, message: String)?
+
+        let viewModel = AppViewModel(
+            settingsStore: settings,
+            toolLocator: locator,
+            startupService: startup,
+            alertPresenter: { title, message in
+                presentedAlert = (title, message)
+            }
+        )
+
+        let success = viewModel.updateStartAtLogin(true)
+
+        XCTAssertFalse(success)
+        XCTAssertEqual(presentedAlert?.title, "Could not update Login Item")
+        XCTAssertEqual(
+            presentedAlert?.message,
+            "macOS rejected the start-at-login request. Check System Settings > General > Login Items."
+        )
+    }
+
+    func testUpdateStartAtLoginSuccessDoesNotPresentAlert() {
+        let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsStore(defaults: defaults)
+        let locator = ToolLocator(scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) })
+        var enabledState = false
+        let startup = StartupService(
+            statusProvider: { enabledState },
+            setter: { enabled in
+                enabledState = enabled
+                return true
+            }
+        )
+        var alertCount = 0
+
+        let viewModel = AppViewModel(
+            settingsStore: settings,
+            toolLocator: locator,
+            startupService: startup,
+            alertPresenter: { _, _ in
+                alertCount += 1
+            }
+        )
+
+        let success = viewModel.updateStartAtLogin(true)
+
+        XCTAssertTrue(success)
+        XCTAssertEqual(alertCount, 0)
+        XCTAssertTrue(viewModel.settingsStore.model.startAtLogin)
+    }
+
+    func testExportSupportBundleIncludesExpectedFilesAndRedactsSensitiveDiagnostics() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        let installMarker = "install-log-marker-\(UUID().uuidString)"
+        let runMarker = "run-log-marker-\(UUID().uuidString)"
+
+        let logsDirectory = appSupportLogsDirectory()
+        try? FileManager.default.createDirectory(at: logsDirectory, withIntermediateDirectories: true)
+        let installLogURL = logsDirectory.appendingPathComponent("install.log")
+        try? installMarker.write(to: installLogURL, atomically: true, encoding: .utf8)
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        viewModel.currentJob = job
+        let runLogURL = viewModel.logFileURL(for: job)
+        try? runMarker.write(to: runLogURL, atomically: true, encoding: .utf8)
+
+        viewModel.installDiagnostics = [
+            InstallDiagnosticEntry(
+                level: .error,
+                timestamp: Date(),
+                message: "Authorization: Bearer super-secret cookies=abc123 token=def456 /Users/alex/private https://example.com/watch?v=abc",
+                suggestedAction: nil
+            )
+        ]
+
+        guard let bundleURL = viewModel.exportSupportBundle() else {
+            XCTFail("Expected support bundle export to succeed")
+            return
+        }
+
+        let debugURL = bundleURL.appendingPathComponent("debug-info.txt")
+        let copiedInstallLogURL = bundleURL.appendingPathComponent("install.log")
+        let copiedRunLogURL = bundleURL.appendingPathComponent("yt-dlp.log")
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: debugURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copiedInstallLogURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copiedRunLogURL.path))
+
+        let copiedInstallText = (try? String(contentsOf: copiedInstallLogURL)) ?? ""
+        let copiedRunText = (try? String(contentsOf: copiedRunLogURL)) ?? ""
+        XCTAssertTrue(copiedInstallText.contains(installMarker))
+        XCTAssertTrue(copiedRunText.contains(runMarker))
+
+        let debugInfo = (try? String(contentsOf: debugURL)) ?? ""
+        XCTAssertFalse(debugInfo.localizedCaseInsensitiveContains("super-secret"))
+        XCTAssertFalse(debugInfo.contains("abc123"))
+        XCTAssertFalse(debugInfo.contains("def456"))
+        XCTAssertFalse(debugInfo.contains("/Users/alex/private"))
+        XCTAssertFalse(debugInfo.contains("https://example.com/watch?v=abc"))
+        XCTAssertTrue(debugInfo.contains("Authorization: <redacted>"))
+        XCTAssertTrue(debugInfo.contains("cookies=<redacted>"))
+        XCTAssertTrue(debugInfo.contains("token=<redacted>"))
+        XCTAssertTrue(debugInfo.contains("/Users/<redacted>"))
+        XCTAssertTrue(debugInfo.contains("<redacted-url>"))
+    }
+
+    func testPauseAfterCurrentStopsQueueAdvanceUntilResume() {
+        let viewModel = makeRunnerBackedViewModel()
+
+        viewModel.startDownload(urls: [
+            "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1",
+            "https://www.youtube.com/watch?v=o62D7cX3hs4"
+        ])
+
+        waitForCondition {
+            viewModel.queueItems.count == 2 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.pauseAfterCurrent()
+
+        waitForCondition {
+            viewModel.queueItems.count == 2 && viewModel.queueItems[0].state == .success
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+
+        XCTAssertEqual(viewModel.queueItems[1].state, .queued)
+        XCTAssertFalse(viewModel.isQueueRunning)
+        XCTAssertTrue(viewModel.isQueuePaused)
+
+        viewModel.resumeQueue()
+
+        waitForCondition {
+            viewModel.queueItems.count == 2 && viewModel.queueItems[1].state == .success
+        }
+        XCTAssertFalse(viewModel.isQueuePaused)
     }
 }

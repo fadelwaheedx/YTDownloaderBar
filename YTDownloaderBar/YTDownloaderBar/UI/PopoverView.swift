@@ -92,19 +92,35 @@ struct PopoverView: View {
                 }
                 Spacer()
                 if uiState.phase == .canceling {
-                    Text("Cancelling...")
+                    Text("Canceling...")
                         .font(DS.Typography.caption)
                         .foregroundStyle(DS.Colors.warning)
                         .accessibilityIdentifier("canceling-state")
-                } else if uiState.isCancelable {
-                    Button("Cancel") { viewModel.cancel() }
-                        .accessibilityIdentifier("cancel-download")
+                } else {
+                    if viewModel.isQueuePaused {
+                        Button("Resume queue") {
+                            viewModel.resumeQueue()
+                        }
+                        .accessibilityIdentifier("popover-resume-queue")
+                    } else if viewModel.queueRunningCount > 0 {
+                        Button("Pause after current") {
+                            viewModel.pauseAfterCurrent()
+                        }
+                        .accessibilityIdentifier("popover-pause-after-current")
+                    }
+                    if uiState.isCancelable {
+                        Button("Cancel") { viewModel.cancel() }
+                            .accessibilityIdentifier("cancel-download")
+                    }
                 }
             }
         }
         .padding(DS.Spacing.md)
         .frame(width: 360)
         .accessibilityElement(children: .contain)
+        .onAppear {
+            viewModel.refreshInstallerToolScan()
+        }
     }
 
     private func recommendationGlance(_ recommendation: LocalRecommendation) -> some View {
@@ -179,40 +195,40 @@ struct PopoverView: View {
                 title: "Missing tools",
                 message: "Install required tools: \(tools.joined(separator: ", "))",
                 color: DS.Colors.warning,
-                showPrimaryActions: true
+                actionSet: viewModel.installerActionSet
             )
         case .advisoryOptional(let tools):
             installerBanner(
                 title: "Optional tools missing",
-                message: "Optional acceleration tools not found: \(tools.joined(separator: ", "))",
+                message: "Optional tools missing: \(tools.joined(separator: ", ")). Downloads remain available.",
                 color: DS.Colors.primaryAccent,
-                showPrimaryActions: true
+                actionSet: viewModel.installerActionSet
             )
         case .installing:
             installerBanner(
                 title: "Installing tools",
                 message: viewModel.installLastLine.isEmpty ? "Installation in progress..." : viewModel.installLastLine,
                 color: DS.Colors.primaryAccent,
-                showPrimaryActions: false
+                actionSet: viewModel.installerActionSet
             )
         case .partialRequired(let tools):
             installerBanner(
                 title: "Partial install",
                 message: "Still missing required tools: \(tools.joined(separator: ", "))",
                 color: DS.Colors.warning,
-                showPrimaryActions: true
+                actionSet: viewModel.installerActionSet
             )
         case .failed(let message):
             installerBanner(
                 title: "Install failed",
                 message: message,
                 color: DS.Colors.danger,
-                showPrimaryActions: true
+                actionSet: viewModel.installerActionSet
             )
         }
     }
 
-    private func installerBanner(title: String, message: String, color: Color, showPrimaryActions: Bool) -> some View {
+    private func installerBanner(title: String, message: String, color: Color, actionSet: InstallerActionSet) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack {
                 Text(title)
@@ -228,13 +244,21 @@ struct PopoverView: View {
             Text(message)
                 .font(DS.Typography.body)
 
-            if showPrimaryActions {
+            if actionSet != .hidden {
                 HStack {
-                    Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
-                        .accessibilityIdentifier("install-only-missing-tools")
-                    Button("Open Command...") { viewModel.installDependencies(mode: .silentMissingOnly) }
-                        .accessibilityIdentifier("open-install-command")
-                    Button("Open brew.sh") { viewModel.openBrewWebsite() }
+                    switch actionSet {
+                    case .blockingRequired:
+                        Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
+                            .accessibilityIdentifier("install-only-missing-tools")
+                        Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
+                            .accessibilityIdentifier("open-install-command")
+                        Button("Open brew.sh") { viewModel.openBrewWebsite() }
+                    case .advisoryOptional:
+                        Button("Install Optional Tools") { viewModel.installDependencies(mode: .missingOnly) }
+                            .accessibilityIdentifier("install-only-missing-tools")
+                    case .hidden:
+                        EmptyView()
+                    }
                     Button("View Install Log") { viewModel.viewInstallLog() }
                 }
             }

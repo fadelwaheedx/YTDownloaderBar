@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import Combine
 
+@MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
@@ -30,7 +31,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
-        viewModel.shortcutService.clearGlobalShortcuts()
         AppCommandBus.shared.startDownloadFromClipboard = nil
         AppCommandBus.shared.openPanel = nil
         AppCommandBus.shared.installMissingTools = nil
@@ -353,6 +353,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func openPanel() {
+        viewModel.refreshInstallerToolScan()
         panelWindowController.showWindow(nil)
         presentWindow(panelWindowController.window)
     }
@@ -379,10 +380,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func quit() {
+        viewModel.shortcutService.clearGlobalShortcuts()
         NSApp.terminate(nil)
     }
 
     private func showOnboarding() {
+        viewModel.refreshInstallerToolScan()
         presentWindow(onboardingWindowController.window)
     }
 

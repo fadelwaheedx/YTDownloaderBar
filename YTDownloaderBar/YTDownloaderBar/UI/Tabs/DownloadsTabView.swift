@@ -122,7 +122,7 @@ struct DownloadsTabView: View {
                 .accessibilityIdentifier("start-download")
                 Spacer()
                 if viewModel.downloadUIState.phase == .canceling {
-                    Text("Cancelling...")
+                    Text("Canceling...")
                         .font(DS.Typography.caption)
                         .foregroundStyle(DS.Colors.warning)
                         .accessibilityIdentifier("cancelling-state")
@@ -199,7 +199,21 @@ struct DownloadsTabView: View {
                 DSBadge(text: "\(viewModel.queueReadyCount) queued", color: DS.Colors.primaryAccent)
                 DSBadge(text: "\(viewModel.queueRunningCount) active", color: DS.Colors.warning)
                 DSBadge(text: "\(viewModel.queueFailedCount) failed", color: DS.Colors.danger)
+                if viewModel.isQueuePaused {
+                    DSBadge(text: "paused", color: DS.Colors.warning)
+                }
                 Spacer()
+                if viewModel.isQueuePaused {
+                    Button("Resume queue") {
+                        viewModel.resumeQueue()
+                    }
+                    .accessibilityIdentifier("queue-resume")
+                } else if viewModel.queueRunningCount > 0 {
+                    Button("Pause after current") {
+                        viewModel.pauseAfterCurrent()
+                    }
+                    .accessibilityIdentifier("queue-pause-after-current")
+                }
                 Button("Retry all failed") {
                     viewModel.retryAllFailed()
                 }
@@ -517,7 +531,7 @@ struct DownloadsTabView: View {
         case .running:
             return "Running"
         case .canceling:
-            return "Cancelling"
+            return "Canceling"
         case .success:
             return "Done"
         case .failed:

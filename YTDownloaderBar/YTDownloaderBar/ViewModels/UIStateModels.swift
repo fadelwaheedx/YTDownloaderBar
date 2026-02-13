@@ -9,6 +9,12 @@ enum InstallerUIState: Equatable {
     case failed(String)
 }
 
+enum InstallerActionSet: Equatable {
+    case hidden
+    case blockingRequired
+    case advisoryOptional
+}
+
 struct DownloadUIState: Equatable {
     enum Phase: String {
         case idle

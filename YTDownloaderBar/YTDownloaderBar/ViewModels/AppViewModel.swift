@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Combine
 
+@MainActor
 final class AppViewModel: ObservableObject {
     @Published var currentJob: DownloadJob?
     @Published var lastErrorMessage: String?
@@ -12,6 +13,7 @@ final class AppViewModel: ObservableObject {
     @Published var installDiagnostics: [InstallDiagnosticEntry] = []
     @Published var queueItems: [QueueItem] = []
     @Published var isQueueRunning = false
+    @Published private(set) var isQueuePaused = false
     @Published private(set) var latestInputAnalysis: URLInputAnalysis = .empty
     @Published private(set) var localRecommendation: LocalRecommendation?
     @Published var pendingInteractionEvent: AppInteractionEvent?
@@ -24,6 +26,7 @@ final class AppViewModel: ObservableObject {
     let toolLocator: ToolLocator
     let startupService: StartupService
     let shortcutService: ShortcutService
+    private let alertPresenter: @MainActor (String, String) -> Void
     private let nowProvider: () -> Date
 
     private var toolPaths: ToolPaths?
@@ -32,6 +35,9 @@ final class AppViewModel: ObservableObject {
     private var queuedJobsByID: [UUID: DownloadJob] = [:]
     private var activeQueueID: UUID?
     private var stopQueueAfterCurrent = false
+    private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
+    private static let toolScanCacheTTL: TimeInterval = 2
+    private typealias ToolScan = (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)
     private var isUITest: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest")
     }
@@ -43,7 +49,8 @@ final class AppViewModel: ObservableObject {
         toolLocator: ToolLocator = ToolLocator(),
         startupService: StartupService = StartupService(),
         shortcutService: ShortcutService = ShortcutService(),
-        nowProvider: @escaping () -> Date = Date.init
+        nowProvider: @escaping () -> Date = Date.init,
+        alertPresenter: @escaping @MainActor (String, String) -> Void = AppViewModel.defaultAlertPresenter
     ) {
         self.settingsStore = settingsStore
         self.runner = runner
@@ -52,6 +59,7 @@ final class AppViewModel: ObservableObject {
         self.startupService = startupService
         self.shortcutService = shortcutService
         self.nowProvider = nowProvider
+        self.alertPresenter = alertPresenter
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         refreshLocalRecommendation()
     }
@@ -75,6 +83,24 @@ final class AppViewModel: ObservableObject {
             }
             return .hidden
         }
+    }
+
+    var installerActionSet: InstallerActionSet {
+        if !missingRequiredTools().isEmpty {
+            return .blockingRequired
+        }
+        switch installerUIState {
+        case .hidden:
+            return .hidden
+        case .advisoryOptional, .installing, .failed:
+            return .advisoryOptional
+        case .missingRequired, .partialRequired:
+            return .blockingRequired
+        }
+    }
+
+    var installerBlocksPrimaryWorkflow: Bool {
+        installerActionSet == .blockingRequired
     }
 
     var downloadUIState: DownloadUIState {
@@ -112,7 +138,7 @@ final class AppViewModel: ObservableObject {
         case .postProcessing:
             phaseText = "Post-processing"
         case .canceling:
-            phaseText = "Cancelling..."
+            phaseText = "Canceling..."
         case .success:
             phaseText = "Done"
         case .error:
@@ -298,12 +324,17 @@ final class AppViewModel: ObservableObject {
         queueItems.filter { $0.state == .running || $0.state == .canceling }.count
     }
 
+    var queuedPayloadCount: Int {
+        queuedJobsByID.count
+    }
+
     func retryQueueItem(_ itemID: UUID) {
         guard let index = queueItems.firstIndex(where: { $0.id == itemID }) else { return }
         guard queueItems[index].state == .failed || queueItems[index].state == .canceled else { return }
         queueItems[index].state = .queued
         queueItems[index].lastErrorMessage = nil
         stopQueueAfterCurrent = false
+        isQueuePaused = false
         isQueueRunning = true
         startNextQueuedJobIfNeeded()
     }
@@ -314,6 +345,7 @@ final class AppViewModel: ObservableObject {
             queueItems[index].lastErrorMessage = nil
         }
         stopQueueAfterCurrent = false
+        isQueuePaused = false
         if queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling }) {
             isQueueRunning = true
         }
@@ -331,6 +363,10 @@ final class AppViewModel: ObservableObject {
             activeQueueID = nil
         }
         isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+        if !isQueueRunning {
+            stopQueueAfterCurrent = false
+            isQueuePaused = false
+        }
     }
 
     func applySmartPreset(_ preset: SmartPreset) {
@@ -466,17 +502,34 @@ final class AppViewModel: ObservableObject {
         let success = startupService.setEnabled(enabled)
         settingsStore.model.startAtLogin = startupService.isEnabled
         if !success {
-            let alert = NSAlert()
-            alert.messageText = "Could not update Login Item"
-            alert.informativeText = "macOS rejected the start-at-login request. Check System Settings > General > Login Items."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
+            alertPresenter(
+                "Could not update Login Item",
+                "macOS rejected the start-at-login request. Check System Settings > General > Login Items."
+            )
         }
         return success
     }
 
+    func pauseAfterCurrent() {
+        stopQueueAfterCurrent = true
+        isQueuePaused = true
+        if activeQueueID == nil {
+            isQueueRunning = false
+        }
+    }
+
+    func resumeQueue() {
+        stopQueueAfterCurrent = false
+        isQueuePaused = false
+        if queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling }) {
+            isQueueRunning = true
+        }
+        startNextQueuedJobIfNeeded()
+    }
+
     func cancel() {
         stopQueueAfterCurrent = true
+        isQueuePaused = false
         isQueueRunning = false
         if let activeQueueID, let index = queueItems.firstIndex(where: { $0.id == activeQueueID }) {
             queueItems[index].state = .canceling
@@ -540,7 +593,7 @@ final class AppViewModel: ObservableObject {
     }
 
     private func debugInfoPayload() -> String {
-        let scan = toolLocator.scan()
+        let scan = currentToolScan(forceRefresh: true)
         let required = missingRequiredTools(from: scan)
         let optional = missingOptionalTools(from: scan)
         let launchSnapshot = LaunchPerformanceTracker.shared.snapshot()
@@ -590,7 +643,24 @@ final class AppViewModel: ObservableObject {
                 continue
             }
             let job = JobFactory.makeJob(urls: [url], settings: settingsStore.model)
-            try? FileManager.default.createDirectory(atPath: job.outputFolder, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.createDirectory(atPath: job.outputFolder, withIntermediateDirectories: true)
+            } catch {
+                let message = "Failed to create output folder '\(job.outputFolder)': \(error.localizedDescription)"
+                queueItems.append(
+                    QueueItem(
+                        id: job.id,
+                        url: url,
+                        createdAt: Date(),
+                        attemptCount: 0,
+                        state: .failed,
+                        lastErrorMessage: message
+                    )
+                )
+                lastErrorMessage = message
+                lastErrorCategory = .unknown
+                continue
+            }
             queuedJobsByID[job.id] = job
             queueItems.append(
                 QueueItem(
@@ -606,6 +676,7 @@ final class AppViewModel: ObservableObject {
         }
         if queuedAny {
             stopQueueAfterCurrent = false
+            isQueuePaused = false
             isQueueRunning = true
             startNextQueuedJobIfNeeded()
         }
@@ -613,6 +684,10 @@ final class AppViewModel: ObservableObject {
 
     private func startNextQueuedJobIfNeeded() {
         if stopQueueAfterCurrent {
+            if !queueItems.contains(where: { $0.state == .queued }) {
+                stopQueueAfterCurrent = false
+                isQueuePaused = false
+            }
             isQueueRunning = false
             return
         }
@@ -622,6 +697,7 @@ final class AppViewModel: ObservableObject {
         guard activeQueueID == nil else { return }
         guard let nextIndex = queueItems.firstIndex(where: { $0.state == .queued }) else {
             isQueueRunning = false
+            isQueuePaused = false
             return
         }
         guard let tools = toolPaths else { return }
@@ -656,6 +732,7 @@ final class AppViewModel: ObservableObject {
     private func completeQueueItem(id: UUID, result: Result<Void, Error>, job: DownloadJob, logURL: URL) {
         defer {
             activeQueueID = nil
+            queuedJobsByID[id] = nil
             startNextQueuedJobIfNeeded()
         }
 
@@ -859,11 +936,21 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private func sanitizeSensitiveText(_ input: String) -> String {
+    private static func defaultAlertPresenter(title: String, message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    static func sanitizeSensitiveTextForSupport(_ input: String) -> String {
         var sanitized = input
         let patterns: [(String, String)] = [
             (#"https?://\S+"#, "<redacted-url>"),
             (#"/Users/[^\s]+"#, "/Users/<redacted>"),
+            (#"(?i)\bauthorization\s*:\s*bearer\s+\S+"#, "Authorization: <redacted>"),
+            (#"(?i)\bbearer\s+\S+"#, "Bearer <redacted>"),
             (#"(?i)(cookies?(?:file)?|password|token)\s*[:=]\s*\S+"#, "$1=<redacted>")
         ]
 
@@ -877,12 +964,17 @@ final class AppViewModel: ObservableObject {
 
         return sanitized
     }
+
+    private func sanitizeSensitiveText(_ input: String) -> String {
+        Self.sanitizeSensitiveTextForSupport(input)
+    }
 }
 
 extension AppViewModel {
     enum InstallMode {
         case missingOnly
-        case silentMissingOnly
+        /// Opens Terminal prefilled with the install command.
+        case prefilledTerminal
     }
 
     enum InstallState: Equatable {
@@ -899,6 +991,7 @@ extension AppViewModel {
     func installDependencies(mode: InstallMode) {
         if installState == .running { return }
 
+        invalidateToolScanCache()
         let missing = missingInstallableTools()
 
         guard !missing.isEmpty else {
@@ -927,7 +1020,7 @@ extension AppViewModel {
         let command = "brew install " + missing.joined(separator: " ")
 
         switch mode {
-        case .silentMissingOnly:
+        case .prefilledTerminal:
             openTerminalPrefilled(command: command)
         case .missingOnly:
             runBrewInstall(brewURL: brew, args: ["install"] + missing)
@@ -992,7 +1085,8 @@ extension AppViewModel {
             DispatchQueue.main.async {
                 guard let self else { return }
                 if proc.terminationStatus == 0 {
-                    let scan = self.toolLocator.scan()
+                    self.invalidateToolScanCache()
+                    let scan = self.currentToolScan(forceRefresh: true)
                     let missingRequired = self.missingRequiredTools(from: scan)
                     let missingOptional = self.missingOptionalTools(from: scan)
                     self.installState = AppViewModel.installCompletionState(missingRequiredTools: missingRequired)
@@ -1054,16 +1148,36 @@ extension AppViewModel {
     }
 
     private func missingInstallableTools() -> [String] {
-        let scan = toolLocator.scan()
+        let scan = currentToolScan()
         return missingRequiredTools(from: scan) + missingOptionalTools(from: scan)
     }
 
+    func refreshInstallerToolScan() {
+        invalidateToolScanCache()
+    }
+
     private func missingRequiredTools() -> [String] {
-        missingRequiredTools(from: toolLocator.scan())
+        missingRequiredTools(from: currentToolScan())
     }
 
     private func missingOptionalTools() -> [String] {
-        missingOptionalTools(from: toolLocator.scan())
+        missingOptionalTools(from: currentToolScan())
+    }
+
+    private func currentToolScan(forceRefresh: Bool = false) -> ToolScan {
+        if !forceRefresh,
+           let cachedToolScan,
+           Date().timeIntervalSince(cachedToolScan.timestamp) < Self.toolScanCacheTTL {
+            return cachedToolScan.scan
+        }
+
+        let scan = toolLocator.scan()
+        cachedToolScan = (timestamp: Date(), scan: scan)
+        return scan
+    }
+
+    private func invalidateToolScanCache() {
+        cachedToolScan = nil
     }
 
     private func missingRequiredTools(from scan: (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> [String] {

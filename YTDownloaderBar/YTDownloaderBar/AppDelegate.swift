@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import UserNotifications
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
 

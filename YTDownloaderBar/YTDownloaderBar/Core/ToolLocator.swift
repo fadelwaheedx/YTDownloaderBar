@@ -46,6 +46,9 @@ final class ToolLocator {
     private var isUITestMissingTools: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest-missing-tools")
     }
+    private var isUITestOptionalToolsMissing: Bool {
+        ProcessInfo.processInfo.arguments.contains("--uitest-optional-tools-missing")
+    }
 
     init(
         scanOverride: (() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?))? = nil,
@@ -61,6 +64,10 @@ final class ToolLocator {
         }
         if isUITestMissingTools {
             return (ytDlp: nil, ffmpeg: nil, aria2c: nil)
+        }
+        if isUITestOptionalToolsMissing {
+            let stub = URL(fileURLWithPath: "/usr/bin/true")
+            return (ytDlp: stub, ffmpeg: stub, aria2c: nil)
         }
         if isUITest {
             let stub = URL(fileURLWithPath: "/usr/bin/true")
@@ -97,6 +104,19 @@ final class ToolLocator {
                 node: nil,
                 bun: nil,
                 quickJS: nil,
+                aria2c: nil
+            )
+        }
+        if isUITestOptionalToolsMissing {
+            let stub = URL(fileURLWithPath: "/usr/bin/true")
+            return YtDlpDependencyScan(
+                ffmpeg: stub,
+                ffprobe: stub,
+                ytDlpEjs: stub,
+                deno: stub,
+                node: stub,
+                bun: stub,
+                quickJS: stub,
                 aria2c: nil
             )
         }

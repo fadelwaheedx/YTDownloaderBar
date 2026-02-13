@@ -1,6 +1,7 @@
 import XCTest
 @testable import YT_Downloader
 
+@MainActor
 final class AppViewModelInteractionEventTests: XCTestCase {
     private func makeViewModel(scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)) -> AppViewModel {
         let suite = "AppViewModelInteractionEventTests.\(UUID().uuidString)"

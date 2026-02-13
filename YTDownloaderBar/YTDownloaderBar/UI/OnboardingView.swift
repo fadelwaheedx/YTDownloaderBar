@@ -88,7 +88,10 @@ struct OnboardingView: View {
         }
         .padding(20)
         .frame(minWidth: 680, minHeight: 500)
-        .onAppear { refresh() }
+        .onAppear {
+            viewModel.refreshInstallerToolScan()
+            refresh()
+        }
     }
 
     private var welcomeContent: some View {
@@ -137,7 +140,7 @@ struct OnboardingView: View {
                 HStack {
                     Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
                         .accessibilityIdentifier("install-only-missing-tools")
-                    Button("Open Command…") { viewModel.installDependencies(mode: .silentMissingOnly) }
+                    Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                         .accessibilityIdentifier("open-install-command")
                     Button(copied ? "Copied" : "Copy Command") {
                         NSPasteboard.general.clearContents()
