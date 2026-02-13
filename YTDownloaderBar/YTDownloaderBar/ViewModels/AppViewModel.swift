@@ -14,6 +14,7 @@ final class AppViewModel: ObservableObject {
     @Published var isQueueRunning = false
     @Published private(set) var latestInputAnalysis: URLInputAnalysis = .empty
     @Published private(set) var localRecommendation: LocalRecommendation?
+    @Published var pendingInteractionEvent: AppInteractionEvent?
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -248,6 +249,7 @@ final class AppViewModel: ObservableObject {
         }
         lastErrorMessage = nil
         lastErrorCategory = nil
+        pendingInteractionEvent = nil
 
         let analysis = URLParser.analyze(tokens: urls)
         latestInputAnalysis = analysis
@@ -269,23 +271,8 @@ final class AppViewModel: ObservableObject {
         }
 
         if !analysis.invalidLinks.isEmpty || !analysis.blockedLinks.isEmpty {
-            let alert = NSAlert()
-            if !analysis.invalidLinks.isEmpty && !analysis.blockedLinks.isEmpty {
-                alert.messageText = "Some URLs cannot be used"
-                alert.informativeText = "Invalid and blocked URLs will be ignored. Continue with allowed URLs only?"
-            } else if !analysis.invalidLinks.isEmpty {
-                alert.messageText = "Some URLs look invalid"
-                alert.informativeText = "Invalid tokens will be ignored. Continue with valid URLs only?"
-            } else {
-                alert.messageText = "Some URLs are blocked"
-                alert.informativeText = "Adult-content websites are blocked and will be ignored. Continue with allowed URLs only?"
-            }
-            alert.addButton(withTitle: "Continue")
-            alert.addButton(withTitle: "Re-enter")
-            let response = alert.runModal()
-            if response != .alertFirstButtonReturn {
-                return
-            }
+            pendingInteractionEvent = .confirmInvalidURLs
+            return
         }
         do {
             let tools = try toolLocator.locate()
@@ -294,13 +281,8 @@ final class AppViewModel: ObservableObject {
         } catch {
             lastErrorMessage = error.localizedDescription
             lastErrorCategory = .missingTool
-            let alert = NSAlert()
-            alert.messageText = "Missing dependency"
-            alert.informativeText = error.localizedDescription + "\nInstall yt-dlp via Homebrew. ffmpeg is recommended for merges/post-processing."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
             settingsStore.didCompleteOnboarding = false
-            NotificationCenter.default.post(name: AppViewModel.openOnboardingNotification, object: nil)
+            pendingInteractionEvent = .openOnboarding
         }
     }
 
