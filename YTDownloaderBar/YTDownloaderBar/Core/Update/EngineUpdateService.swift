@@ -15,29 +15,40 @@ enum EngineUpdateError: Error {
     case invalidResponse
     case missingAsset
     case invalidAssetURL
+    case throttled(retryAfter: TimeInterval?)
+    case transientHTTPStatus(Int)
     case verificationFailed
     case healthCheckFailed
 }
 
 final class EngineUpdateService {
+    private static let maxReleaseCheckAttempts = 3
+
     private let fileManager: FileManager
     private let urlSession: URLSession
     private let manifestVerifier: EngineManifestVerifier
     private let installCoordinator: EngineInstallCoordinator
     private let nowProvider: () -> Date
+    private let sleep: @Sendable (TimeInterval) async -> Void
 
     init(
         fileManager: FileManager,
         urlSession: URLSession,
         manifestVerifier: EngineManifestVerifier,
         installCoordinator: EngineInstallCoordinator,
-        nowProvider: @escaping () -> Date
+        nowProvider: @escaping () -> Date,
+        sleep: @escaping @Sendable (TimeInterval) async -> Void = { delay in
+            guard delay > 0 else { return }
+            let nanoseconds = UInt64((delay * 1_000_000_000).rounded())
+            try? await Task.sleep(nanoseconds: nanoseconds)
+        }
     ) {
         self.fileManager = fileManager
         self.urlSession = urlSession
         self.manifestVerifier = manifestVerifier
         self.installCoordinator = installCoordinator
         self.nowProvider = nowProvider
+        self.sleep = sleep
     }
 
     static func backoffDelay(for failureCount: Int) -> TimeInterval {
@@ -69,13 +80,72 @@ final class EngineUpdateService {
 
     func checkLatestRelease(channel: EngineChannel, etag: String?) async throws -> EngineCheckResult {
         let request = try buildLatestReleaseRequest(channel: channel, etag: etag)
+        var attempt = 1
+        while true {
+            do {
+                return try await checkLatestReleaseOnce(request: request, fallbackETag: etag)
+            } catch EngineUpdateError.throttled(let retryAfter) {
+                guard attempt < Self.maxReleaseCheckAttempts else { throw EngineUpdateError.throttled(retryAfter: retryAfter) }
+                let delay = max(retryAfter ?? Self.backoffDelay(for: attempt), 1)
+                await sleep(delay)
+                attempt += 1
+            } catch EngineUpdateError.transientHTTPStatus(let statusCode) {
+                guard attempt < Self.maxReleaseCheckAttempts else { throw EngineUpdateError.transientHTTPStatus(statusCode) }
+                await sleep(Self.backoffDelay(for: attempt))
+                attempt += 1
+            } catch {
+                if isTransientNetworkError(error), attempt < Self.maxReleaseCheckAttempts {
+                    await sleep(Self.backoffDelay(for: attempt))
+                    attempt += 1
+                    continue
+                }
+                throw error
+            }
+        }
+    }
+
+    @discardableResult
+    func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult {
+        let request = URLRequest(url: descriptor.downloadURL)
+        let (data, response) = try await urlSession.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw EngineUpdateError.invalidResponse
+        }
+
+        do {
+            _ = try manifestVerifier.verify(
+                downloadedData: data,
+                channel: channel,
+                version: descriptor.version,
+                sourceURL: descriptor.downloadURL
+            )
+        } catch {
+            throw EngineUpdateError.verificationFailed
+        }
+
+        let installResult = try installCoordinator.install(downloadedBinaryData: data, channel: channel)
+        if !installCoordinator.performHealthCheck(binaryURL: installResult.binaryURL) {
+            try? installCoordinator.rollback(channel: channel)
+            throw EngineUpdateError.healthCheckFailed
+        }
+        return installResult
+    }
+
+    private func checkLatestReleaseOnce(request: URLRequest, fallbackETag: String?) async throws -> EngineCheckResult {
         let (data, response) = try await urlSession.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw EngineUpdateError.invalidResponse
         }
 
         if http.statusCode == 304 {
-            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag") ?? etag)
+            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag") ?? fallbackETag)
+        }
+
+        if let throttledError = rateLimitError(from: http) {
+            throw throttledError
+        }
+        if (500...599).contains(http.statusCode) {
+            throw EngineUpdateError.transientHTTPStatus(http.statusCode)
         }
         guard (200..<300).contains(http.statusCode) else {
             throw EngineUpdateError.invalidResponse
@@ -107,31 +177,37 @@ final class EngineUpdateService {
         )
     }
 
-    @discardableResult
-    func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult {
-        let request = URLRequest(url: descriptor.downloadURL)
-        let (data, response) = try await urlSession.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw EngineUpdateError.invalidResponse
+    private func rateLimitError(from response: HTTPURLResponse) -> EngineUpdateError? {
+        guard response.statusCode == 429 || response.statusCode == 403 else {
+            return nil
+        }
+        let remaining = response.value(forHTTPHeaderField: "X-RateLimit-Remaining")
+        if response.statusCode == 403 && remaining != "0" {
+            return nil
         }
 
-        do {
-            _ = try manifestVerifier.verify(
-                downloadedData: data,
-                channel: channel,
-                version: descriptor.version,
-                sourceURL: descriptor.downloadURL
-            )
-        } catch {
-            throw EngineUpdateError.verificationFailed
+        if let retryAfterRaw = response.value(forHTTPHeaderField: "Retry-After"),
+           let retryAfter = TimeInterval(retryAfterRaw), retryAfter > 0 {
+            return .throttled(retryAfter: retryAfter)
         }
 
-        let installResult = try installCoordinator.install(downloadedBinaryData: data, channel: channel)
-        if !installCoordinator.performHealthCheck(binaryURL: installResult.binaryURL) {
-            try? installCoordinator.rollback(channel: channel)
-            throw EngineUpdateError.healthCheckFailed
+        if let resetRaw = response.value(forHTTPHeaderField: "X-RateLimit-Reset"),
+           let reset = TimeInterval(resetRaw) {
+            let delay = max(0, reset - nowProvider().timeIntervalSince1970)
+            return .throttled(retryAfter: delay)
         }
-        return installResult
+
+        return .throttled(retryAfter: nil)
+    }
+
+    private func isTransientNetworkError(_ error: Error) -> Bool {
+        guard let urlError = error as? URLError else { return false }
+        switch urlError.code {
+        case .timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed, .notConnectedToInternet:
+            return true
+        default:
+            return false
+        }
     }
 
     private func selectAsset(from assets: [[String: Any]]) -> [String: Any]? {

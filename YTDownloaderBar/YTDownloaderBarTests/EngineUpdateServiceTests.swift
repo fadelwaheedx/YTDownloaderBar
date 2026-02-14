@@ -1,15 +1,45 @@
 import XCTest
 @testable import YT_Downloader
 
+private final class MockURLProtocol: URLProtocol {
+    static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let handler = Self.requestHandler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private final class SleepRecorder {
+    private(set) var values: [TimeInterval] = []
+    func record(_ delay: TimeInterval) async {
+        values.append(delay)
+    }
+}
+
 final class EngineUpdateServiceTests: XCTestCase {
+    override func tearDown() {
+        MockURLProtocol.requestHandler = nil
+        super.tearDown()
+    }
+
     func testBuildReleaseRequestSetsIfNoneMatch() throws {
-        let service = EngineUpdateService(
-            fileManager: .default,
-            urlSession: .shared,
-            manifestVerifier: try EngineManifestVerifier(manifestData: Data("{\"generatedAt\":\"2026-02-13T00:00:00Z\",\"channels\":[]}".utf8)),
-            installCoordinator: EngineInstallCoordinator(),
-            nowProvider: Date.init
-        )
+        let service = try makeService()
 
         let request = try service.buildLatestReleaseRequest(channel: .stable, etag: "\"abc\"")
 
@@ -21,5 +51,105 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(EngineUpdateService.backoffDelay(for: 0), 0)
         XCTAssertGreaterThan(EngineUpdateService.backoffDelay(for: 2), EngineUpdateService.backoffDelay(for: 1))
         XCTAssertLessThanOrEqual(EngineUpdateService.backoffDelay(for: 20), 600)
+    }
+
+    func testCheckLatestReleaseRetriesAfterRateLimitAndSucceeds() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { request in
+            attempt += 1
+            let url = try XCTUnwrap(request.url)
+            if attempt == 1 {
+                let response = HTTPURLResponse(
+                    url: url,
+                    statusCode: 429,
+                    httpVersion: nil,
+                    headerFields: ["Retry-After": "1"]
+                )!
+                return (response, Data())
+            }
+            let payload: [String: Any] = [
+                "tag_name": "2026.02.14",
+                "assets": [
+                    [
+                        "name": "yt-dlp_macos",
+                        "browser_download_url": "https://example.com/yt-dlp"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(
+                url: url,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["ETag": "\"etag-v2\""]
+            )!
+            return (response, data)
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .updateAvailable(let descriptor) = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(descriptor.version, "2026.02.14")
+        XCTAssertEqual(descriptor.downloadURL.absoluteString, "https://example.com/yt-dlp")
+        XCTAssertEqual(sleepRecorder.values, [1])
+        XCTAssertEqual(attempt, 2)
+    }
+
+    func testCheckLatestReleaseRetriesTransientServerError() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { request in
+            attempt += 1
+            let url = try XCTUnwrap(request.url)
+            if attempt == 1 {
+                let response = HTTPURLResponse(url: url, statusCode: 503, httpVersion: nil, headerFields: nil)!
+                return (response, Data())
+            }
+
+            let payload: [String: Any] = [
+                "tag_name": "nightly",
+                "assets": [
+                    [
+                        "name": "yt-dlp_macos",
+                        "browser_download_url": "https://example.com/yt-dlp-nightly"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        let result = try await service.checkLatestRelease(channel: .nightly, etag: nil)
+
+        guard case .updateAvailable(let descriptor) = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(descriptor.downloadURL.absoluteString, "https://example.com/yt-dlp-nightly")
+        XCTAssertEqual(sleepRecorder.values, [EngineUpdateService.backoffDelay(for: 1)])
+        XCTAssertEqual(attempt, 2)
+    }
+
+    private func makeService(
+        sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in }
+    ) throws -> EngineUpdateService {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let session = URLSession(configuration: config)
+        let manifest = EngineManifest(generatedAt: "2026-02-14T00:00:00Z", channels: [])
+        let manifestData = try JSONEncoder().encode(manifest)
+        return EngineUpdateService(
+            fileManager: .default,
+            urlSession: session,
+            manifestVerifier: try EngineManifestVerifier(manifestData: manifestData, pinnedPublicKeyBase64: nil),
+            installCoordinator: EngineInstallCoordinator(),
+            nowProvider: { Date(timeIntervalSince1970: 0) },
+            sleep: sleep
+        )
     }
 }

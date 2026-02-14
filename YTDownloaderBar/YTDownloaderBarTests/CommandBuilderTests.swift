@@ -240,6 +240,26 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("ffmpeg:-progress pipe:1 -nostats"))
     }
 
+    func testPlanAddsDeterministicTempPathForJob() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        let jobID = UUID(uuidString: "A9CE4B8A-4AC2-4FEA-B1BA-9E15250D8FC3")!
+        let job = DownloadJob(id: jobID, urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        guard let pathsArg = plan.args.firstIndex(of: "-P"), plan.args.indices.contains(pathsArg + 1) else {
+            XCTFail("Missing temp path argument")
+            return
+        }
+        let tempArg = plan.args[pathsArg + 1]
+        XCTAssertTrue(tempArg.hasPrefix("temp:"))
+        XCTAssertTrue(tempArg.contains("/YTDownloaderBar/tmp/\(jobID.uuidString)"))
+    }
+
     func testMultiProcessFallbackWithoutConcurrentDownloads() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"),

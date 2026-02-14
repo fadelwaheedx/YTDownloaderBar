@@ -45,12 +45,14 @@ final class CommandBuilder {
 
     func build(job: DownloadJob, tools: ToolPaths) -> CommandPlan {
         var base = [String]()
+        let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
             "--add-metadata",
             "--concurrent-fragments", String(job.fragments),
             "--progress-template", "download:%(progress)j\\n",
             "--print-json",
-            "--postprocessor-args", "ffmpeg:-progress pipe:1 -nostats"
+            "--postprocessor-args", "ffmpeg:-progress pipe:1 -nostats",
+            "-P", "temp:\(tempPath)"
         ])
         applyOutputConflictPolicy(job: job, base: &base)
 
@@ -181,6 +183,18 @@ final class CommandBuilder {
         case .max480: return "[height<=480]"
         case .max360: return "[height<=360]"
         }
+    }
+
+    private func temporaryPath(for job: DownloadJob) -> String {
+        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return NSTemporaryDirectory()
+        }
+        let tempDirectory = appSupport
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("tmp", isDirectory: true)
+            .appendingPathComponent(job.id.uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+        return tempDirectory.path
     }
 
     private func youtubeExtractorArgs(job: DownloadJob) -> String? {

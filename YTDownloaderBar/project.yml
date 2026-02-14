@@ -7,6 +7,8 @@ settings:
     PRODUCT_BUNDLE_IDENTIFIER: com.fadelwaheed.yt-downloader
     MACOSX_DEPLOYMENT_TARGET: 14.0
     CODE_SIGN_STYLE: Automatic
+    SPARKLE_APPCAST_URL: ""
+    SPARKLE_PUBLIC_ED_KEY: ""
 
 packages:
   Sparkle:

@@ -20,7 +20,7 @@ struct AdvancedTabView: View {
                     HStack {
                         Text("Updater")
                         Spacer()
-                        Text(viewModel.appUpdateReady ? "Ready" : "Unavailable")
+                        Text(viewModel.appUpdateReady ? "Ready" : viewModel.appUpdateStatus)
                             .font(DS.Typography.caption)
                     }
                     HStack {
@@ -30,7 +30,9 @@ struct AdvancedTabView: View {
                         .disabled(!viewModel.appUpdateReady)
                         Spacer()
                     }
-                    DSHelperText(text: "App updates are managed separately from yt-dlp engine updates.")
+                    DSHelperText(text: viewModel.appUpdateReady
+                        ? "App updates are managed separately from yt-dlp engine updates."
+                        : "App updates are disabled until Sparkle feed URL and EdDSA key are configured.")
                 }
 
                 DSSectionCard(title: "Engine Updates", subtitle: "Signed manifest + atomic install") {

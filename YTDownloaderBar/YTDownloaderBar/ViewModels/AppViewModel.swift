@@ -18,6 +18,7 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var localRecommendation: LocalRecommendation?
     @Published var pendingInteractionEvent: AppInteractionEvent?
     @Published private(set) var appUpdateReady: Bool = false
+    @Published private(set) var appUpdateStatus: String = "Unavailable"
     @Published private(set) var engineVersion: String = "system"
     @Published private(set) var engineUpdateStatus: String = "Not checked"
 
@@ -79,11 +80,13 @@ final class AppViewModel: ObservableObject {
         self.engineUpdateService = AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
+        self.appUpdateStatus = resolvedAppUpdateService.availabilityDescription
         self.engineVersion = AppViewModel.detectBundledEngineVersion(
             channel: settingsStore.model.engineChannel,
             installCoordinator: engineInstallCoordinator
         )
         restorePersistedQueue()
+        cleanupTemporaryArtifactsOnLaunch()
         refreshLocalRecommendation()
     }
 
@@ -643,6 +646,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func checkForAppUpdates() {
+        appUpdateStatus = appUpdateService.availabilityDescription
         appUpdateService.checkForUpdates()
     }
 
@@ -908,6 +912,7 @@ final class AppViewModel: ObservableObject {
             lastErrorMessage = nil
             lastErrorCategory = nil
             try? queueScheduler?.markCompleted(jobID: id)
+            cleanupTemporaryArtifacts(for: id)
             if job.openFolderWhenDone {
                 NSWorkspace.shared.open(URL(fileURLWithPath: job.outputFolder))
             }
@@ -923,6 +928,7 @@ final class AppViewModel: ObservableObject {
                 lastErrorMessage = nil
                 lastErrorCategory = nil
                 try? queueScheduler?.markCanceled(jobID: id)
+                cleanupTemporaryArtifacts(for: id)
                 break
             }
 
@@ -957,6 +963,36 @@ final class AppViewModel: ObservableObject {
             return .postprocess
         }
         return .unknown
+    }
+
+    private func tempArtifactsRootURL() -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return appSupport
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("tmp", isDirectory: true)
+    }
+
+    private func cleanupTemporaryArtifactsOnLaunch() {
+        let root = tempArtifactsRootURL()
+        let retained = Set(queuedJobsByID.keys.map(\.uuidString))
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+        for entry in entries where entry.hasDirectoryPath {
+            if retained.contains(entry.lastPathComponent) {
+                continue
+            }
+            try? FileManager.default.removeItem(at: entry)
+        }
+    }
+
+    private func cleanupTemporaryArtifacts(for jobID: UUID) {
+        let jobTempDirectory = tempArtifactsRootURL().appendingPathComponent(jobID.uuidString, isDirectory: true)
+        try? FileManager.default.removeItem(at: jobTempDirectory)
     }
 
     private func refreshLocalRecommendation() {

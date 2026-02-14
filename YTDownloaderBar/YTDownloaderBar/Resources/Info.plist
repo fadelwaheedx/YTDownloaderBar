@@ -20,6 +20,10 @@
 	<string>1</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>SUFeedURL</key>
+	<string>$(SPARKLE_APPCAST_URL)</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>When you choose Open Command, macOS may ask permission to control Terminal. This is used only to prefill install commands.</string>
 </dict>

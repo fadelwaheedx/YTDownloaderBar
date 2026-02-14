@@ -53,10 +53,16 @@ Project: /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar
 - Current status is acceptable for direct-distribution workflows that rely on external CLI tools.
 - If App Store distribution is required, this must be revisited with a sandbox-compatible execution model.
 
-2. Notarization stapling is not completed in local checks.
+2. Sparkle update feed infrastructure is still environment-driven.
+- App now requires both `SUFeedURL` and `SUPublicEDKey` to enable Sparkle update checks.
+- Provide these via `SPARKLE_APPCAST_URL` and `SPARKLE_PUBLIC_ED_KEY` build settings for release builds.
+- Key setup helper: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/scripts/setup_sparkle_ed25519.sh`
+- Release gate (`scripts/test_release.sh`) now enforces these values for `Release` configuration and validates URL/key format before building.
+
+3. Notarization stapling is not completed in local checks.
 - Expected until a real notarization submission is run with valid credentials and artifact export.
 
-3. `CommandBuilderTests/testAudioArgs` is extremely slow in this environment.
+4. `CommandBuilderTests/testAudioArgs` is extremely slow in this environment.
 - Latest run observed: ~503.8s for that single test while other CommandBuilder tests are sub-5s.
 - This appears to be host-app test harness overhead rather than command construction logic.
 - Recommended: move `CommandBuilderTests` to a logic test target (no app host) to keep unit tests fast and deterministic.

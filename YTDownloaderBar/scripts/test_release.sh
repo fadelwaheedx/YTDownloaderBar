@@ -10,6 +10,10 @@ UI_RETRY_ON_TIMEOUT="${UI_RETRY_ON_TIMEOUT:-1}"
 BUILD_CONFIGURATION="${BUILD_CONFIGURATION:-Release}"
 DISTRIBUTION_CHANNEL="${DISTRIBUTION_CHANNEL:-direct}"
 REQUIRE_STAPLED_NOTARIZATION="${REQUIRE_STAPLED_NOTARIZATION:-0}"
+SPARKLE_ENV_FILE="${SPARKLE_ENV_FILE:-$ROOT_DIR/.sparkle.env}"
+SPARKLE_APPCAST_URL="${SPARKLE_APPCAST_URL:-}"
+SPARKLE_PUBLIC_ED_KEY="${SPARKLE_PUBLIC_ED_KEY:-}"
+XCODE_SPARKLE_ARGS=()
 
 TIMESTAMP="$(date -u +"%Y%m%dT%H%M%SZ")"
 RESULTS_DIR="$ROOT_DIR/xcresults"
@@ -34,6 +38,55 @@ run_xcode_test() {
   return "$status"
 }
 
+load_sparkle_release_configuration() {
+  if [[ -f "$SPARKLE_ENV_FILE" ]]; then
+    # shellcheck disable=SC1090
+    source "$SPARKLE_ENV_FILE"
+  fi
+
+  if [[ "$BUILD_CONFIGURATION" == "Release" ]]; then
+    if [[ -z "${SPARKLE_APPCAST_URL:-}" || -z "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+      cat <<EOF >&2
+Release configuration requires Sparkle update signing configuration.
+Set both SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY, or provide:
+  $SPARKLE_ENV_FILE
+
+Template:
+  cp "$ROOT_DIR/.sparkle.env.example" "$ROOT_DIR/.sparkle.env"
+EOF
+      exit 1
+    fi
+
+    if [[ ! "$SPARKLE_APPCAST_URL" =~ ^https:// ]]; then
+      echo "SPARKLE_APPCAST_URL must start with https:// for release builds." >&2
+      exit 1
+    fi
+
+    if ! python3 - "$SPARKLE_PUBLIC_ED_KEY" <<'PY'
+import base64, sys
+key = sys.argv[1].strip()
+try:
+    raw = base64.b64decode(key, validate=True)
+except Exception:
+    sys.exit(1)
+sys.exit(0 if len(raw) == 32 else 1)
+PY
+    then
+      echo "SPARKLE_PUBLIC_ED_KEY must be valid base64 Ed25519 public key (32 bytes)." >&2
+      exit 1
+    fi
+  fi
+
+  if [[ -n "${SPARKLE_APPCAST_URL:-}" ]]; then
+    XCODE_SPARKLE_ARGS+=("SPARKLE_APPCAST_URL=$SPARKLE_APPCAST_URL")
+  fi
+  if [[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+    XCODE_SPARKLE_ARGS+=("SPARKLE_PUBLIC_ED_KEY=$SPARKLE_PUBLIC_ED_KEY")
+  fi
+}
+
+load_sparkle_release_configuration
+
 echo "==> Running unit/integration suite"
 run_xcode_test "$UNIT_LOG" test \
   -project "$PROJECT_PATH" \
@@ -52,8 +105,12 @@ UI_STATUS=$?
 set -e
 
 if [[ "$UI_STATUS" -ne 0 ]]; then
-  if [[ "$UI_RETRY_ON_TIMEOUT" -eq 1 ]] && grep -Eq "Timed out while enabling automation mode|Failed to initialize for UI testing|Failed to activate application .*Running Background" "$UI_LOG"; then
-    echo "==> UI lane hit known startup/activation flake; retrying once"
+  if [[ "$UI_RETRY_ON_TIMEOUT" -eq 1 ]]; then
+    if grep -Eq "Timed out while enabling automation mode|Failed to initialize for UI testing|Failed to activate application .*Running Background" "$UI_LOG"; then
+      echo "==> UI lane hit known startup/activation flake; retrying once"
+    else
+      echo "==> UI lane failed; retrying once before aborting"
+    fi
     set +e
     run_xcode_test "$UI_LOG" test \
       -project "$PROJECT_PATH" \
@@ -78,10 +135,17 @@ xcodebuild build \
   -scheme "$SCHEME_NAME" \
   -configuration "$BUILD_CONFIGURATION" \
   -destination "$DESTINATION" \
+  "${XCODE_SPARKLE_ARGS[@]}" \
   | tee "$BUILD_LOG"
 
 echo "==> Resolving built app path"
-BUILD_SETTINGS="$(xcodebuild -project "$PROJECT_PATH" -scheme "$SCHEME_NAME" -configuration "$BUILD_CONFIGURATION" -destination "$DESTINATION" -showBuildSettings)"
+BUILD_SETTINGS="$(xcodebuild \
+  -project "$PROJECT_PATH" \
+  -scheme "$SCHEME_NAME" \
+  -configuration "$BUILD_CONFIGURATION" \
+  -destination "$DESTINATION" \
+  "${XCODE_SPARKLE_ARGS[@]}" \
+  -showBuildSettings)"
 TARGET_BUILD_DIR="$(echo "$BUILD_SETTINGS" | awk -F' = ' '/TARGET_BUILD_DIR = / {print $2; exit}')"
 FULL_PRODUCT_NAME="$(echo "$BUILD_SETTINGS" | awk -F' = ' '/FULL_PRODUCT_NAME = / {print $2; exit}')"
 APP_PATH="$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
@@ -111,6 +175,10 @@ project: $PROJECT_PATH
 scheme: $SCHEME_NAME
 destination: $DESTINATION
 build_configuration: $BUILD_CONFIGURATION
+distribution_channel: $DISTRIBUTION_CHANNEL
+require_stapled_notarization: $REQUIRE_STAPLED_NOTARIZATION
+sparkle_appcast_url: ${SPARKLE_APPCAST_URL:-unset}
+sparkle_public_ed_key_set: $([[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]] && echo "yes" || echo "no")
 app: $APP_PATH
 test_log: $TEST_LOG
 unit_log: $UNIT_LOG

@@ -4,6 +4,7 @@ struct PopoverView: View {
     @ObservedObject var viewModel: AppViewModel
     var onOpenPanel: () -> Void = {}
     @State private var showInstallerOutput = false
+    @State private var focusedStep: WorkflowStep?
 
     var body: some View {
         let uiState = viewModel.downloadUIState
@@ -34,12 +35,16 @@ struct PopoverView: View {
                 .accessibilityIdentifier("status-text")
                 .accessibilityValue(uiState.phaseText)
 
+            queueSummaryRow
+
             if let recommendation = viewModel.localRecommendation {
                 recommendationGlance(recommendation)
             }
 
             timelineView(for: uiState.phase)
                 .accessibilityIdentifier("status-timeline")
+
+            constructiveHint(for: resolvedStep(for: uiState.phase), uiState: uiState, glance: glance)
 
             if uiState.progress > 0 && uiState.phase == .downloading {
                 ProgressView(value: uiState.progress, total: 100)
@@ -80,46 +85,17 @@ struct PopoverView: View {
                 )
             }
 
-            HStack {
-                Button("View Log") { viewModel.viewLog() }
-                Button("Open Panel…") { onOpenPanel() }
-                    .accessibilityIdentifier("open-panel-from-popover")
-                if (glance.phase == .blocked || glance.phase == .needsAttention), let recoveryTitle = glance.recoveryTitle {
-                    Button(recoveryTitle) {
-                        _ = viewModel.performMenuBarRecoveryAction(openPanel: onOpenPanel)
-                    }
-                    .accessibilityIdentifier("popover-recovery-action")
-                }
-                Spacer()
-                if uiState.phase == .canceling {
-                    Text("Canceling...")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(DS.Colors.warning)
-                        .accessibilityIdentifier("canceling-state")
-                } else {
-                    if viewModel.isQueuePaused {
-                        Button("Resume queue") {
-                            viewModel.resumeQueue()
-                        }
-                        .accessibilityIdentifier("popover-resume-queue")
-                    } else if viewModel.queueRunningCount > 0 {
-                        Button("Pause after current") {
-                            viewModel.pauseAfterCurrent()
-                        }
-                        .accessibilityIdentifier("popover-pause-after-current")
-                    }
-                    if uiState.isCancelable {
-                        Button("Cancel") { viewModel.cancel() }
-                            .accessibilityIdentifier("cancel-download")
-                    }
-                }
-            }
+            footerActions(uiState: uiState, glance: glance)
         }
         .padding(DS.Spacing.md)
         .frame(width: 360)
         .accessibilityElement(children: .contain)
         .onAppear {
             viewModel.refreshInstallerToolScan()
+            focusedStep = nil
+        }
+        .onChange(of: uiState.phase) {
+            focusedStep = nil
         }
     }
 
@@ -148,24 +124,35 @@ struct PopoverView: View {
     }
 
     private func timelineView(for phase: DownloadUIState.Phase) -> some View {
-        let steps = ["Preparing", "Downloading", "Post-processing", "Done"]
-        let activeIndex = timelineIndex(for: phase)
-
-        return HStack(spacing: DS.Spacing.xs) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { index, label in
-                HStack(spacing: DS.Spacing.xs) {
-                    Circle()
-                        .fill(index <= activeIndex ? DS.Colors.primaryAccent : DS.Colors.secondaryText.opacity(0.3))
-                        .frame(width: 8, height: 8)
-                    Text(label)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(index <= activeIndex ? Color.primary : DS.Colors.secondaryText)
-                    if index < steps.count - 1 {
-                        Rectangle()
-                            .fill(index < activeIndex ? DS.Colors.primaryAccent : DS.Colors.secondaryText.opacity(0.25))
-                            .frame(width: 14, height: 1)
-                    }
+        let activeStep = workflowStep(for: phase)
+        return HStack(spacing: DS.Spacing.xxs) {
+            ForEach(WorkflowStep.allCases) { step in
+                if step != .preparing {
+                    Rectangle()
+                        .fill(step.rawValue <= activeStep.rawValue ? DS.Colors.primaryAccent : DS.Colors.secondaryText.opacity(0.25))
+                        .frame(width: 10, height: 1)
                 }
+
+                Button {
+                    focusedStep = step
+                } label: {
+                    HStack(spacing: DS.Spacing.xxs) {
+                        Circle()
+                            .fill(stepColor(step: step, activeStep: activeStep))
+                            .frame(width: focusedStep == step ? 10 : 8, height: focusedStep == step ? 10 : 8)
+                        Text(step.title)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(step.rawValue <= activeStep.rawValue ? Color.primary : DS.Colors.secondaryText)
+                    }
+                    .padding(.horizontal, DS.Spacing.xxs)
+                    .padding(.vertical, DS.Spacing.xxs)
+                    .background(
+                        Capsule()
+                            .fill((focusedStep == step ? DS.Colors.primaryAccent : Color.clear).opacity(0.12))
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("status-step-\(step.rawValue)")
             }
         }
     }
@@ -182,6 +169,159 @@ struct PopoverView: View {
             return 3
         case .error, .canceled:
             return 2
+        }
+    }
+
+    private func workflowStep(for phase: DownloadUIState.Phase) -> WorkflowStep {
+        WorkflowStep(rawValue: timelineIndex(for: phase)) ?? .preparing
+    }
+
+    private func resolvedStep(for phase: DownloadUIState.Phase) -> WorkflowStep {
+        focusedStep ?? workflowStep(for: phase)
+    }
+
+    private func stepColor(step: WorkflowStep, activeStep: WorkflowStep) -> Color {
+        if step.rawValue <= activeStep.rawValue {
+            return phaseColor(for: step)
+        }
+        return DS.Colors.secondaryText.opacity(0.3)
+    }
+
+    private var queueSummaryRow: some View {
+        HStack(spacing: DS.Spacing.xs) {
+            DSBadge(text: "\(viewModel.queueReadyCount) queued", color: DS.Colors.primaryAccent)
+            DSBadge(text: "\(viewModel.queueRunningCount) active", color: DS.Colors.warning)
+            if viewModel.queueFailedCount > 0 {
+                DSBadge(text: "\(viewModel.queueFailedCount) failed", color: DS.Colors.danger)
+            }
+            if viewModel.isQueuePaused {
+                DSBadge(text: "paused", color: DS.Colors.warning)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func constructiveHint(for step: WorkflowStep, uiState: DownloadUIState, glance: MenuBarGlanceState) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
+                DSBadge(text: "Step", color: phaseColor(for: step))
+                Text(step.title)
+                    .font(DS.Typography.sectionTitle)
+                Spacer()
+                if focusedStep != nil {
+                    Button("Follow current") {
+                        focusedStep = nil
+                    }
+                    .buttonStyle(.link)
+                }
+            }
+
+            Text(stepMessage(step: step, uiState: uiState))
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: DS.Spacing.xs) {
+                switch step {
+                case .preparing:
+                    if viewModel.isQueuePaused {
+                        Button("Resume queue") {
+                            viewModel.resumeQueue()
+                        }
+                        .accessibilityIdentifier("popover-resume-queue")
+                    } else {
+                        Button("Open Panel…") { onOpenPanel() }
+                            .accessibilityIdentifier("open-panel-from-popover")
+                    }
+                case .downloading:
+                    if viewModel.queueRunningCount > 0, !viewModel.isQueuePaused {
+                        Button("Pause after current") {
+                            viewModel.pauseAfterCurrent()
+                        }
+                        .accessibilityIdentifier("popover-pause-after-current")
+                    }
+                    if uiState.isCancelable {
+                        Button("Cancel") { viewModel.cancel() }
+                            .accessibilityIdentifier("cancel-download")
+                    }
+                case .postProcessing:
+                    Button("View Log") { viewModel.viewLog() }
+                    if uiState.isCancelable {
+                        Button("Cancel") { viewModel.cancel() }
+                            .accessibilityIdentifier("cancel-download")
+                    }
+                case .done:
+                    if viewModel.queueFailedCount > 0 {
+                        Button("Retry failed") {
+                            viewModel.retryAllFailed()
+                        }
+                    }
+                    Button("Open Panel…") { onOpenPanel() }
+                        .accessibilityIdentifier("open-panel-from-popover")
+                }
+
+                if (glance.phase == .blocked || glance.phase == .needsAttention), let recoveryTitle = glance.recoveryTitle {
+                    Button(recoveryTitle) {
+                        _ = viewModel.performMenuBarRecoveryAction(openPanel: onOpenPanel)
+                    }
+                    .accessibilityIdentifier("popover-recovery-action")
+                }
+            }
+        }
+        .padding(DS.Spacing.xs)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.sm)
+                .fill(phaseColor(for: step).opacity(0.08))
+        )
+    }
+
+    private func stepMessage(step: WorkflowStep, uiState: DownloadUIState) -> String {
+        switch step {
+        case .preparing:
+            if viewModel.isQueuePaused {
+                return "Queue is paused after the current item. Resume when you are ready."
+            }
+            if viewModel.queueReadyCount == 0 && viewModel.queueRunningCount == 0 {
+                return "Queue is idle. Add URLs in the panel or use clipboard capture to enqueue downloads."
+            }
+            return "Validating tools and preparing metadata before transfers start."
+        case .downloading:
+            if uiState.progress > 0 {
+                return "Transfer is active at \(uiState.speed.isEmpty ? "current network speed" : uiState.speed). You can pause after the current item to avoid partial queue work."
+            }
+            return "Downloading media fragments and collecting progress telemetry."
+        case .postProcessing:
+            return "Download is complete. Finalizing media output (merge/remux/recode) and writing metadata."
+        case .done:
+            if viewModel.queueFailedCount > 0 {
+                return "Some items failed. Retry failed items or open diagnostics from the log bundle."
+            }
+            if viewModel.queueReadyCount > 0 {
+                return "Current item finished. More items are waiting in queue."
+            }
+            return "Everything is complete. Add another URL or review output in the panel."
+        }
+    }
+
+    @ViewBuilder
+    private func footerActions(uiState: DownloadUIState, glance: MenuBarGlanceState) -> some View {
+        HStack {
+            Button("View Log") { viewModel.viewLog() }
+            Button("Open Panel…") { onOpenPanel() }
+                .accessibilityIdentifier("open-panel-from-popover")
+            if (glance.phase == .blocked || glance.phase == .needsAttention), let recoveryTitle = glance.recoveryTitle {
+                Button(recoveryTitle) {
+                    _ = viewModel.performMenuBarRecoveryAction(openPanel: onOpenPanel)
+                }
+                .accessibilityIdentifier("popover-recovery-action")
+            }
+            Spacer()
+            if uiState.phase == .canceling {
+                Text("Canceling...")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.warning)
+                    .accessibilityIdentifier("canceling-state")
+            }
         }
     }
 
@@ -292,6 +432,42 @@ struct PopoverView: View {
             return DS.Colors.success
         case .error:
             return DS.Colors.danger
+        }
+    }
+
+    private func phaseColor(for step: WorkflowStep) -> Color {
+        switch step {
+        case .preparing, .downloading:
+            return DS.Colors.primaryAccent
+        case .postProcessing:
+            return DS.Colors.warning
+        case .done:
+            if viewModel.queueFailedCount > 0 {
+                return DS.Colors.danger
+            }
+            return DS.Colors.success
+        }
+    }
+}
+
+private enum WorkflowStep: Int, CaseIterable, Identifiable {
+    case preparing = 0
+    case downloading = 1
+    case postProcessing = 2
+    case done = 3
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .preparing:
+            return "Preparing"
+        case .downloading:
+            return "Downloading"
+        case .postProcessing:
+            return "Post-processing"
+        case .done:
+            return "Done"
         }
     }
 }

@@ -6,6 +6,33 @@ macOS 14 menu bar agent for yt-dlp with popover status + advanced panel.
 - Target: direct notarized distribution only for this release train.
 - Mac App Store sandbox compatibility is explicitly out of scope for this cycle.
 - App updates are managed separately from engine updates (Sparkle for app, in-app verifier + atomic install for engine).
+- Sparkle app updates require `SUFeedURL` + `SUPublicEDKey` (EdDSA). If either is missing, app updates stay disabled.
+
+## Sparkle EdDSA Setup
+Generate or fetch a Sparkle EdDSA key and print release build overrides:
+```
+cd "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar"
+./scripts/setup_sparkle_ed25519.sh
+```
+
+Use the printed values in release builds:
+```
+xcodebuild \
+  -project "YTDownloaderBar.xcodeproj" \
+  -scheme YTDownloaderBar \
+  -configuration Release \
+  SPARKLE_PUBLIC_ED_KEY='...base64-public-key...' \
+  SPARKLE_APPCAST_URL='https://your-domain.example/appcast.xml' \
+  build
+```
+
+Or create a local release env file (excluded from git):
+```
+cp .sparkle.env.example .sparkle.env
+# fill SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY
+```
+
+`scripts/test_release.sh` loads `.sparkle.env` automatically and fails fast for Release if Sparkle values are missing or invalid.
 
 ## Build (Xcode)
 This repo uses XcodeGen to create the project:

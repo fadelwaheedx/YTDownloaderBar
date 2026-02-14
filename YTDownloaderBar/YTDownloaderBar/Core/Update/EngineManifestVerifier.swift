@@ -1,8 +1,14 @@
 import Foundation
+import CryptoKit
 
 struct EngineManifest: Codable {
     var generatedAt: String?
     var channels: [EngineChannelManifest]
+}
+
+struct EngineSignedManifestEnvelope: Codable {
+    var payload: EngineManifest
+    var signature: String
 }
 
 struct EngineChannelManifest: Codable {
@@ -18,21 +24,37 @@ struct EngineVersionRecord: Codable, Equatable {
 
 enum EngineManifestVerifierError: Error, Equatable {
     case invalidManifest
+    case unsignedManifest
+    case invalidPublicKey
+    case invalidSignatureEncoding
+    case invalidSignature
     case manifestEntryNotFound
     case checksumMismatch
     case urlMismatch
 }
 
 final class EngineManifestVerifier {
+    static let bundledPublicKeyBase64 = "y4CcGbKm/vsJwZjMzftGe7fGhObQ8uls/L+9dKw7lCA="
+
     private let manifest: EngineManifest
 
-    init(manifestData: Data) throws {
+    init(
+        manifestData: Data,
+        pinnedPublicKeyBase64: String? = EngineManifestVerifier.bundledPublicKeyBase64
+    ) throws {
+        if let pinnedPublicKeyBase64, !pinnedPublicKeyBase64.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            self.manifest = try Self.decodeSignedManifest(
+                manifestData: manifestData,
+                pinnedPublicKeyBase64: pinnedPublicKeyBase64
+            )
+            return
+        }
+
         let decoder = JSONDecoder()
-        do {
-            self.manifest = try decoder.decode(EngineManifest.self, from: manifestData)
-        } catch {
+        guard let decoded = try? decoder.decode(EngineManifest.self, from: manifestData) else {
             throw EngineManifestVerifierError.invalidManifest
         }
+        self.manifest = decoded
     }
 
     func versionRecord(channel: EngineChannel, version: String) -> EngineVersionRecord? {
@@ -60,5 +82,42 @@ final class EngineManifestVerifier {
             throw EngineManifestVerifierError.checksumMismatch
         }
         return record
+    }
+
+    private static func decodeSignedManifest(
+        manifestData: Data,
+        pinnedPublicKeyBase64: String
+    ) throws -> EngineManifest {
+        let decoder = JSONDecoder()
+        guard let envelope = try? decoder.decode(EngineSignedManifestEnvelope.self, from: manifestData) else {
+            if (try? decoder.decode(EngineManifest.self, from: manifestData)) != nil {
+                throw EngineManifestVerifierError.unsignedManifest
+            }
+            throw EngineManifestVerifierError.invalidManifest
+        }
+
+        guard let publicKeyData = Data(base64Encoded: pinnedPublicKeyBase64) else {
+            throw EngineManifestVerifierError.invalidPublicKey
+        }
+        guard let signatureData = Data(base64Encoded: envelope.signature) else {
+            throw EngineManifestVerifierError.invalidSignatureEncoding
+        }
+        let publicKey: Curve25519.Signing.PublicKey
+        do {
+            publicKey = try Curve25519.Signing.PublicKey(rawRepresentation: publicKeyData)
+        } catch {
+            throw EngineManifestVerifierError.invalidPublicKey
+        }
+        let payloadData = try canonicalPayloadData(for: envelope.payload)
+        guard publicKey.isValidSignature(signatureData, for: payloadData) else {
+            throw EngineManifestVerifierError.invalidSignature
+        }
+        return envelope.payload
+    }
+
+    static func canonicalPayloadData(for manifest: EngineManifest) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        return try encoder.encode(manifest)
     }
 }
