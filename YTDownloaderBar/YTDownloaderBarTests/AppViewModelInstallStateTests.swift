@@ -1,4 +1,5 @@
 import XCTest
+import SQLite3
 @testable import YT_Downloader
 
 @MainActor
@@ -30,6 +31,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
     private func makeViewModel(
         scan: @escaping () -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?),
         recentJobs: RecentJobsStore,
+        jobStore: DownloadJobStore? = nil,
         nowProvider: @escaping () -> Date = Date.init
     ) -> AppViewModel {
         let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
@@ -43,9 +45,46 @@ final class AppViewModelInstallStateTests: XCTestCase {
             recentJobs: recentJobs,
             toolLocator: locator,
             startupService: startup,
-            jobStore: makeIsolatedJobStore(),
+            jobStore: jobStore ?? makeIsolatedJobStore(),
             nowProvider: nowProvider
         )
+    }
+
+    private func makeIsolatedJobStoreWithURL(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> (store: DownloadJobStore, url: URL) {
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("queue-store-\(UUID().uuidString).sqlite3")
+        do {
+            return (try DownloadJobStore(databaseURL: dbURL), dbURL)
+        } catch {
+            XCTFail("Failed to create isolated job store: \(error)", file: file, line: line)
+            let fallbackURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("queue-store-fallback-\(UUID().uuidString).sqlite3")
+            return (try! DownloadJobStore(databaseURL: fallbackURL), fallbackURL)
+        }
+    }
+
+    private func eventExists(databaseURL: URL, jobID: UUID, eventType: String) -> Bool {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(databaseURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+            return false
+        }
+        defer { sqlite3_close(db) }
+
+        var stmt: OpaquePointer?
+        let sql = "SELECT COUNT(1) FROM job_events WHERE job_id = ? AND event_type = ?;"
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            return false
+        }
+        defer { sqlite3_finalize(stmt) }
+
+        sqlite3_bind_text(stmt, 1, jobID.uuidString, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+        sqlite3_bind_text(stmt, 2, eventType, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return false }
+        return sqlite3_column_int(stmt, 0) > 0
     }
 
     private func makeIsolatedJobStore(
@@ -876,5 +915,30 @@ final class AppViewModelInstallStateTests: XCTestCase {
             viewModel.queueItems.count == 2 && viewModel.queueItems[1].state == .success
         }
         XCTAssertFalse(viewModel.isQueuePaused)
+    }
+
+    func testQueuePersistsPostProcessingLifecycleEvent() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let isolated = makeIsolatedJobStoreWithURL()
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            jobStore: isolated.store
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
+
+        waitForCondition {
+            viewModel.queueItems.first?.state == .success
+        }
+
+        guard let jobID = viewModel.queueItems.first?.id else {
+            XCTFail("Expected completed queue item")
+            return
+        }
+        XCTAssertTrue(eventExists(databaseURL: isolated.url, jobID: jobID, eventType: "state:postprocessing"))
     }
 }

@@ -152,6 +152,9 @@ struct PopoverView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(step.title)
+                .accessibilityValue(step == activeStep ? "current" : "pending")
                 .accessibilityIdentifier("status-step-\(step.rawValue)")
             }
         }
@@ -213,6 +216,7 @@ struct PopoverView: View {
                         focusedStep = nil
                     }
                     .buttonStyle(.link)
+                    .accessibilityIdentifier("status-follow-current")
                 }
             }
 

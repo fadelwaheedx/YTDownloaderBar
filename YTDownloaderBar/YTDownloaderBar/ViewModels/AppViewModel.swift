@@ -45,6 +45,8 @@ final class AppViewModel: ObservableObject {
     private var pendingEngineRelease: EngineReleaseDescriptor?
     private var activeQueueID: UUID?
     private var stopQueueAfterCurrent = false
+    private var cancellables = Set<AnyCancellable>()
+    private var hasPersistedPostProcessingForActiveJob = false
     private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
     private static let toolScanCacheTTL: TimeInterval = 2
     private typealias ToolScan = (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)
@@ -87,6 +89,7 @@ final class AppViewModel: ObservableObject {
         )
         restorePersistedQueue()
         cleanupTemporaryArtifactsOnLaunch()
+        bindRunnerState()
         refreshLocalRecommendation()
     }
 
@@ -846,6 +849,24 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    private func bindRunnerState() {
+        runner.$activityPhase
+            .receive(on: RunLoop.main)
+            .sink { [weak self] phase in
+                guard let self else { return }
+                self.persistLifecyclePhaseIfNeeded(phase)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func persistLifecyclePhaseIfNeeded(_ phase: Runner.ActivityPhase) {
+        guard phase == .postProcessing else { return }
+        guard !hasPersistedPostProcessingForActiveJob else { return }
+        guard let activeQueueID else { return }
+        try? queueScheduler?.markPostProcessing(jobID: activeQueueID)
+        hasPersistedPostProcessingForActiveJob = true
+    }
+
     private func startNextQueuedJobIfNeeded() {
         if stopQueueAfterCurrent {
             if !queueItems.contains(where: { $0.state == .queued }) {
@@ -871,6 +892,7 @@ final class AppViewModel: ObservableObject {
         queueItems[nextIndex].lastErrorMessage = nil
         let queueItemID = queueItems[nextIndex].id
         activeQueueID = queueItemID
+        hasPersistedPostProcessingForActiveJob = false
         isQueueRunning = true
 
         guard let job = queuedJobsByID[queueItemID] else {
@@ -899,6 +921,7 @@ final class AppViewModel: ObservableObject {
     private func completeQueueItem(id: UUID, result: Result<Void, Error>, job: DownloadJob, logURL: URL) {
         defer {
             activeQueueID = nil
+            hasPersistedPostProcessingForActiveJob = false
             queuedJobsByID[id] = nil
             startNextQueuedJobIfNeeded()
         }

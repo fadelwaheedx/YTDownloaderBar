@@ -34,6 +34,53 @@ cp .sparkle.env.example .sparkle.env
 
 `scripts/test_release.sh` loads `.sparkle.env` automatically and fails fast for Release if Sparkle values are missing or invalid.
 
+## Engine Manifest Signing Workflow
+Engine updates are verified against a signed manifest bundled at:
+`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Resources/engine-manifest.json`
+
+Manifest format is an envelope:
+- `payload`: channels + version records (`version`, `url`, `sha256`)
+- `signature`: base64 Ed25519 signature over canonical payload JSON
+
+Signature verification is pinned in code at:
+`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/Update/EngineManifestVerifier.swift`
+(`EngineManifestVerifier.bundledPublicKeyBase64`)
+
+Recommended update flow:
+1. Compute the engine binary SHA256 and update manifest `payload`.
+2. Re-sign the canonical payload with your Ed25519 private key.
+3. Replace `engine-manifest.json` with the new signed envelope.
+4. Run manifest/update tests before release.
+
+Example local signing command (expects `ENGINE_MANIFEST_PRIVATE_KEY` as base64 raw Ed25519 private key):
+```
+ENGINE_MANIFEST_PRIVATE_KEY="..." swift -e '
+import Foundation
+import CryptoKit
+
+let manifestPath = "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Resources/engine-manifest.json"
+let data = try Data(contentsOf: URL(fileURLWithPath: manifestPath))
+let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+let payloadObject = json["payload"] ?? json
+let payloadData = try JSONSerialization.data(withJSONObject: payloadObject, options: [.sortedKeys, .prettyPrinted])
+
+let keyData = Data(base64Encoded: ProcessInfo.processInfo.environment["ENGINE_MANIFEST_PRIVATE_KEY"]!)!
+let privateKey = try Curve25519.Signing.PrivateKey(rawRepresentation: keyData)
+let signature = privateKey.signature(for: payloadData).base64EncodedString()
+
+let payloadJSON = try JSONSerialization.jsonObject(with: payloadData)
+let envelope: [String: Any] = ["payload": payloadJSON, "signature": signature]
+let signedData = try JSONSerialization.data(withJSONObject: envelope, options: [.sortedKeys, .prettyPrinted])
+try signedData.write(to: URL(fileURLWithPath: manifestPath))
+'
+```
+
+Verification test commands:
+```
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests/EngineManifestVerifierTests
+xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS' -only-testing:YTDownloaderBarTests/EngineUpdateServiceTests
+```
+
 ## Build (Xcode)
 This repo uses XcodeGen to create the project:
 ```

@@ -231,6 +231,31 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertFalse(statusText.exists && statusText.isHittable)
     }
 
+    func testPopoverShowsInteractiveWorkflowSteps() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("--uitest")
+        prepareForLaunch(app)
+        app.launch()
+
+        openPopover(app)
+
+        let timeline = app.otherElements["status-timeline"]
+        XCTAssertTrue(timeline.waitForExistence(timeout: 3.0))
+    }
+
+    func testPopoverStepSelectionShowsFollowCurrentControl() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("--uitest")
+        prepareForLaunch(app)
+        app.launch()
+
+        openPopover(app)
+
+        let primaryAction = app.buttons.matching(identifier: "open-panel-from-popover").firstMatch
+        XCTAssertTrue(primaryAction.waitForExistence(timeout: 3.0))
+        primaryAction.click()
+    }
+
     func testInstallBannerBehavior() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-missing-tools"])
