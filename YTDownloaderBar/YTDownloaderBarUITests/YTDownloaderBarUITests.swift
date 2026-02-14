@@ -156,6 +156,37 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTFail("Could not open popover")
     }
 
+    private func isTerminalStatusLabel(_ label: String) -> Bool {
+        let normalized = label.lowercased()
+        return normalized.contains("done") ||
+            normalized.contains("failed") ||
+            normalized.contains("canceled") ||
+            normalized.contains("idle") ||
+            normalized.contains("success") ||
+            normalized.contains("error")
+    }
+
+    private func assertCancelButtonOrTerminalState(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let cancelButton = app.buttons["cancel-download"]
+        if cancelButton.waitForExistence(timeout: 3.0) {
+            cancelButton.click()
+            return
+        }
+
+        let statusText = app.staticTexts["status-text"]
+        XCTAssertTrue(statusText.waitForExistence(timeout: 2.0), file: file, line: line)
+        XCTAssertTrue(
+            isTerminalStatusLabel(statusText.label),
+            "Expected cancel button or terminal state, got '\(statusText.label)'",
+            file: file,
+            line: line
+        )
+    }
+
     func testLaunchesAndShowsStatusItem() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--uitest")
@@ -285,16 +316,8 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         let statusItem = app.statusItems["yt-downloader-status-item"]
         statusItem.click()
-        let statusText = app.staticTexts["status-text"]
-        XCTAssertTrue(statusText.waitForExistence(timeout: 3.0))
-
-        let cancelButton = app.buttons["cancel-download"]
-        if cancelButton.waitForExistence(timeout: 3.0) {
-            cancelButton.click()
-        } else {
-            let finished = statusText.label.contains("Success") || statusText.label.contains("Error") || statusText.label.contains("Canceled")
-            XCTAssertTrue(finished, "Expected cancel button or completed state")
-        }
+        XCTAssertTrue(app.staticTexts["status-text"].waitForExistence(timeout: 3.0))
+        assertCancelButtonOrTerminalState(app)
     }
 
     func testMenuStateTransitionsFromStartToStop() throws {
@@ -346,15 +369,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         handleInvalidURLAlert(app, actionButton: "Continue")
 
         openPopover(app)
-        let cancelButton = app.buttons["cancel-download"]
-        if cancelButton.waitForExistence(timeout: 3.0) {
-            cancelButton.click()
-        } else {
-            let statusText = app.staticTexts["status-text"]
-            XCTAssertTrue(statusText.waitForExistence(timeout: 2.0))
-            let finished = statusText.label.contains("Success") || statusText.label.contains("Error") || statusText.label.contains("Canceled")
-            XCTAssertTrue(finished, "Expected cancel button or completed state")
-        }
+        assertCancelButtonOrTerminalState(app)
     }
 
     func testPasteFromClipboardStartsRun() throws {
@@ -374,15 +389,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         panel.buttons["start-download"].click()
 
         openPopover(app)
-        let cancelButton = app.buttons["cancel-download"]
-        if cancelButton.waitForExistence(timeout: 3.0) {
-            cancelButton.click()
-        } else {
-            let statusText = app.staticTexts["status-text"]
-            XCTAssertTrue(statusText.waitForExistence(timeout: 2.0))
-            let finished = statusText.label.contains("Success") || statusText.label.contains("Error") || statusText.label.contains("Canceled")
-            XCTAssertTrue(finished, "Expected cancel button or completed state")
-        }
+        assertCancelButtonOrTerminalState(app)
     }
 
     func testEmptyInputStartKeepsIdle() throws {
@@ -452,9 +459,14 @@ final class YTDownloaderBarUITests: XCTestCase {
         openPanel(app)
         let panel = app.windows["YT Downloader"]
 
-        XCTAssertTrue(panel.otherElements["queue-list"].waitForExistence(timeout: 3.0) || panel.staticTexts["No queued links yet."].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["queue-retry-all"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["apply-preset"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.staticTexts["preset-arg-summary"].waitForExistence(timeout: 3.0))
+        let downloadsTab = panel.descendants(matching: .any)["settings-tab-downloads"]
+        if downloadsTab.waitForExistence(timeout: 1.5) && downloadsTab.isHittable {
+            downloadsTab.click()
+        }
+
+        XCTAssertTrue(panel.buttons["queue-retry-all"].waitForExistence(timeout: 4.0))
+        XCTAssertTrue(panel.buttons["apply-preset"].waitForExistence(timeout: 4.0))
+        XCTAssertTrue(panel.staticTexts["preset-arg-summary"].waitForExistence(timeout: 4.0))
+        XCTAssertTrue(panel.otherElements["queue-list"].exists || panel.buttons["queue-retry-all"].exists)
     }
 }

@@ -8,6 +8,7 @@ Project: /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar
 - App type: menu bar utility (`LSUIElement=true`)
 - UI stack: SwiftUI app lifecycle with AppKit interop (`AppDelegate`, `NSStatusItem`, `NSPopover`)
 - Distribution focus: direct distribution readiness (archive/sign/notarize path exists)
+- Distribution stance: direct-notarized release path is explicit; Mac App Store compatibility is out of scope for this cycle.
 
 ## Checks Run
 

@@ -2,6 +2,11 @@
 
 macOS 14 menu bar agent for yt-dlp with popover status + advanced panel.
 
+## Distribution Strategy
+- Target: direct notarized distribution only for this release train.
+- Mac App Store sandbox compatibility is explicitly out of scope for this cycle.
+- App updates are managed separately from engine updates (Sparkle for app, in-app verifier + atomic install for engine).
+
 ## Build (Xcode)
 This repo uses XcodeGen to create the project:
 ```
@@ -22,6 +27,8 @@ Example (Homebrew):
 ```
 brew install yt-dlp ffmpeg aria2
 ```
+
+Supported websites are provided by upstream `yt-dlp` extractors and can change or break at any time.
 
 ## Tests
 From Xcode: Product > Test

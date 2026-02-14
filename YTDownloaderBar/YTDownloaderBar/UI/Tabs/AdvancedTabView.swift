@@ -10,6 +10,65 @@ struct AdvancedTabView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                DSSectionCard(title: "App Updates", subtitle: "Sparkle app update channel") {
+                    HStack {
+                        Text("App version")
+                        Spacer()
+                        Text(appVersionText())
+                            .font(DS.Typography.caption)
+                    }
+                    HStack {
+                        Text("Updater")
+                        Spacer()
+                        Text(viewModel.appUpdateReady ? "Ready" : "Unavailable")
+                            .font(DS.Typography.caption)
+                    }
+                    HStack {
+                        Button("Check app updates") {
+                            viewModel.checkForAppUpdates()
+                        }
+                        .disabled(!viewModel.appUpdateReady)
+                        Spacer()
+                    }
+                    DSHelperText(text: "App updates are managed separately from yt-dlp engine updates.")
+                }
+
+                DSSectionCard(title: "Engine Updates", subtitle: "Signed manifest + atomic install") {
+                    Picker("Engine channel", selection: settings.engineChannel) {
+                        Text("Stable").tag(EngineChannel.stable)
+                        Text("Nightly").tag(EngineChannel.nightly)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("Engine update policy", selection: settings.engineUpdatePolicy) {
+                        Text("Auto check + apply prompt").tag(EngineUpdatePolicy.autoCheckPromptApply)
+                        Text("Manual check").tag(EngineUpdatePolicy.manualCheck)
+                    }
+
+                    HStack {
+                        Text("Installed engine")
+                        Spacer()
+                        Text(viewModel.engineVersion)
+                            .font(DS.Typography.caption)
+                    }
+                    HStack {
+                        Text("Status")
+                        Spacer()
+                        Text(viewModel.engineUpdateStatus)
+                            .font(DS.Typography.caption)
+                    }
+
+                    HStack {
+                        Button("Check engine update") {
+                            viewModel.triggerEngineUpdateCheck()
+                        }
+                        Button("Apply pending update") {
+                            viewModel.triggerEngineUpdateApply()
+                        }
+                        Spacer()
+                    }
+                }
+
                 DSSectionCard(title: "Tooling", subtitle: "Installer and diagnostics") {
                     HStack {
                         Button("Install Only Missing Tools") {
@@ -84,6 +143,13 @@ struct AdvancedTabView: View {
 
     private func refreshDependencyScan() {
         dependencyScan = viewModel.toolLocator.scanYtDlpRecommendedDependencies()
+    }
+
+    private func appVersionText() -> String {
+        let bundle = Bundle.main
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
+        return "\(version) (\(build))"
     }
 
     private func dependencyRow(title: String, path: URL?) -> some View {

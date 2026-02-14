@@ -212,6 +212,34 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("mp4"))
     }
 
+    func testPlanAddsProgressTemplateAsNDJSON() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        let job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        XCTAssertTrue(plan.args.contains("--progress-template"))
+        XCTAssertTrue(plan.args.contains("download:%(progress)j\\n"))
+    }
+
+    func testPlanAddsFFmpegProgressArgs() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        let job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        XCTAssertTrue(plan.args.contains("--postprocessor-args"))
+        XCTAssertTrue(plan.args.contains("ffmpeg:-progress pipe:1 -nostats"))
+    }
+
     func testMultiProcessFallbackWithoutConcurrentDownloads() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"),

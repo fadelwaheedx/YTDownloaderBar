@@ -238,6 +238,10 @@ struct DownloadsTabView: View {
                                         viewModel.retryQueueItem(item.id)
                                     }
                                     .accessibilityIdentifier("queue-retry-\(item.id.uuidString)")
+                                } else if item.state == .success {
+                                    Button("Reveal") {
+                                        NSWorkspace.shared.open(URL(fileURLWithPath: viewModel.settingsStore.model.outputFolder))
+                                    }
                                 }
                                 Button("Remove") {
                                     viewModel.removeQueueItem(item.id)
@@ -441,6 +445,10 @@ struct DownloadsTabView: View {
 
     private func outputCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Output", subtitle: "Path, naming, and runtime behavior") {
+            let outputRecipe = Binding<OutputRecipe>(
+                get: { settings.outputRecipe.wrappedValue },
+                set: { settings.outputRecipe.wrappedValue = $0 }
+            )
             HStack {
                 TextField("Output folder", text: settings.outputFolder)
                     .accessibilityIdentifier("output-folder")
@@ -454,6 +462,51 @@ struct DownloadsTabView: View {
                 }
             }
             TextField("Filename template", text: settings.outputTemplate)
+            Picker("Container", selection: Binding(
+                get: { outputRecipe.wrappedValue.container },
+                set: {
+                    var next = outputRecipe.wrappedValue
+                    next.container = $0
+                    outputRecipe.wrappedValue = next
+                }
+            )) {
+                Text("MP4").tag(OutputContainer.mp4)
+                Text("MKV").tag(OutputContainer.mkv)
+            }
+            Picker("Video processing", selection: Binding(
+                get: { outputRecipe.wrappedValue.transcodeMode },
+                set: {
+                    var next = outputRecipe.wrappedValue
+                    next.transcodeMode = $0
+                    outputRecipe.wrappedValue = next
+                }
+            )) {
+                Text("Remux").tag(OutputTranscodeMode.remux)
+                Text("Recode").tag(OutputTranscodeMode.recode)
+            }
+            Toggle("Extract audio", isOn: Binding(
+                get: { outputRecipe.wrappedValue.extractAudio },
+                set: {
+                    var next = outputRecipe.wrappedValue
+                    next.extractAudio = $0
+                    outputRecipe.wrappedValue = next
+                }
+            ))
+            if outputRecipe.wrappedValue.extractAudio {
+                Picker("Audio output", selection: Binding(
+                    get: { outputRecipe.wrappedValue.extractedAudioFormat },
+                    set: {
+                        var next = outputRecipe.wrappedValue
+                        next.extractedAudioFormat = $0
+                        outputRecipe.wrappedValue = next
+                    }
+                )) {
+                    Text("M4A").tag(AudioFormat.m4a)
+                    Text("MP3").tag(AudioFormat.mp3)
+                    Text("Opus").tag(AudioFormat.opus)
+                    Text("FLAC").tag(AudioFormat.flac)
+                }
+            }
             Picker("If file exists", selection: settings.outputConflictPolicy) {
                 Text("Skip").tag(OutputConflictPolicy.skip)
                 Text("Overwrite").tag(OutputConflictPolicy.overwrite)

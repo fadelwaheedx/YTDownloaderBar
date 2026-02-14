@@ -13,6 +13,7 @@ struct NetworkTabView: View {
                 Text("Cookies File").tag(AuthMode.cookiesFile)
             }
             .pickerStyle(.segmented)
+            DSHelperText(text: "Default is on-demand browser cookies. Optional imported cookies can be provided when needed.")
 
             if settings.authMode.wrappedValue == .cookiesFromBrowser {
                 TextField("Browser (chrome, firefox, safari)", text: Binding(
@@ -47,6 +48,38 @@ struct NetworkTabView: View {
                 SecureField("Password", text: settings.proxyPassword)
             }
             DSHelperText(text: "Proxy fields are stored locally in app settings. Leave blank to disable.")
+        }
+
+        DSSectionCard(title: "Clipboard Domain Filters", subtitle: "Allow/deny monitoring scope") {
+            TextField(
+                "Allowlist domains (comma-separated)",
+                text: Binding(
+                    get: { settings.clipboardMonitor.wrappedValue.allowlist.joined(separator: ",") },
+                    set: {
+                        var next = settings.clipboardMonitor.wrappedValue
+                        next.allowlist = $0
+                            .split(separator: ",")
+                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .filter { !$0.isEmpty }
+                        settings.clipboardMonitor.wrappedValue = next
+                    }
+                )
+            )
+            TextField(
+                "Denylist domains (comma-separated)",
+                text: Binding(
+                    get: { settings.clipboardMonitor.wrappedValue.denylist.joined(separator: ",") },
+                    set: {
+                        var next = settings.clipboardMonitor.wrappedValue
+                        next.denylist = $0
+                            .split(separator: ",")
+                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .filter { !$0.isEmpty }
+                        settings.clipboardMonitor.wrappedValue = next
+                    }
+                )
+            )
+            DSHelperText(text: "When allowlist is not empty, only listed domains are auto-queued. Denylist is always blocked.")
         }
     }
 }

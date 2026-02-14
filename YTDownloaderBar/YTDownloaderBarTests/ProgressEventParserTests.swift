@@ -1,0 +1,45 @@
+import XCTest
+@testable import YT_Downloader
+
+final class ProgressEventParserTests: XCTestCase {
+    func testParsesDownloadProgressJSONLine() {
+        let parser = ProgressEventParser()
+
+        let events = parser.append(chunk: "download:{\"_percent_str\":\" 10.0%\",\"speed\":\"1.00MiB/s\",\"eta\":\"00:10\"}\\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .download(let payload) = events[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 10.0)
+        XCTAssertEqual(payload.speed, "1.00MiB/s")
+        XCTAssertEqual(payload.eta, "00:10")
+    }
+
+    func testHandlesPartialChunks() {
+        let parser = ProgressEventParser()
+
+        let first = parser.append(chunk: "download:{\"_percent_str\":\" 2")
+        XCTAssertTrue(first.isEmpty)
+
+        let second = parser.append(chunk: "5.0%\",\"speed\":\"2MiB/s\",\"eta\":\"00:03\"}\\n")
+        XCTAssertEqual(second.count, 1)
+        guard case .download(let payload) = second[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 25.0)
+    }
+
+    func testParsesFFmpegProgressEvent() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "ffmpeg:frame=120 out_time_ms=5000000 speed=1.4x progress=continue\\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .postProcess(let payload) = events[0] else {
+            return XCTFail("Expected post process payload")
+        }
+        XCTAssertEqual(payload.frame, "120")
+        XCTAssertEqual(payload.outTimeMS, "5000000")
+        XCTAssertEqual(payload.speed, "1.4x")
+    }
+}

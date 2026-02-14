@@ -66,6 +66,71 @@ enum ProxyType: String, Codable, CaseIterable {
     case socks4
 }
 
+enum EngineChannel: String, Codable, CaseIterable {
+    case stable
+    case nightly
+}
+
+enum EngineUpdatePolicy: String, Codable, CaseIterable {
+    case autoCheckPromptApply
+    case manualCheck
+}
+
+enum OutputContainer: String, Codable, CaseIterable {
+    case mp4
+    case mkv
+}
+
+enum OutputTranscodeMode: String, Codable, CaseIterable {
+    case remux
+    case recode
+}
+
+struct OutputRecipe: Codable, Equatable {
+    var container: OutputContainer
+    var transcodeMode: OutputTranscodeMode
+    var extractAudio: Bool
+    var extractedAudioFormat: AudioFormat
+
+    static let defaultVideo = OutputRecipe(
+        container: .mp4,
+        transcodeMode: .remux,
+        extractAudio: false,
+        extractedAudioFormat: .m4a
+    )
+
+    static let defaultAudio = OutputRecipe(
+        container: .mp4,
+        transcodeMode: .remux,
+        extractAudio: true,
+        extractedAudioFormat: .mp3
+    )
+}
+
+struct ClipboardMonitorSettings: Codable, Equatable {
+    var enabled: Bool
+    var allowlist: [String]
+    var denylist: [String]
+    var dedupeWindowSeconds: Int
+
+    static let `default` = ClipboardMonitorSettings(
+        enabled: true,
+        allowlist: [],
+        denylist: [],
+        dedupeWindowSeconds: 20
+    )
+}
+
+enum DownloadJobLifecycleState: String, Codable, CaseIterable {
+    case queued
+    case preparing
+    case downloading
+    case postprocessing
+    case completed
+    case failed
+    case canceled
+}
+
 enum ToolID: String, Codable, CaseIterable, Hashable {
     case ytDlp = "yt-dlp"
     case ffmpeg = "ffmpeg"
@@ -151,10 +216,12 @@ enum SmartPreset: String, CaseIterable, Identifiable {
 }
 
 enum DownloadErrorCategory: String, Equatable {
-    case missingTool
-    case authCookies
+    case auth
     case network
-    case formatUnavailable
+    case extractor
+    case disk
+    case postprocess
+    case missingTool
     case unknown
 }
 
@@ -182,6 +249,7 @@ struct DownloadJob: Codable, Identifiable {
     var outputFolder: String
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
+    var outputRecipe: OutputRecipe
     var extraYtDlpArguments: String
 
     var rateLimit: String?
@@ -189,6 +257,7 @@ struct DownloadJob: Codable, Identifiable {
     var concurrentDownloads: Int
     var aria2cConnections: Int
 
+    var lifecycleState: DownloadJobLifecycleState
     var runInBackground: Bool
     var openFolderWhenDone: Bool
     var hidePersonalInformation: Bool
@@ -217,6 +286,7 @@ struct DownloadJob: Codable, Identifiable {
         self.outputFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
         self.outputTemplate = "%(title)s.%(ext)s"
         self.outputConflictPolicy = .skip
+        self.outputRecipe = .defaultVideo
         self.extraYtDlpArguments = ""
 
         self.rateLimit = nil
@@ -224,6 +294,7 @@ struct DownloadJob: Codable, Identifiable {
         self.concurrentDownloads = 1
         self.aria2cConnections = 8
 
+        self.lifecycleState = .queued
         self.runInBackground = false
         self.openFolderWhenDone = true
         self.hidePersonalInformation = false
@@ -251,6 +322,7 @@ struct SettingsModel: Codable {
     var outputFolder: String
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
+    var outputRecipe: OutputRecipe
     var extraYtDlpArguments: String
 
     var rateLimit: String?
@@ -267,6 +339,10 @@ struct SettingsModel: Codable {
     var keyboardShortcutOpenMenu: String?
     var keyboardShortcutPasteTrimmed: String?
     var checkForUpdatesAutomatically: Bool
+    var engineChannel: EngineChannel
+    var engineUpdatePolicy: EngineUpdatePolicy
+    var clipboardMonitor: ClipboardMonitorSettings
+    var telemetryOptIn: Bool
     var proxyType: ProxyType
     var proxyAddress: String
     var proxyPort: Int
@@ -290,6 +366,7 @@ struct SettingsModel: Codable {
         outputFolder: String,
         outputTemplate: String,
         outputConflictPolicy: OutputConflictPolicy,
+        outputRecipe: OutputRecipe,
         extraYtDlpArguments: String,
         rateLimit: String?,
         fragments: Int,
@@ -304,6 +381,10 @@ struct SettingsModel: Codable {
         keyboardShortcutOpenMenu: String?,
         keyboardShortcutPasteTrimmed: String?,
         checkForUpdatesAutomatically: Bool,
+        engineChannel: EngineChannel,
+        engineUpdatePolicy: EngineUpdatePolicy,
+        clipboardMonitor: ClipboardMonitorSettings,
+        telemetryOptIn: Bool,
         proxyType: ProxyType,
         proxyAddress: String,
         proxyPort: Int,
@@ -326,6 +407,7 @@ struct SettingsModel: Codable {
         self.outputFolder = outputFolder
         self.outputTemplate = outputTemplate
         self.outputConflictPolicy = outputConflictPolicy
+        self.outputRecipe = outputRecipe
         self.extraYtDlpArguments = extraYtDlpArguments
         self.rateLimit = rateLimit
         self.fragments = fragments
@@ -340,6 +422,10 @@ struct SettingsModel: Codable {
         self.keyboardShortcutOpenMenu = keyboardShortcutOpenMenu
         self.keyboardShortcutPasteTrimmed = keyboardShortcutPasteTrimmed
         self.checkForUpdatesAutomatically = checkForUpdatesAutomatically
+        self.engineChannel = engineChannel
+        self.engineUpdatePolicy = engineUpdatePolicy
+        self.clipboardMonitor = clipboardMonitor
+        self.telemetryOptIn = telemetryOptIn
         self.proxyType = proxyType
         self.proxyAddress = proxyAddress
         self.proxyPort = proxyPort
@@ -366,6 +452,7 @@ struct SettingsModel: Codable {
             outputFolder: downloads,
             outputTemplate: "%(title)s.%(ext)s",
             outputConflictPolicy: .skip,
+            outputRecipe: .defaultVideo,
             extraYtDlpArguments: "",
             rateLimit: nil,
             fragments: 16,
@@ -380,6 +467,10 @@ struct SettingsModel: Codable {
             keyboardShortcutOpenMenu: nil,
             keyboardShortcutPasteTrimmed: nil,
             checkForUpdatesAutomatically: true,
+            engineChannel: .stable,
+            engineUpdatePolicy: .autoCheckPromptApply,
+            clipboardMonitor: .default,
+            telemetryOptIn: false,
             proxyType: .none,
             proxyAddress: "",
             proxyPort: 0,
@@ -405,6 +496,7 @@ struct SettingsModel: Codable {
         case outputFolder
         case outputTemplate
         case outputConflictPolicy
+        case outputRecipe
         case extraYtDlpArguments
         case rateLimit
         case fragments
@@ -419,6 +511,10 @@ struct SettingsModel: Codable {
         case keyboardShortcutOpenMenu
         case keyboardShortcutPasteTrimmed
         case checkForUpdatesAutomatically
+        case engineChannel
+        case engineUpdatePolicy
+        case clipboardMonitor
+        case telemetryOptIn
         case proxyType
         case proxyAddress
         case proxyPort
@@ -445,6 +541,7 @@ struct SettingsModel: Codable {
         outputFolder = try container.decodeIfPresent(String.self, forKey: .outputFolder) ?? defaults.outputFolder
         outputTemplate = try container.decodeIfPresent(String.self, forKey: .outputTemplate) ?? defaults.outputTemplate
         outputConflictPolicy = try container.decodeIfPresent(OutputConflictPolicy.self, forKey: .outputConflictPolicy) ?? defaults.outputConflictPolicy
+        outputRecipe = try container.decodeIfPresent(OutputRecipe.self, forKey: .outputRecipe) ?? defaults.outputRecipe
         extraYtDlpArguments = try container.decodeIfPresent(String.self, forKey: .extraYtDlpArguments) ?? defaults.extraYtDlpArguments
         rateLimit = try container.decodeIfPresent(String.self, forKey: .rateLimit)
         fragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
@@ -459,6 +556,10 @@ struct SettingsModel: Codable {
         keyboardShortcutOpenMenu = try container.decodeIfPresent(String.self, forKey: .keyboardShortcutOpenMenu)
         keyboardShortcutPasteTrimmed = try container.decodeIfPresent(String.self, forKey: .keyboardShortcutPasteTrimmed)
         checkForUpdatesAutomatically = try container.decodeIfPresent(Bool.self, forKey: .checkForUpdatesAutomatically) ?? defaults.checkForUpdatesAutomatically
+        engineChannel = try container.decodeIfPresent(EngineChannel.self, forKey: .engineChannel) ?? defaults.engineChannel
+        engineUpdatePolicy = try container.decodeIfPresent(EngineUpdatePolicy.self, forKey: .engineUpdatePolicy) ?? defaults.engineUpdatePolicy
+        clipboardMonitor = try container.decodeIfPresent(ClipboardMonitorSettings.self, forKey: .clipboardMonitor) ?? defaults.clipboardMonitor
+        telemetryOptIn = try container.decodeIfPresent(Bool.self, forKey: .telemetryOptIn) ?? defaults.telemetryOptIn
         proxyType = try container.decodeIfPresent(ProxyType.self, forKey: .proxyType) ?? defaults.proxyType
         proxyAddress = try container.decodeIfPresent(String.self, forKey: .proxyAddress) ?? defaults.proxyAddress
         proxyPort = try container.decodeIfPresent(Int.self, forKey: .proxyPort) ?? defaults.proxyPort

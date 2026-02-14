@@ -21,7 +21,10 @@ final class Runner: ObservableObject {
     private var isCanceled = false
     private let controlLock = NSLock()
     private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .utility)
-    private let parser = ProgressParser()
+    private let legacyParser = ProgressParser()
+    private let lineEventParser = ProgressEventParser()
+    private var streamBuffers: [ObjectIdentifier: String] = [:]
+    private let streamBufferLock = NSLock()
     private static let earlyStopMinimumSamples = 4
     private static let earlyStopErrorRateThreshold = 0.6
     private static let earlyStopConsecutiveFailureThreshold = 3
@@ -65,6 +68,9 @@ final class Runner: ObservableObject {
         eta = ""
         speed = ""
         redactPersonalInfo = job.hidePersonalInformation
+        streamBufferLock.lock()
+        streamBuffers.removeAll()
+        streamBufferLock.unlock()
 
         if isUITest {
             simulateRun(completion: completion)
@@ -105,18 +111,15 @@ final class Runner: ObservableObject {
         process.arguments = args
         let pipe = Pipe()
         let readHandle = pipe.fileHandleForReading
+        let sourceID = ObjectIdentifier(readHandle)
         process.standardOutput = pipe
         process.standardError = pipe
         setMainProcess(process)
 
         readHandle.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let line = String(data: data, encoding: .utf8) else { return }
-            if emitProgress {
-                self?.handleOutput(line, logger: logger)
-            } else {
-                self?.handleRawOutput(line, logger: logger)
-            }
+            guard !data.isEmpty else { return }
+            self?.consumeOutputChunk(data, sourceID: sourceID, logger: logger, emitProgress: emitProgress)
         }
 
         process.terminationHandler = { [weak self] proc in
@@ -124,12 +127,9 @@ final class Runner: ObservableObject {
             readHandle.readabilityHandler = nil
             let remaining = readHandle.readDataToEndOfFile()
             if !remaining.isEmpty, let tail = String(data: remaining, encoding: .utf8) {
-                if emitProgress {
-                    self.handleOutput(tail, logger: logger)
-                } else {
-                    self.handleRawOutput(tail, logger: logger)
-                }
+                self.consumeOutputChunk(Data(tail.utf8), sourceID: sourceID, logger: logger, emitProgress: emitProgress)
             }
+            self.flushBufferedOutput(sourceID: sourceID, logger: logger, emitProgress: emitProgress)
             self.setMainProcess(nil)
             if self.canceled() {
                 self.finish(error: self.canceledError(), state: .canceled, completion: completion)
@@ -334,17 +334,19 @@ final class Runner: ObservableObject {
         registerWorkerProcess(proc)
         defer { unregisterWorkerProcess(proc) }
         do { try proc.run() } catch { return .failure(error) }
+        let sourceID = ObjectIdentifier(pipe.fileHandleForReading)
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let line = String(data: data, encoding: .utf8) else { return }
-            if emitProgress {
-                self?.handleOutput(line, logger: logger)
-            } else {
-                self?.handleRawOutput(line, logger: logger)
-            }
+            guard !data.isEmpty else { return }
+            self?.consumeOutputChunk(data, sourceID: sourceID, logger: logger, emitProgress: emitProgress)
         }
         proc.waitUntilExit()
         pipe.fileHandleForReading.readabilityHandler = nil
+        let remaining = pipe.fileHandleForReading.readDataToEndOfFile()
+        if !remaining.isEmpty {
+            consumeOutputChunk(remaining, sourceID: sourceID, logger: logger, emitProgress: emitProgress)
+        }
+        flushBufferedOutput(sourceID: sourceID, logger: logger, emitProgress: emitProgress)
         if canceled() {
             return .failure(canceledError())
         }
@@ -354,29 +356,94 @@ final class Runner: ObservableObject {
         return .failure(NSError(domain: "Runner", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: "yt-dlp failed"]))
     }
 
-    private func handleOutput(_ text: String, logger: LogWriter) {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        for line in lines where !line.isEmpty {
-            if redactPersonalInfo {
-                logger.append("[redacted output]")
-                if let update = parser.parse(line: line) {
-                    DispatchQueue.main.async {
-                        self.activityPhase = .downloading
-                        if let p = update.percent { self.progressPercent = p }
-                        if let e = update.eta { self.eta = e }
-                        if let s = update.speed { self.speed = s }
-                        self.lastLine = "Download progress updated."
-                    }
-                } else {
-                    DispatchQueue.main.async {
-                        self.lastLine = "Download output redacted."
-                    }
-                }
-                continue
+    private func consumeOutputChunk(_ data: Data, sourceID: ObjectIdentifier, logger: LogWriter, emitProgress: Bool) {
+        guard let chunk = String(data: data, encoding: .utf8), !chunk.isEmpty else { return }
+        let lines = consumeLines(chunk: chunk, sourceID: sourceID)
+        for line in lines {
+            if emitProgress {
+                handleOutputLine(line, logger: logger)
+            } else {
+                handleRawLine(line, logger: logger)
             }
+        }
+    }
 
-            logger.append(line)
-            if let update = parser.parse(line: line) {
+    private func flushBufferedOutput(sourceID: ObjectIdentifier, logger: LogWriter, emitProgress: Bool) {
+        let lines = flushLines(sourceID: sourceID)
+        for line in lines {
+            if emitProgress {
+                handleOutputLine(line, logger: logger)
+            } else {
+                handleRawLine(line, logger: logger)
+            }
+        }
+    }
+
+    private func consumeLines(chunk: String, sourceID: ObjectIdentifier) -> [String] {
+        streamBufferLock.lock()
+        defer { streamBufferLock.unlock() }
+
+        let pending = (streamBuffers[sourceID] ?? "") + chunk
+        let components = pending.components(separatedBy: "\n")
+
+        if pending.hasSuffix("\n") {
+            streamBuffers[sourceID] = ""
+            return components.dropLast().filter { !$0.isEmpty }
+        }
+
+        streamBuffers[sourceID] = components.last ?? ""
+        return components.dropLast().filter { !$0.isEmpty }
+    }
+
+    private func flushLines(sourceID: ObjectIdentifier) -> [String] {
+        streamBufferLock.lock()
+        defer { streamBufferLock.unlock() }
+        let trailing = streamBuffers.removeValue(forKey: sourceID) ?? ""
+        return trailing.isEmpty ? [] : [trailing]
+    }
+
+    private func handleOutputLine(_ line: String, logger: LogWriter) {
+        if redactPersonalInfo {
+            logger.append("[redacted output]")
+            if let update = legacyParser.parse(line: line) {
+                DispatchQueue.main.async {
+                    self.activityPhase = .downloading
+                    if let p = update.percent { self.progressPercent = p }
+                    if let e = update.eta { self.eta = e }
+                    if let s = update.speed { self.speed = s }
+                    self.lastLine = "Download progress updated."
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.lastLine = "Download output redacted."
+                }
+            }
+            return
+        }
+
+        logger.append(line)
+        guard let event = lineEventParser.parse(line: line) else { return }
+        switch event {
+        case .download(let payload):
+            DispatchQueue.main.async {
+                self.activityPhase = .downloading
+                if let p = payload.percent { self.progressPercent = p }
+                if let e = payload.eta { self.eta = e }
+                if let s = payload.speed { self.speed = s }
+                self.lastLine = payload.rawLine
+            }
+        case .postProcess(let payload):
+            DispatchQueue.main.async {
+                self.activityPhase = .postProcessing
+                if let s = payload.speed { self.speed = s }
+                self.lastLine = payload.raw
+            }
+        case .metadata(let metadata):
+            DispatchQueue.main.async {
+                self.lastLine = metadata
+            }
+        case .raw(let raw):
+            if let update = legacyParser.parse(line: raw) {
                 DispatchQueue.main.async {
                     self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
@@ -386,29 +453,26 @@ final class Runner: ObservableObject {
                 }
             } else {
                 DispatchQueue.main.async {
-                    if self.looksLikePostProcessing(line) {
+                    if self.looksLikePostProcessing(raw) {
                         self.activityPhase = .postProcessing
                     }
-                    self.lastLine = line
+                    self.lastLine = raw
                 }
             }
         }
     }
 
-    private func handleRawOutput(_ text: String, logger: LogWriter) {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        for line in lines where !line.isEmpty {
-            if redactPersonalInfo {
-                logger.append("[redacted output]")
-                DispatchQueue.main.async {
-                    self.lastLine = "Background output redacted."
-                }
-                continue
-            }
-            logger.append(line)
+    private func handleRawLine(_ line: String, logger: LogWriter) {
+        if redactPersonalInfo {
+            logger.append("[redacted output]")
             DispatchQueue.main.async {
-                self.lastLine = line
+                self.lastLine = "Background output redacted."
             }
+            return
+        }
+        logger.append(line)
+        DispatchQueue.main.async {
+            self.lastLine = line
         }
     }
 

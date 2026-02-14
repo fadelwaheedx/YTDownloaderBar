@@ -1,0 +1,44 @@
+import XCTest
+@testable import YT_Downloader
+
+final class DownloadJobStoreTests: XCTestCase {
+    private func makeStore() throws -> DownloadJobStore {
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("download-job-store-")
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("sqlite")
+        return try DownloadJobStore(databaseURL: dbURL)
+    }
+
+    func testEnqueueAndFetchPendingJobs() throws {
+        let store = try makeStore()
+        let job = DownloadJob(urls: ["https://example.com/video"])
+
+        try store.enqueue(job)
+
+        let pending = try store.fetchPendingJobs()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending.first?.job.id, job.id)
+        XCTAssertEqual(pending.first?.state, .queued)
+    }
+
+    func testCompletedJobsAreNotPending() throws {
+        let store = try makeStore()
+        let job = DownloadJob(urls: ["https://example.com/video"])
+        try store.enqueue(job)
+        try store.updateState(jobID: job.id, state: .completed, lastError: nil)
+
+        let pending = try store.fetchPendingJobs()
+        XCTAssertTrue(pending.isEmpty)
+    }
+
+    func testTelemetryCounterIncrements() throws {
+        let store = try makeStore()
+
+        try store.incrementTelemetryCounter(named: "engine_update_failure")
+        try store.incrementTelemetryCounter(named: "engine_update_failure")
+
+        let counters = try store.fetchTelemetryCounters()
+        XCTAssertEqual(counters["engine_update_failure"], 2)
+    }
+}

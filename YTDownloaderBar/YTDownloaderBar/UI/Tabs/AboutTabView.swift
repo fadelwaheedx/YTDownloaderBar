@@ -15,6 +15,7 @@ struct AboutTabView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 Text("Menu bar downloader powered by yt-dlp.")
                 DSHelperText(text: "This app runs as a macOS agent and focuses on deterministic playlist workflows, diagnostics, and accessibility.")
+                DSHelperText(text: "Site support is provided by upstream yt-dlp extractors and may break when websites change.")
                 HStack {
                     Button("Open install guide") {
                         viewModel.openBrewWebsite()

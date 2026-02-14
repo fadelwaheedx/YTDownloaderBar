@@ -1,0 +1,132 @@
+import Foundation
+import Darwin
+
+struct EngineInstallResult {
+    let binaryURL: URL
+    let previousBinaryURL: URL?
+}
+
+enum EngineInstallError: Error {
+    case writeFailed
+    case chmodFailed
+    case promoteFailed
+    case rollbackUnavailable
+    case healthCheckFailed
+}
+
+final class EngineInstallCoordinator {
+    private let fileManager: FileManager
+    private let appSupportURL: URL
+
+    init(fileManager: FileManager = .default) {
+        self.fileManager = fileManager
+        self.appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+    }
+
+    func enginesDirectory(for channel: EngineChannel) -> URL {
+        appSupportURL
+            .appendingPathComponent("engines", isDirectory: true)
+            .appendingPathComponent(channel.rawValue, isDirectory: true)
+    }
+
+    func activeBinaryURL(for channel: EngineChannel) -> URL {
+        enginesDirectory(for: channel).appendingPathComponent("yt-dlp")
+    }
+
+    func previousBinaryURL(for channel: EngineChannel) -> URL {
+        enginesDirectory(for: channel).appendingPathComponent("yt-dlp.prev")
+    }
+
+    func install(downloadedBinaryData: Data, channel: EngineChannel) throws -> EngineInstallResult {
+        let dir = enginesDirectory(for: channel)
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let newURL = dir.appendingPathComponent("yt-dlp.new")
+        let activeURL = activeBinaryURL(for: channel)
+        let prevURL = previousBinaryURL(for: channel)
+
+        do {
+            try downloadedBinaryData.write(to: newURL, options: .atomic)
+        } catch {
+            throw EngineInstallError.writeFailed
+        }
+
+        do {
+            try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: newURL.path)
+        } catch {
+            throw EngineInstallError.chmodFailed
+        }
+
+        var previousExisted = false
+        if fileManager.fileExists(atPath: activeURL.path) {
+            previousExisted = true
+            try? fileManager.removeItem(at: prevURL)
+            do {
+                try fileManager.moveItem(at: activeURL, to: prevURL)
+            } catch {
+                throw EngineInstallError.promoteFailed
+            }
+        }
+
+        do {
+            try? fileManager.removeItem(at: activeURL)
+            try fileManager.moveItem(at: newURL, to: activeURL)
+        } catch {
+            if previousExisted {
+                try? fileManager.moveItem(at: prevURL, to: activeURL)
+            }
+            throw EngineInstallError.promoteFailed
+        }
+
+        return EngineInstallResult(binaryURL: activeURL, previousBinaryURL: previousExisted ? prevURL : nil)
+    }
+
+    func rollback(channel: EngineChannel) throws {
+        let activeURL = activeBinaryURL(for: channel)
+        let prevURL = previousBinaryURL(for: channel)
+        guard fileManager.fileExists(atPath: prevURL.path) else {
+            throw EngineInstallError.rollbackUnavailable
+        }
+        try? fileManager.removeItem(at: activeURL)
+        try fileManager.moveItem(at: prevURL, to: activeURL)
+    }
+
+    func performHealthCheck(binaryURL: URL, smokeURL: URL = URL(string: "https://www.youtube.com/watch?v=0X-b60JjHU8")!) -> Bool {
+        guard runBinary(binaryURL: binaryURL, arguments: ["--version"], timeout: 8) == 0 else {
+            return false
+        }
+        return runBinary(
+            binaryURL: binaryURL,
+            arguments: ["--simulate", "--ignore-config", smokeURL.absoluteString],
+            timeout: 20
+        ) == 0
+    }
+
+    private func runBinary(binaryURL: URL, arguments: [String], timeout: TimeInterval) -> Int32 {
+        let process = Process()
+        process.executableURL = binaryURL
+        process.arguments = arguments
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        do {
+            try process.run()
+        } catch {
+            return -1
+        }
+
+        let deadline = Date().addingTimeInterval(timeout)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        if process.isRunning {
+            process.terminate()
+            Thread.sleep(forTimeInterval: 0.2)
+            if process.isRunning {
+                kill(process.processIdentifier, SIGKILL)
+            }
+        }
+        process.waitUntilExit()
+        return process.terminationStatus
+    }
+}

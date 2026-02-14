@@ -45,7 +45,13 @@ final class CommandBuilder {
 
     func build(job: DownloadJob, tools: ToolPaths) -> CommandPlan {
         var base = [String]()
-        base.append(contentsOf: ["--add-metadata", "--concurrent-fragments", String(job.fragments)])
+        base.append(contentsOf: [
+            "--add-metadata",
+            "--concurrent-fragments", String(job.fragments),
+            "--progress-template", "download:%(progress)j\\n",
+            "--print-json",
+            "--postprocessor-args", "ffmpeg:-progress pipe:1 -nostats"
+        ])
         applyOutputConflictPolicy(job: job, base: &base)
 
         if let rate = job.rateLimit, !rate.isEmpty {
@@ -83,14 +89,18 @@ final class CommandBuilder {
 
         var formatArgs = [String]()
         if job.mediaType == .audioOnly {
-            formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba", "-x", "--audio-format", job.audioFormat.rawValue, "--embed-thumbnail"])
+            let audioFormat = job.outputRecipe.extractAudio
+                ? job.outputRecipe.extractedAudioFormat.rawValue
+                : job.audioFormat.rawValue
+            formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba", "-x", "--audio-format", audioFormat, "--embed-thumbnail"])
         } else {
             let qualityFilter = qualityFlag(job.videoQuality)
             let vCodecPref = (job.compatibility == .appleCompatible) ? "[vcodec^=avc1]" : ""
             let formatStr = "bv*\(vCodecPref)[ext=mp4]\(qualityFilter)+ba[ext=m4a]/b[ext=mp4]\(qualityFilter)/b"
-            formatArgs.append(contentsOf: ["-f", formatStr, "--embed-thumbnail", "--merge-output-format", "mp4"])
-            if job.compatibility == .forceH264Recode {
-                formatArgs.append(contentsOf: ["--recode-video", "mp4"])
+            let container = job.outputRecipe.container.rawValue
+            formatArgs.append(contentsOf: ["-f", formatStr, "--embed-thumbnail", "--merge-output-format", container])
+            if job.compatibility == .forceH264Recode || job.outputRecipe.transcodeMode == .recode {
+                formatArgs.append(contentsOf: ["--recode-video", container])
             }
         }
 

@@ -17,6 +17,9 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var latestInputAnalysis: URLInputAnalysis = .empty
     @Published private(set) var localRecommendation: LocalRecommendation?
     @Published var pendingInteractionEvent: AppInteractionEvent?
+    @Published private(set) var appUpdateReady: Bool = false
+    @Published private(set) var engineVersion: String = "system"
+    @Published private(set) var engineUpdateStatus: String = "Not checked"
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -26,6 +29,9 @@ final class AppViewModel: ObservableObject {
     let toolLocator: ToolLocator
     let startupService: StartupService
     let shortcutService: ShortcutService
+    let appUpdateService: AppUpdateService
+    private let engineUpdateService: EngineUpdateService?
+    private let engineInstallCoordinator = EngineInstallCoordinator()
     private let alertPresenter: @MainActor (String, String) -> Void
     private let nowProvider: () -> Date
 
@@ -33,6 +39,9 @@ final class AppViewModel: ObservableObject {
     private var installProcess: Process?
     private var installDiagnosticsService: InstallDiagnosticsService?
     private var queuedJobsByID: [UUID: DownloadJob] = [:]
+    private let jobStore: DownloadJobStore?
+    private var queueScheduler: QueueScheduler?
+    private var pendingEngineRelease: EngineReleaseDescriptor?
     private var activeQueueID: UUID?
     private var stopQueueAfterCurrent = false
     private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
@@ -49,6 +58,8 @@ final class AppViewModel: ObservableObject {
         toolLocator: ToolLocator = ToolLocator(),
         startupService: StartupService = StartupService(),
         shortcutService: ShortcutService = ShortcutService(),
+        appUpdateService: AppUpdateService? = nil,
+        jobStore: DownloadJobStore? = nil,
         nowProvider: @escaping () -> Date = Date.init,
         alertPresenter: @escaping @MainActor (String, String) -> Void = AppViewModel.defaultAlertPresenter
     ) {
@@ -58,9 +69,21 @@ final class AppViewModel: ObservableObject {
         self.toolLocator = toolLocator
         self.startupService = startupService
         self.shortcutService = shortcutService
+        let resolvedAppUpdateService = appUpdateService ?? AppUpdateService(startingUpdater: false)
+        let resolvedJobStore = jobStore ?? AppViewModel.makeDefaultJobStore()
+        self.appUpdateService = resolvedAppUpdateService
+        self.jobStore = resolvedJobStore
+        self.queueScheduler = resolvedJobStore.map(QueueScheduler.init)
         self.nowProvider = nowProvider
         self.alertPresenter = alertPresenter
+        self.engineUpdateService = AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
         self.settingsStore.model.startAtLogin = startupService.isEnabled
+        self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
+        self.engineVersion = AppViewModel.detectBundledEngineVersion(
+            channel: settingsStore.model.engineChannel,
+            installCoordinator: engineInstallCoordinator
+        )
+        restorePersistedQueue()
         refreshLocalRecommendation()
     }
 
@@ -302,8 +325,9 @@ final class AppViewModel: ObservableObject {
         }
         do {
             let tools = try toolLocator.locate()
-            self.toolPaths = tools
-            enqueue(urls: analysis.readyLinks, tools: tools)
+            let preferredTools = applyManagedEnginePreference(tools: tools)
+            self.toolPaths = preferredTools
+            enqueue(urls: analysis.readyLinks, tools: preferredTools)
         } catch {
             lastErrorMessage = error.localizedDescription
             lastErrorCategory = .missingTool
@@ -333,6 +357,7 @@ final class AppViewModel: ObservableObject {
         guard queueItems[index].state == .failed || queueItems[index].state == .canceled else { return }
         queueItems[index].state = .queued
         queueItems[index].lastErrorMessage = nil
+        try? jobStore?.updateState(jobID: itemID, state: .queued, lastError: nil)
         stopQueueAfterCurrent = false
         isQueuePaused = false
         isQueueRunning = true
@@ -343,6 +368,7 @@ final class AppViewModel: ObservableObject {
         for index in queueItems.indices where queueItems[index].state == .failed {
             queueItems[index].state = .queued
             queueItems[index].lastErrorMessage = nil
+            try? jobStore?.updateState(jobID: queueItems[index].id, state: .queued, lastError: nil)
         }
         stopQueueAfterCurrent = false
         isQueuePaused = false
@@ -357,6 +383,7 @@ final class AppViewModel: ObservableObject {
             cancel()
             return
         }
+        try? queueScheduler?.markCanceled(jobID: itemID)
         queueItems.removeAll { $0.id == itemID }
         queuedJobsByID[itemID] = nil
         if activeQueueID == itemID {
@@ -375,6 +402,7 @@ final class AppViewModel: ObservableObject {
         case .fast:
             settingsStore.model.mediaType = .videoWithAudio
             settingsStore.model.videoQuality = .max720
+            settingsStore.model.outputRecipe = .defaultVideo
             settingsStore.model.performanceProfile = .batterySaver
             settingsStore.model.concurrentDownloads = 1
             settingsStore.model.fragments = 4
@@ -382,6 +410,7 @@ final class AppViewModel: ObservableObject {
         case .balanced:
             settingsStore.model.mediaType = .videoWithAudio
             settingsStore.model.videoQuality = .max1080
+            settingsStore.model.outputRecipe = .defaultVideo
             settingsStore.model.performanceProfile = .balanced
             settingsStore.model.concurrentDownloads = 2
             settingsStore.model.fragments = 16
@@ -389,6 +418,7 @@ final class AppViewModel: ObservableObject {
         case .bestQuality:
             settingsStore.model.mediaType = .videoWithAudio
             settingsStore.model.videoQuality = .best
+            settingsStore.model.outputRecipe = .defaultVideo
             settingsStore.model.performanceProfile = .highThroughput
             settingsStore.model.concurrentDownloads = 3
             settingsStore.model.fragments = 24
@@ -396,6 +426,7 @@ final class AppViewModel: ObservableObject {
         case .audioOnly:
             settingsStore.model.mediaType = .audioOnly
             settingsStore.model.audioFormat = .mp3
+            settingsStore.model.outputRecipe = .defaultAudio
             settingsStore.model.performanceProfile = .balanced
             settingsStore.model.concurrentDownloads = 2
             settingsStore.model.fragments = 12
@@ -428,14 +459,18 @@ final class AppViewModel: ObservableObject {
 
     func errorCategoryTitle(_ category: DownloadErrorCategory) -> String {
         switch category {
+        case .auth:
+            return "Authentication issue"
+        case .network:
+            return "Network issue"
+        case .extractor:
+            return "Extractor issue"
+        case .disk:
+            return "Disk issue"
+        case .postprocess:
+            return "Post-processing issue"
         case .missingTool:
             return "Missing tool"
-        case .authCookies:
-            return "Auth/cookies issue"
-        case .network:
-            return "Network error"
-        case .formatUnavailable:
-            return "Format unavailable"
         case .unknown:
             return "Unexpected error"
         }
@@ -443,33 +478,48 @@ final class AppViewModel: ObservableObject {
 
     func errorActionTitle(_ category: DownloadErrorCategory) -> String {
         switch category {
+        case .auth:
+            return "Open cookies settings"
+        case .network:
+            return "Retry with fewer connections"
+        case .extractor:
+            return "Update engine now"
+        case .disk:
+            return "Open output folder"
+        case .postprocess:
+            return "Open support bundle"
         case .missingTool:
             return "Fix tools"
-        case .authCookies:
-            return "Open cookies help"
-        case .network:
-            return "Network help"
-        case .formatUnavailable:
-            return "Use safer format"
         case .unknown:
-            return "Open log"
+            return "Open support bundle"
         }
     }
 
     func performErrorAction(for category: DownloadErrorCategory) {
         switch category {
+        case .auth:
+            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")!)
+        case .network:
+            settingsStore.model.concurrentDownloads = 1
+            settingsStore.model.fragments = min(settingsStore.model.fragments, 8)
+            settingsStore.model.aria2cConnections = min(settingsStore.model.aria2cConnections, 4)
+        case .extractor:
+            Task { await checkForEngineUpdate() }
+        case .disk:
+            NSWorkspace.shared.open(URL(fileURLWithPath: settingsStore.model.outputFolder))
+        case .postprocess:
+            if let bundle = exportSupportBundle() {
+                NSWorkspace.shared.open(bundle)
+            }
         case .missingTool:
             requestOnboarding()
             installDependencies(mode: .missingOnly)
-        case .authCookies:
-            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")!)
-        case .network:
-            NSWorkspace.shared.open(URL(string: "https://support.apple.com/guide/mac-help/if-your-mac-cant-connect-to-the-internet-mchl1f198726/mac")!)
-        case .formatUnavailable:
-            settingsStore.model.compatibility = .default
-            settingsStore.model.videoQuality = .max720
         case .unknown:
-            viewLog()
+            if let bundle = exportSupportBundle() {
+                NSWorkspace.shared.open(bundle)
+            } else {
+                viewLog()
+            }
         }
     }
 
@@ -592,10 +642,113 @@ final class AppViewModel: ObservableObject {
         NotificationCenter.default.post(name: AppViewModel.openOnboardingNotification, object: nil)
     }
 
+    func checkForAppUpdates() {
+        appUpdateService.checkForUpdates()
+    }
+
+    func triggerEngineUpdateCheck() {
+        Task { await checkForEngineUpdate() }
+    }
+
+    func triggerEngineUpdateApply() {
+        Task { await applyPendingEngineUpdate() }
+    }
+
+    private func checkForEngineUpdate() async {
+        guard let engineUpdateService else {
+            engineUpdateStatus = "Engine updater unavailable"
+            return
+        }
+        engineUpdateStatus = "Checking engine updates..."
+        do {
+            let etag = try jobStore?.fetchEngineETag(channel: settingsStore.model.engineChannel)
+            let result = try await engineUpdateService.checkLatestRelease(channel: settingsStore.model.engineChannel, etag: etag)
+            switch result {
+            case .upToDate(let refreshedETag):
+                pendingEngineRelease = nil
+                if let refreshedETag {
+                    try? jobStore?.upsertEngineUpdateState(
+                        channel: settingsStore.model.engineChannel,
+                        version: engineVersion,
+                        etag: refreshedETag
+                    )
+                }
+                engineUpdateStatus = "Engine is up to date"
+            case .updateAvailable(let descriptor):
+                pendingEngineRelease = descriptor
+                engineUpdateStatus = "Engine update available: \(descriptor.version)"
+            }
+        } catch {
+            try? jobStore?.incrementTelemetryCounter(named: "engine_update_failure")
+            engineUpdateStatus = "Engine update check failed"
+        }
+    }
+
+    private func applyPendingEngineUpdate() async {
+        guard let engineUpdateService, let release = pendingEngineRelease else { return }
+        engineUpdateStatus = "Installing engine update..."
+        do {
+            _ = try await engineUpdateService.applyUpdate(release, channel: settingsStore.model.engineChannel)
+            pendingEngineRelease = nil
+            engineVersion = release.version
+            engineUpdateStatus = "Engine updated to \(release.version)"
+            try? jobStore?.upsertEngineUpdateState(
+                channel: settingsStore.model.engineChannel,
+                version: release.version,
+                etag: release.etag
+            )
+        } catch {
+            try? jobStore?.incrementTelemetryCounter(named: "engine_update_failure")
+            engineUpdateStatus = "Engine update failed"
+        }
+    }
+
+    private func applyManagedEnginePreference(tools: ToolPaths) -> ToolPaths {
+        let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+        guard FileManager.default.isExecutableFile(atPath: managedURL.path) else {
+            return tools
+        }
+        return ToolPaths(ytDlp: managedURL, ffmpeg: tools.ffmpeg, aria2c: tools.aria2c)
+    }
+
+    private func restorePersistedQueue() {
+        guard let stored = try? jobStore?.fetchPendingJobs() else { return }
+        for item in stored {
+            queuedJobsByID[item.job.id] = item.job
+        }
+        queueItems = stored.map {
+            QueueItem(
+                id: $0.job.id,
+                url: $0.job.urls.first ?? "",
+                createdAt: $0.job.createdAt,
+                attemptCount: $0.attemptCount,
+                state: mapLifecycleStateToQueueItemState($0.state),
+                lastErrorMessage: $0.lastError
+            )
+        }
+        isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+    }
+
+    private func mapLifecycleStateToQueueItemState(_ state: DownloadJobLifecycleState) -> QueueItemState {
+        switch state {
+        case .queued:
+            return .queued
+        case .preparing, .downloading, .postprocessing:
+            return .running
+        case .completed:
+            return .success
+        case .failed:
+            return .failed
+        case .canceled:
+            return .canceled
+        }
+    }
+
     private func debugInfoPayload() -> String {
         let scan = currentToolScan(forceRefresh: true)
         let required = missingRequiredTools(from: scan)
         let optional = missingOptionalTools(from: scan)
+        let telemetryCounters = (try? jobStore?.fetchTelemetryCounters()) ?? [:]
         let launchSnapshot = LaunchPerformanceTracker.shared.snapshot()
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
@@ -611,6 +764,10 @@ final class AppViewModel: ObservableObject {
             "startAtLogin active: \(startupService.isEnabled)",
             "hidePersonalInformation: \(settingsStore.model.hidePersonalInformation)",
             "Queue size: \(queueItems.count)",
+            "Engine channel: \(settingsStore.model.engineChannel.rawValue)",
+            "Engine version: \(engineVersion)",
+            "Engine update status: \(engineUpdateStatus)",
+            "Telemetry counters: \(telemetryCounters)",
             "Last line: \(sanitizeSensitiveText(runner.lastLine))",
             "Local recommendation: \(localRecommendationSummary)"
         ]
@@ -661,10 +818,12 @@ final class AppViewModel: ObservableObject {
                 lastErrorCategory = .unknown
                 continue
             }
-            queuedJobsByID[job.id] = job
+            var mutableJob = job
+            mutableJob.lifecycleState = .queued
+            queuedJobsByID[mutableJob.id] = mutableJob
             queueItems.append(
                 QueueItem(
-                    id: job.id,
+                    id: mutableJob.id,
                     url: url,
                     createdAt: Date(),
                     attemptCount: 0,
@@ -672,6 +831,7 @@ final class AppViewModel: ObservableObject {
                     lastErrorMessage: nil
                 )
             )
+            try? queueScheduler?.enqueue(mutableJob)
             queuedAny = true
         }
         if queuedAny {
@@ -715,6 +875,9 @@ final class AppViewModel: ObservableObject {
             activeQueueID = nil
             return
         }
+        try? queueScheduler?.incrementAttempt(jobID: queueItemID)
+        try? queueScheduler?.markPreparing(jobID: queueItemID)
+        try? queueScheduler?.markDownloading(jobID: queueItemID)
 
         currentJob = job
         recentJobs.append(job)
@@ -744,6 +907,7 @@ final class AppViewModel: ObservableObject {
             queueItems[index].lastErrorMessage = nil
             lastErrorMessage = nil
             lastErrorCategory = nil
+            try? queueScheduler?.markCompleted(jobID: id)
             if job.openFolderWhenDone {
                 NSWorkspace.shared.open(URL(fileURLWithPath: job.outputFolder))
             }
@@ -758,6 +922,7 @@ final class AppViewModel: ObservableObject {
                 queueItems[index].lastErrorMessage = nil
                 lastErrorMessage = nil
                 lastErrorCategory = nil
+                try? queueScheduler?.markCanceled(jobID: id)
                 break
             }
 
@@ -766,6 +931,7 @@ final class AppViewModel: ObservableObject {
             lastErrorMessage = error.localizedDescription
             let category = categorizeError(error: error, lastLine: runner.lastLine)
             lastErrorCategory = category
+            try? queueScheduler?.markFailed(jobID: id, message: error.localizedDescription)
             DownloadNotificationService.shared.notifyFailure(message: error.localizedDescription, logPath: logURL.path)
         }
     }
@@ -776,13 +942,19 @@ final class AppViewModel: ObservableObject {
             return .missingTool
         }
         if combined.contains("cookie") || combined.contains("sign in") || combined.contains("login") || combined.contains("403") {
-            return .authCookies
+            return .auth
         }
         if combined.contains("network") || combined.contains("timed out") || combined.contains("connection") || combined.contains("temporary failure") {
             return .network
         }
-        if combined.contains("requested format is not available") || combined.contains("format not available") {
-            return .formatUnavailable
+        if combined.contains("extractor") || combined.contains("unsupported url") || combined.contains("unable to extract") {
+            return .extractor
+        }
+        if combined.contains("no space left") || combined.contains("disk full") || combined.contains("permission denied") {
+            return .disk
+        }
+        if combined.contains("ffmpeg") || combined.contains("post-process") || combined.contains("postprocess") {
+            return .postprocess
         }
         return .unknown
     }
@@ -942,6 +1114,64 @@ final class AppViewModel: ObservableObject {
         alert.informativeText = message
         alert.addButton(withTitle: "OK")
         alert.runModal()
+    }
+
+    private static func makeDefaultJobStore() -> DownloadJobStore? {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dbURL = appSupport
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("jobs.sqlite")
+        return try? DownloadJobStore(databaseURL: dbURL)
+    }
+
+    private static func makeEngineUpdateService(installCoordinator: EngineInstallCoordinator) -> EngineUpdateService? {
+        guard
+            let manifestURL = Bundle.main.url(forResource: "engine-manifest", withExtension: "json"),
+            let manifestData = try? Data(contentsOf: manifestURL),
+            let verifier = try? EngineManifestVerifier(manifestData: manifestData)
+        else {
+            return nil
+        }
+        return EngineUpdateService(
+            fileManager: .default,
+            urlSession: .shared,
+            manifestVerifier: verifier,
+            installCoordinator: installCoordinator,
+            nowProvider: Date.init
+        )
+    }
+
+    private static func detectBundledEngineVersion(
+        channel: EngineChannel,
+        installCoordinator: EngineInstallCoordinator
+    ) -> String {
+        let binaryURL = installCoordinator.activeBinaryURL(for: channel)
+        guard FileManager.default.isExecutableFile(atPath: binaryURL.path) else {
+            return "system"
+        }
+        let process = Process()
+        process.executableURL = binaryURL
+        process.arguments = ["--version"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = Pipe()
+        do {
+            try process.run()
+        } catch {
+            return "managed"
+        }
+
+        let deadline = Date().addingTimeInterval(6)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        if process.isRunning {
+            process.terminate()
+        }
+        process.waitUntilExit()
+        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (output?.isEmpty == false ? output! : "managed")
     }
 
     static func sanitizeSensitiveTextForSupport(_ input: String) -> String {

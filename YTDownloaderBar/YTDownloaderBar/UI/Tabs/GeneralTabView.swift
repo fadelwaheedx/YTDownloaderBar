@@ -17,6 +17,19 @@ struct GeneralTabView: View {
             Toggle("Hide personal information", isOn: settings.hidePersonalInformation)
             DSHelperText(text: "Obscure personal fields in menu and status views.")
 
+            Toggle("Clipboard monitoring", isOn: Binding(
+                get: { settings.clipboardMonitor.wrappedValue.enabled },
+                set: {
+                    var next = settings.clipboardMonitor.wrappedValue
+                    next.enabled = $0
+                    settings.clipboardMonitor.wrappedValue = next
+                }
+            ))
+            DSHelperText(text: "Automatically detect copied URLs. This can be toggled from the menu bar at any time.")
+
+            Toggle("Share minimal telemetry (opt-in)", isOn: settings.telemetryOptIn)
+            DSHelperText(text: "Stores local-only counters for engine-update failures and diagnostics.")
+
             Toggle("Show onboarding on next launch", isOn: Binding(
                 get: { !viewModel.settingsStore.didCompleteOnboarding },
                 set: { viewModel.settingsStore.didCompleteOnboarding = !$0 }

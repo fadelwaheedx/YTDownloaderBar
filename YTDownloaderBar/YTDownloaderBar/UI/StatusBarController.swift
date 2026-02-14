@@ -6,7 +6,7 @@ import Combine
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
-    private let viewModel = AppViewModel()
+    private let viewModel = AppViewModel(appUpdateService: AppUpdateService(startingUpdater: true))
     private let interactionPresenter = AppInteractionPresenter()
     private let panelWindowController: PanelWindowController
     private lazy var onboardingWindowController: OnboardingWindowController = {
@@ -25,11 +25,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var statusSummaryItem: NSMenuItem?
     private var pasteItem: NSMenuItem?
     private var clipboardItem: NSMenuItem?
+    private var clipboardMonitoringItem: NSMenuItem?
     private var recoveryItem: NSMenuItem?
     private var startStopItem: NSMenuItem?
     private var viewLogItem: NSMenuItem?
+    private var clipboardMonitorTimer: Timer?
+    private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
+    private var lastClipboardHash: String?
+    private var lastClipboardObservedAt: Date = .distantPast
 
     deinit {
+        clipboardMonitorTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
         AppCommandBus.shared.startDownloadFromClipboard = nil
         AppCommandBus.shared.openPanel = nil
@@ -101,6 +107,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         clipboardItem.target = self
         menu.addItem(clipboardItem)
         self.clipboardItem = clipboardItem
+
+        let clipboardMonitoringItem = NSMenuItem(title: "Clipboard Monitoring: On", action: #selector(toggleClipboardMonitoring), keyEquivalent: "")
+        clipboardMonitoringItem.target = self
+        menu.addItem(clipboardMonitoringItem)
+        self.clipboardMonitoringItem = clipboardMonitoringItem
 
         let recoveryItem = NSMenuItem(title: "Recovery", action: #selector(runRecovery), keyEquivalent: "")
         recoveryItem.target = self
@@ -190,7 +201,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 onOpenMenu: { [weak self] in self?.openPanelFromShortcut() },
                 onPasteTrimmed: { [weak self] in self?.viewModel.startFromClipboard() }
             )
+            self.refreshClipboardMonitoring()
         }.store(in: &cancellables)
+        refreshClipboardMonitoring()
     }
 
     private func refreshStatusSurfaces() {
@@ -338,6 +351,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         viewModel.startFromClipboard()
     }
 
+    @objc private func toggleClipboardMonitoring() {
+        var next = viewModel.settingsStore.model.clipboardMonitor
+        next.enabled.toggle()
+        viewModel.settingsStore.model.clipboardMonitor = next
+    }
+
     @objc private func startStop() {
         if viewModel.runner.state == .running || viewModel.runner.state == .canceling {
             viewModel.cancel()
@@ -432,6 +451,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         startStopItem?.title = isRunning ? "Stop" : "Start"
         pasteItem?.isEnabled = !isRunning
         clipboardItem?.isEnabled = !isRunning
+        clipboardMonitoringItem?.title = viewModel.settingsStore.model.clipboardMonitor.enabled ? "Clipboard Monitoring: On" : "Clipboard Monitoring: Off"
         viewLogItem?.isEnabled = viewModel.currentJob != nil
         recoveryItem?.title = glance.recoveryTitle ?? "Recovery Unavailable"
         recoveryItem?.isEnabled = glance.recoveryTitle != nil
@@ -496,6 +516,58 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         if alert.runModal() == .alertFirstButtonReturn {
             viewModel.startDownload(urls: analysis.readyLinks)
         }
+    }
+
+    private func refreshClipboardMonitoring() {
+        clipboardMonitorTimer?.invalidate()
+        clipboardMonitorTimer = nil
+        guard viewModel.settingsStore.model.clipboardMonitor.enabled else { return }
+
+        clipboardMonitorTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.pollClipboard()
+        }
+        if let timer = clipboardMonitorTimer {
+            RunLoop.main.add(timer, forMode: .common)
+        }
+    }
+
+    private func pollClipboard() {
+        let monitor = viewModel.settingsStore.model.clipboardMonitor
+        let pasteboard = NSPasteboard.general
+        guard pasteboard.changeCount != lastPasteboardChangeCount else { return }
+        lastPasteboardChangeCount = pasteboard.changeCount
+
+        let raw = pasteboard.string(forType: .string) ?? ""
+        let urls = URLParser.split(raw: raw)
+        guard !urls.isEmpty else { return }
+
+        let allowedURLs = urls.filter { isClipboardURLAllowed($0, monitor: monitor) }
+        guard !allowedURLs.isEmpty else { return }
+
+        let hashInput = allowedURLs.joined(separator: "|")
+        let hash = SHA256Hasher.hexDigest(data: Data(hashInput.utf8))
+        let dedupeWindow = TimeInterval(max(1, monitor.dedupeWindowSeconds))
+        if hash == lastClipboardHash && Date().timeIntervalSince(lastClipboardObservedAt) < dedupeWindow {
+            return
+        }
+        lastClipboardHash = hash
+        lastClipboardObservedAt = Date()
+        viewModel.startDownload(urls: allowedURLs)
+    }
+
+    private func isClipboardURLAllowed(_ urlString: String, monitor: ClipboardMonitorSettings) -> Bool {
+        guard let host = URLComponents(string: urlString)?.host?.lowercased() else {
+            return false
+        }
+        let denied = monitor.denylist.map { $0.lowercased() }
+        if denied.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
+            return false
+        }
+        let allowed = monitor.allowlist.map { $0.lowercased() }
+        if allowed.isEmpty {
+            return true
+        }
+        return allowed.contains(where: { host == $0 || host.hasSuffix(".\($0)") })
     }
 }
 

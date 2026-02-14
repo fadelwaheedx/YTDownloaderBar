@@ -43,8 +43,26 @@ final class AppViewModelInstallStateTests: XCTestCase {
             recentJobs: recentJobs,
             toolLocator: locator,
             startupService: startup,
+            jobStore: makeIsolatedJobStore(),
             nowProvider: nowProvider
         )
+    }
+
+    private func makeIsolatedJobStore(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> DownloadJobStore {
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("queue-store-\(UUID().uuidString).sqlite3")
+        do {
+            return try DownloadJobStore(databaseURL: dbURL)
+        } catch {
+            XCTFail("Failed to create isolated job store: \(error)", file: file, line: line)
+            return try! DownloadJobStore(
+                databaseURL: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("queue-store-fallback-\(UUID().uuidString).sqlite3")
+            )
+        }
     }
 
     private func appSupportLogsDirectory() -> URL {
@@ -594,20 +612,16 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let viewModel = makeViewModel {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
         }
-        viewModel.settingsStore.model.videoQuality = .best
-        viewModel.settingsStore.model.compatibility = .forceH264Recode
-        viewModel.lastErrorCategory = .formatUnavailable
-        viewModel.lastErrorMessage = "Requested format not available"
+        viewModel.lastErrorCategory = .extractor
+        viewModel.lastErrorMessage = "Extractor error"
 
         XCTAssertEqual(viewModel.menuBarGlanceState.phase, .needsAttention)
-        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Format unavailable")
-        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Use safer format")
+        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Extractor issue")
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Update engine now")
 
         let handled = viewModel.performMenuBarRecoveryAction()
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(viewModel.settingsStore.model.videoQuality, .max720)
-        XCTAssertEqual(viewModel.settingsStore.model.compatibility, .default)
     }
 
     func testMenuBarGlanceErrorCategoryTakesPriorityOverFailedCount() {
@@ -621,21 +635,23 @@ final class AppViewModelInstallStateTests: XCTestCase {
         viewModel.lastErrorMessage = "Timeout"
 
         XCTAssertEqual(viewModel.menuBarGlanceState.phase, .needsAttention)
-        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Network error")
-        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Network help")
+        XCTAssertEqual(viewModel.menuBarGlanceState.detailText, "Needs Attention: Network issue")
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Retry with fewer connections")
     }
 
-    func testFormatUnavailableErrorActionSetsSaferDefaults() {
+    func testNetworkErrorActionReducesParallelism() {
         let viewModel = makeViewModel {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
         }
-        viewModel.settingsStore.model.videoQuality = .best
-        viewModel.settingsStore.model.compatibility = .forceH264Recode
+        viewModel.settingsStore.model.concurrentDownloads = 6
+        viewModel.settingsStore.model.fragments = 24
+        viewModel.settingsStore.model.aria2cConnections = 12
 
-        viewModel.performErrorAction(for: .formatUnavailable)
+        viewModel.performErrorAction(for: .network)
 
-        XCTAssertEqual(viewModel.settingsStore.model.videoQuality, .max720)
-        XCTAssertEqual(viewModel.settingsStore.model.compatibility, .default)
+        XCTAssertEqual(viewModel.settingsStore.model.concurrentDownloads, 1)
+        XCTAssertEqual(viewModel.settingsStore.model.fragments, 8)
+        XCTAssertEqual(viewModel.settingsStore.model.aria2cConnections, 4)
     }
 
     func testCancelStopsQueueAfterCurrentItem() {
@@ -724,6 +740,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
             settingsStore: settings,
             toolLocator: locator,
             startupService: startup,
+            jobStore: makeIsolatedJobStore(),
             alertPresenter: { title, message in
                 presentedAlert = (title, message)
             }
@@ -759,6 +776,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
             settingsStore: settings,
             toolLocator: locator,
             startupService: startup,
+            jobStore: makeIsolatedJobStore(),
             alertPresenter: { _, _ in
                 alertCount += 1
             }

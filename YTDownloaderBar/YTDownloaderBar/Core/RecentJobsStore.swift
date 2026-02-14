@@ -16,7 +16,8 @@ final class RecentJobsStore {
             let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             let dir = appSupport.appendingPathComponent("YTDownloaderBar", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            self.url = dir.appendingPathComponent("recent_jobs.json")
+            // v2 path intentionally ignores legacy queue/history payloads for clean-reset migration.
+            self.url = dir.appendingPathComponent("recent_jobs_v2.json")
         }
     }
 

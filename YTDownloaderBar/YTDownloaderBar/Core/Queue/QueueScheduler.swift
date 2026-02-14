@@ -1,0 +1,73 @@
+import Foundation
+
+final class QueueScheduler {
+    private let store: DownloadJobStore
+
+    init(store: DownloadJobStore) {
+        self.store = store
+    }
+
+    func restorePendingQueueItems() throws -> [QueueItem] {
+        try store.fetchPendingJobs().map { persisted in
+            QueueItem(
+                id: persisted.job.id,
+                url: persisted.job.urls.first ?? "",
+                createdAt: persisted.job.createdAt,
+                attemptCount: persisted.attemptCount,
+                state: mapLifecycleToQueueState(persisted.state),
+                lastErrorMessage: persisted.lastError
+            )
+        }
+    }
+
+    func enqueue(_ job: DownloadJob) throws {
+        try store.enqueue(job)
+    }
+
+    func nextRunnableJob() throws -> PersistedDownloadJob? {
+        try store.fetchPendingJobs().first
+    }
+
+    func markPreparing(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .preparing, lastError: nil)
+    }
+
+    func markDownloading(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .downloading, lastError: nil)
+    }
+
+    func markPostProcessing(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .postprocessing, lastError: nil)
+    }
+
+    func markCompleted(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .completed, lastError: nil)
+    }
+
+    func markFailed(jobID: UUID, message: String) throws {
+        try store.updateState(jobID: jobID, state: .failed, lastError: message)
+    }
+
+    func markCanceled(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .canceled, lastError: nil)
+    }
+
+    func incrementAttempt(jobID: UUID) throws {
+        try store.incrementAttempt(jobID: jobID)
+    }
+
+    private func mapLifecycleToQueueState(_ state: DownloadJobLifecycleState) -> QueueItemState {
+        switch state {
+        case .queued:
+            return .queued
+        case .preparing, .downloading, .postprocessing:
+            return .running
+        case .completed:
+            return .success
+        case .failed:
+            return .failed
+        case .canceled:
+            return .canceled
+        }
+    }
+}

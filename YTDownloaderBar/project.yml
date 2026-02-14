@@ -8,6 +8,11 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: 14.0
     CODE_SIGN_STYLE: Automatic
 
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle.git
+    from: 2.6.4
+
 configs:
   Debug: debug
   Release: release
@@ -25,10 +30,15 @@ targets:
         PRODUCT_NAME: "YT Downloader"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: YTDownloaderBar/Resources/Info.plist
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lsqlite3"
       configs:
         Release:
           ENABLE_HARDENED_RUNTIME: YES
-    dependencies: []
+    dependencies:
+      - package: Sparkle
+        product: Sparkle
 
   YTDownloaderBarTests:
     type: bundle.unit-test
