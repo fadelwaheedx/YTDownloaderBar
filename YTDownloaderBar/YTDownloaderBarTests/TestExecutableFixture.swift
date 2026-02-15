@@ -1,0 +1,134 @@
+import Foundation
+import XCTest
+
+enum TestExecutableFixture {
+    static func make(named: String, file: StaticString = #filePath, line: UInt = #line) -> URL {
+        let targetURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yt-dlp-fixture-\(named)-\(UUID().uuidString).sh")
+
+        let script = scriptContents(named: named)
+        let created = FileManager.default.createFile(
+            atPath: targetURL.path,
+            contents: Data(script.utf8),
+            attributes: [.posixPermissions: 0o755]
+        )
+
+        guard created else {
+            XCTFail("Failed to create fixture script \(named)", file: file, line: line)
+            return URL(fileURLWithPath: "/usr/bin/false")
+        }
+        return targetURL
+    }
+
+    private static func scriptContents(named: String) -> String {
+        switch named {
+        case "yt-dlp-stub":
+            return baseStub(forceNoConcurrent: false)
+        case "yt-dlp-stub-no-concurrent":
+            return baseStub(forceNoConcurrent: true)
+        case "yt-dlp-stub-hang-help":
+            return """
+#!/bin/bash
+
+if [[ "$1" == "--help" ]]; then
+  sleep 30
+  echo "--concurrent-downloads"
+  exit 0
+fi
+
+echo "[download] 100.0% of 10.00MiB at 1.00MiB/s ETA 00:00"
+exit 0
+"""
+        default:
+            return """
+#!/bin/bash
+echo "Unknown test fixture: \(named)" >&2
+exit 1
+"""
+        }
+    }
+
+    private static func baseStub(forceNoConcurrent: Bool) -> String {
+        let prefix = forceNoConcurrent ? "export YT_DLP_STUB_NO_CONCURRENT=1\n\n" : ""
+        return """
+#!/bin/bash
+
+\(prefix)if [[ "$0" == *"no-concurrent"* ]]; then
+  export YT_DLP_STUB_NO_CONCURRENT=1
+fi
+
+if [[ "$1" == "--help" ]]; then
+  if [[ -z "$YT_DLP_STUB_NO_CONCURRENT" ]]; then
+    echo "--concurrent-downloads"
+  fi
+  exit 0
+fi
+
+# Simulate flat playlist
+if [[ "$*" == *"--flat-playlist"*"--print"*"url"* ]]; then
+  if [[ "$*" == *"playlist-slow"* ]]; then
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=slow-item-2"
+    echo "https://youtu.be/dQw4w9WgXcQ?stub=slow-item-3"
+  elif [[ "$*" == *"playlist-stderr"* ]]; then
+    echo "WARNING: simulated playlist warning" >&2
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
+  elif [[ "$*" == *"playlist-fail"* ]]; then
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=dQw4w9WgXcQ&stub=fail-item"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
+  elif [[ "$*" == *"playlist-burst-fail"* ]]; then
+    for i in {1..12}; do
+      if [[ $i -le 9 ]]; then
+        echo "https://www.youtube.com/watch?v=burst$i&stub=burst-fail-$i"
+      else
+        echo "https://www.youtube.com/watch?v=burst$i&stub=burst-ok-$i"
+      fi
+    done
+  else
+    echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
+    echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
+  fi
+  exit 0
+fi
+
+# Tag each item execution so integration tests can assert how many workers actually started.
+echo "BEGIN-ITEM $*"
+
+# Simulate failure for selected URLs
+if [[ "$*" == *"fail-item"* ]] || [[ "$*" == *"force-fail"* ]] || [[ "$*" == *"burst-fail-"* ]]; then
+  if [[ "$*" == *"burst-fail-"* ]]; then
+    sleep 0.05
+  fi
+  echo "ERROR: simulated failure for test"
+  exit 1
+fi
+
+# Simulate an EOF tail without newline.
+if [[ "$*" == *"eof-tail"* ]]; then
+  for i in {1..3}; do
+    echo "[download] $((i*30)).0% of 10.00MiB at 1.00MiB/s ETA 00:0$((3-i))"
+    sleep 0.01
+  done
+  printf "TAIL_NO_NEWLINE_MARKER"
+  exit 0
+fi
+
+# Simulate slow vs. normal download
+if [[ "$*" == *"slow-item"* ]]; then
+  for i in {1..10}; do
+    echo "[download] $((i*10)).0% of 10.00MiB at 1.00MiB/s ETA 00:0$((10-i))"
+    sleep 0.15
+  done
+else
+  for i in {1..3}; do
+    echo "[download] $((i*30)).0% of 10.00MiB at 1.00MiB/s ETA 00:0$((3-i))"
+    sleep 0.01
+  done
+fi
+
+exit 0
+"""
+    }
+}

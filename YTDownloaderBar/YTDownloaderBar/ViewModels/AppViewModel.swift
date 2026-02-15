@@ -31,10 +31,11 @@ final class AppViewModel: ObservableObject {
     let startupService: StartupService
     let shortcutService: ShortcutService
     let appUpdateService: AppUpdateService
-    private let engineUpdateService: EngineUpdateService?
+    private let engineUpdateService: EngineUpdating?
     private let engineInstallCoordinator = EngineInstallCoordinator()
     private let alertPresenter: @MainActor (String, String) -> Void
     private let nowProvider: () -> Date
+    private let automaticEngineChecksEnabled: Bool
 
     private var toolPaths: ToolPaths?
     private var installProcess: Process?
@@ -43,6 +44,7 @@ final class AppViewModel: ObservableObject {
     private let jobStore: DownloadJobStore?
     private var queueScheduler: QueueScheduler?
     private var pendingEngineRelease: EngineReleaseDescriptor?
+    private var pendingEngineChannel: EngineChannel?
     private var activeQueueID: UUID?
     private var stopQueueAfterCurrent = false
     private var cancellables = Set<AnyCancellable>()
@@ -62,6 +64,8 @@ final class AppViewModel: ObservableObject {
         startupService: StartupService = StartupService(),
         shortcutService: ShortcutService = ShortcutService(),
         appUpdateService: AppUpdateService? = nil,
+        engineUpdateService: EngineUpdating? = nil,
+        enableAutomaticEngineChecks: Bool = true,
         jobStore: DownloadJobStore? = nil,
         nowProvider: @escaping () -> Date = Date.init,
         alertPresenter: @escaping @MainActor (String, String) -> Void = AppViewModel.defaultAlertPresenter
@@ -79,7 +83,8 @@ final class AppViewModel: ObservableObject {
         self.queueScheduler = resolvedJobStore.map(QueueScheduler.init)
         self.nowProvider = nowProvider
         self.alertPresenter = alertPresenter
-        self.engineUpdateService = AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
+        self.automaticEngineChecksEnabled = enableAutomaticEngineChecks
+        self.engineUpdateService = engineUpdateService ?? AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
         self.appUpdateStatus = resolvedAppUpdateService.availabilityDescription
@@ -90,8 +95,12 @@ final class AppViewModel: ObservableObject {
         restorePersistedQueue()
         cleanupTemporaryArtifactsOnLaunch()
         bindRunnerState()
+        bindSettingsState()
         refreshLocalRecommendation()
         startNextQueuedJobIfNeeded()
+        if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
+            triggerEngineUpdateCheck()
+        }
     }
 
     var installerUIState: InstallerUIState {
@@ -260,12 +269,12 @@ final class AppViewModel: ObservableObject {
     func performMenuBarRecoveryAction(openPanel: (() -> Void)? = nil) -> Bool {
         switch menuBarGlanceState.phase {
         case .needsAttention:
-            if queueFailedCount > 0 {
-                retryAllFailed()
-                return true
-            }
             if let category = lastErrorCategory {
                 performErrorAction(for: category)
+                return true
+            }
+            if queueFailedCount > 0 {
+                retryAllFailed()
                 return true
             }
             openPanel?()
@@ -486,7 +495,7 @@ final class AppViewModel: ObservableObject {
     func errorActionTitle(_ category: DownloadErrorCategory) -> String {
         switch category {
         case .auth:
-            return "Open cookies settings"
+            return "Open cookie help"
         case .network:
             return "Retry with fewer connections"
         case .extractor:
@@ -667,16 +676,18 @@ final class AppViewModel: ObservableObject {
             engineUpdateStatus = "Engine updater unavailable"
             return
         }
+        let selectedChannel = settingsStore.model.engineChannel
         engineUpdateStatus = "Checking engine updates..."
         do {
-            let etag = try jobStore?.fetchEngineETag(channel: settingsStore.model.engineChannel)
-            let result = try await engineUpdateService.checkLatestRelease(channel: settingsStore.model.engineChannel, etag: etag)
+            let etag = try jobStore?.fetchEngineETag(channel: selectedChannel)
+            let result = try await engineUpdateService.checkLatestRelease(channel: selectedChannel, etag: etag)
             switch result {
             case .upToDate(let refreshedETag):
                 pendingEngineRelease = nil
+                pendingEngineChannel = nil
                 if let refreshedETag {
                     try? jobStore?.upsertEngineUpdateState(
-                        channel: settingsStore.model.engineChannel,
+                        channel: selectedChannel,
                         version: engineVersion,
                         etag: refreshedETag
                     )
@@ -684,7 +695,8 @@ final class AppViewModel: ObservableObject {
                 engineUpdateStatus = "Engine is up to date"
             case .updateAvailable(let descriptor):
                 pendingEngineRelease = descriptor
-                engineUpdateStatus = "Engine update available: \(descriptor.version)"
+                pendingEngineChannel = selectedChannel
+                engineUpdateStatus = "Engine update available (\(selectedChannel.rawValue)): \(descriptor.version)"
             }
         } catch {
             try? jobStore?.incrementTelemetryCounter(named: "engine_update_failure")
@@ -693,15 +705,27 @@ final class AppViewModel: ObservableObject {
     }
 
     private func applyPendingEngineUpdate() async {
-        guard let engineUpdateService, let release = pendingEngineRelease else { return }
+        guard let engineUpdateService,
+              let release = pendingEngineRelease,
+              let pendingChannel = pendingEngineChannel
+        else {
+            engineUpdateStatus = "No pending engine update"
+            return
+        }
+        let selectedChannel = settingsStore.model.engineChannel
+        guard pendingChannel == selectedChannel else {
+            engineUpdateStatus = "Pending update is for \(pendingChannel.rawValue). Re-check \(selectedChannel.rawValue)."
+            return
+        }
         engineUpdateStatus = "Installing engine update..."
         do {
-            _ = try await engineUpdateService.applyUpdate(release, channel: settingsStore.model.engineChannel)
+            _ = try await engineUpdateService.applyUpdate(release, channel: pendingChannel)
             pendingEngineRelease = nil
+            pendingEngineChannel = nil
             engineVersion = release.version
             engineUpdateStatus = "Engine updated to \(release.version)"
             try? jobStore?.upsertEngineUpdateState(
-                channel: settingsStore.model.engineChannel,
+                channel: pendingChannel,
                 version: release.version,
                 etag: release.etag
             )
@@ -869,6 +893,29 @@ final class AppViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
+    private func bindSettingsState() {
+        settingsStore.$model
+            .map(\.engineChannel)
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] channel in
+                guard let self else { return }
+                self.pendingEngineRelease = nil
+                self.pendingEngineChannel = nil
+                self.engineUpdateStatus = "Not checked"
+                self.engineVersion = AppViewModel.detectBundledEngineVersion(
+                    channel: channel,
+                    installCoordinator: self.engineInstallCoordinator
+                )
+
+                if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
+                    self.triggerEngineUpdateCheck()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
     private func persistLifecyclePhaseIfNeeded(_ phase: Runner.ActivityPhase) {
         guard phase == .postProcessing else { return }
         guard !hasPersistedPostProcessingForActiveJob else { return }
@@ -951,7 +998,6 @@ final class AppViewModel: ObservableObject {
         defer {
             activeQueueID = nil
             hasPersistedPostProcessingForActiveJob = false
-            queuedJobsByID[id] = nil
             startNextQueuedJobIfNeeded()
         }
 
@@ -961,6 +1007,7 @@ final class AppViewModel: ObservableObject {
         case .success:
             queueItems[index].state = .success
             queueItems[index].lastErrorMessage = nil
+            queuedJobsByID[id] = nil
             lastErrorMessage = nil
             lastErrorCategory = nil
             try? queueScheduler?.markCompleted(jobID: id)
@@ -990,6 +1037,7 @@ final class AppViewModel: ObservableObject {
             let category = categorizeError(error: error, lastLine: runner.lastLine)
             lastErrorCategory = category
             try? queueScheduler?.markFailed(jobID: id, message: error.localizedDescription)
+            cleanupTemporaryArtifacts(for: id)
             DownloadNotificationService.shared.notifyFailure(message: error.localizedDescription, logPath: logURL.path)
         }
     }
@@ -1045,6 +1093,10 @@ final class AppViewModel: ObservableObject {
     private func cleanupTemporaryArtifacts(for jobID: UUID) {
         let jobTempDirectory = tempArtifactsRootURL().appendingPathComponent(jobID.uuidString, isDirectory: true)
         try? FileManager.default.removeItem(at: jobTempDirectory)
+    }
+
+    func cleanupTemporaryArtifactsForTesting(jobID: UUID) {
+        cleanupTemporaryArtifacts(for: jobID)
     }
 
     private func refreshLocalRecommendation() {

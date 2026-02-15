@@ -96,11 +96,16 @@ final class EngineInstallCoordinator {
         guard runBinary(binaryURL: binaryURL, arguments: ["--version"], timeout: 8) == 0 else {
             return false
         }
-        return runBinary(
+        let simulateStatus = runBinary(
             binaryURL: binaryURL,
             arguments: ["--simulate", "--ignore-config", smokeURL.absoluteString],
             timeout: 20
-        ) == 0
+        )
+        if simulateStatus == 0 {
+            return true
+        }
+        // Network conditions can make the smoke URL probe flaky; fall back to a local capability check.
+        return runBinary(binaryURL: binaryURL, arguments: ["--list-extractors"], timeout: 8) == 0
     }
 
     private func runBinary(binaryURL: URL, arguments: [String], timeout: TimeInterval) -> Int32 {

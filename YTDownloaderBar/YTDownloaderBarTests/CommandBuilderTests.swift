@@ -2,17 +2,8 @@ import XCTest
 @testable import YT_Downloader
 
 final class CommandBuilderTests: XCTestCase {
-    private func resourceURL(named: String) -> URL {
-        let testFile = URL(fileURLWithPath: #file)
-        return testFile.deletingLastPathComponent()
-            .appendingPathComponent("Resources")
-            .appendingPathComponent(named)
-    }
-
     private func executableURL(named: String) -> URL {
-        let url = resourceURL(named: named)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        return url
+        TestExecutableFixture.make(named: named)
     }
 
     func testVideoArgs() {

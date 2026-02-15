@@ -3,12 +3,7 @@ import XCTest
 
 final class RunnerIntegrationTests: XCTestCase {
     private func executableURL(named: String) -> URL {
-        let testFile = URL(fileURLWithPath: #file)
-        let url = testFile.deletingLastPathComponent()
-            .appendingPathComponent("Resources")
-            .appendingPathComponent(named)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        return url
+        TestExecutableFixture.make(named: named)
     }
 
     private func makeLogURL(_ name: String) -> URL {

@@ -135,13 +135,99 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(attempt, 2)
     }
 
+    func testCheckLatestReleaseReturnsUpToDateWhenVersionMissingFromManifest() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let payload: [String: Any] = [
+                "tag_name": "2026.03.01",
+                "assets": [
+                    [
+                        "name": "yt-dlp_macos",
+                        "browser_download_url": "https://example.com/yt-dlp-new"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(
+                url: url,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["ETag": "\"etag-new\""]
+            )!
+            return (response, data)
+        }
+
+        let service = try makeService()
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .upToDate(let etag) = result else {
+            return XCTFail("Expected upToDate when manifest has no matching version")
+        }
+        XCTAssertEqual(etag, "\"etag-new\"")
+    }
+
+    func testCheckLatestReleaseReturnsUpToDateWhenManifestURLDoesNotMatchAsset() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let payload: [String: Any] = [
+                "tag_name": "2026.02.14",
+                "assets": [
+                    [
+                        "name": "yt-dlp_macos",
+                        "browser_download_url": "https://example.com/unexpected-url"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(
+                url: url,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["ETag": "\"etag-mismatch\""]
+            )!
+            return (response, data)
+        }
+
+        let service = try makeService()
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .upToDate(let etag) = result else {
+            return XCTFail("Expected upToDate when manifest URL mismatches release asset")
+        }
+        XCTAssertEqual(etag, "\"etag-mismatch\"")
+    }
+
     private func makeService(
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in }
     ) throws -> EngineUpdateService {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
         let session = URLSession(configuration: config)
-        let manifest = EngineManifest(generatedAt: "2026-02-14T00:00:00Z", channels: [])
+        let manifest = EngineManifest(
+            generatedAt: "2026-02-14T00:00:00Z",
+            channels: [
+                EngineChannelManifest(
+                    channel: .stable,
+                    versions: [
+                        EngineVersionRecord(
+                            version: "2026.02.14",
+                            url: "https://example.com/yt-dlp",
+                            sha256: String(repeating: "0", count: 64)
+                        )
+                    ]
+                ),
+                EngineChannelManifest(
+                    channel: .nightly,
+                    versions: [
+                        EngineVersionRecord(
+                            version: "nightly",
+                            url: "https://example.com/yt-dlp-nightly",
+                            sha256: String(repeating: "1", count: 64)
+                        )
+                    ]
+                )
+            ]
+        )
         let manifestData = try JSONEncoder().encode(manifest)
         return EngineUpdateService(
             fileManager: .default,

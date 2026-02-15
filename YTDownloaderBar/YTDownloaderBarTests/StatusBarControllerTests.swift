@@ -1,0 +1,59 @@
+import XCTest
+@testable import YT_Downloader
+
+@MainActor
+final class StatusBarControllerTests: XCTestCase {
+    private func makeViewModel() -> AppViewModel {
+        let suite = "StatusBarControllerTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+
+        let settingsStore = SettingsStore(defaults: defaults)
+        var model = settingsStore.model
+        model.clipboardMonitor.enabled = true
+        settingsStore.model = model
+
+        let recentJobs = RecentJobsStore(
+            maxItems: 20,
+            fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+        )
+        let locator = ToolLocator(
+            scanOverride: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: nil
+                )
+            }
+        )
+        let startup = StartupService(statusProvider: { false }, setter: { _ in true })
+
+        return AppViewModel(
+            settingsStore: settingsStore,
+            recentJobs: recentJobs,
+            toolLocator: locator,
+            startupService: startup,
+            enableAutomaticEngineChecks: false
+        )
+    }
+
+    func testClipboardMonitoringMenuTitleTracksSettingsChanges() {
+        let viewModel = makeViewModel()
+        var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
+
+        XCTAssertEqual(controller?.clipboardMonitoringMenuTitleForTesting, "Clipboard Monitoring: On")
+
+        var model = viewModel.settingsStore.model
+        model.clipboardMonitor.enabled = false
+        viewModel.settingsStore.model = model
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(controller?.clipboardMonitoringMenuTitleForTesting, "Clipboard Monitoring: Off")
+
+        model.clipboardMonitor.enabled = true
+        viewModel.settingsStore.model = model
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(controller?.clipboardMonitoringMenuTitleForTesting, "Clipboard Monitoring: On")
+
+        controller = nil
+    }
+}

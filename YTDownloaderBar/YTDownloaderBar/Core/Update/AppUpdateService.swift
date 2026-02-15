@@ -51,7 +51,7 @@ private struct SparkleConfiguration {
             let feedURLString = resolvedValue(for: "SUFeedURL", in: bundle),
             let feedURL = URL(string: feedURLString),
             let scheme = feedURL.scheme?.lowercased(),
-            scheme == "https" || scheme == "http",
+            scheme == "https",
             let publicKey = resolvedValue(for: "SUPublicEDKey", in: bundle),
             let decodedKey = Data(base64Encoded: publicKey),
             decodedKey.count == 32

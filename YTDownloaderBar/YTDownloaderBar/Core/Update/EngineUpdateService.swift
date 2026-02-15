@@ -21,6 +21,11 @@ enum EngineUpdateError: Error {
     case healthCheckFailed
 }
 
+protocol EngineUpdating {
+    func checkLatestRelease(channel: EngineChannel, etag: String?) async throws -> EngineCheckResult
+    func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult
+}
+
 final class EngineUpdateService {
     private static let maxReleaseCheckAttempts = 3
 
@@ -83,7 +88,11 @@ final class EngineUpdateService {
         var attempt = 1
         while true {
             do {
-                return try await checkLatestReleaseOnce(request: request, fallbackETag: etag)
+                return try await checkLatestReleaseOnce(
+                    request: request,
+                    channel: channel,
+                    fallbackETag: etag
+                )
             } catch EngineUpdateError.throttled(let retryAfter) {
                 guard attempt < Self.maxReleaseCheckAttempts else { throw EngineUpdateError.throttled(retryAfter: retryAfter) }
                 let delay = max(retryAfter ?? Self.backoffDelay(for: attempt), 1)
@@ -131,7 +140,11 @@ final class EngineUpdateService {
         return installResult
     }
 
-    private func checkLatestReleaseOnce(request: URLRequest, fallbackETag: String?) async throws -> EngineCheckResult {
+    private func checkLatestReleaseOnce(
+        request: URLRequest,
+        channel: EngineChannel,
+        fallbackETag: String?
+    ) async throws -> EngineCheckResult {
         let (data, response) = try await urlSession.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw EngineUpdateError.invalidResponse
@@ -168,6 +181,15 @@ final class EngineUpdateService {
         else {
             throw EngineUpdateError.invalidAssetURL
         }
+
+        // Only surface updates that are present in the signed manifest.
+        guard let record = manifestVerifier.versionRecord(channel: channel, version: tag) else {
+            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag"))
+        }
+        guard record.url == url.absoluteString else {
+            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag"))
+        }
+
         return .updateAvailable(
             EngineReleaseDescriptor(
                 version: tag,
@@ -222,3 +244,5 @@ final class EngineUpdateService {
         }
     }
 }
+
+extension EngineUpdateService: EngineUpdating {}

@@ -161,18 +161,7 @@ struct PopoverView: View {
     }
 
     private func timelineIndex(for phase: DownloadUIState.Phase) -> Int {
-        switch phase {
-        case .idle, .preparing:
-            return 0
-        case .downloading:
-            return 1
-        case .postProcessing, .canceling:
-            return 2
-        case .success:
-            return 3
-        case .error, .canceled:
-            return 2
-        }
+        WorkflowTimelineMapper.index(for: phase)
     }
 
     private func workflowStep(for phase: DownloadUIState.Phase) -> WorkflowStep {
@@ -299,6 +288,9 @@ struct PopoverView: View {
         case .done:
             if viewModel.queueFailedCount > 0 {
                 return "Some items failed. Retry failed items or open diagnostics from the log bundle."
+            }
+            if uiState.phase == .canceled {
+                return "Download was canceled. You can resume queued items or start a new run."
             }
             if viewModel.queueReadyCount > 0 {
                 return "Current item finished. More items are waiting in queue."
@@ -472,6 +464,21 @@ private enum WorkflowStep: Int, CaseIterable, Identifiable {
             return "Post-processing"
         case .done:
             return "Done"
+        }
+    }
+}
+
+enum WorkflowTimelineMapper {
+    static func index(for phase: DownloadUIState.Phase) -> Int {
+        switch phase {
+        case .idle, .preparing:
+            return 0
+        case .downloading:
+            return 1
+        case .postProcessing, .canceling:
+            return 2
+        case .success, .error, .canceled:
+            return 3
         }
     }
 }

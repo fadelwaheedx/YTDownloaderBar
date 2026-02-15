@@ -6,7 +6,7 @@ import Combine
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
-    private let viewModel = AppViewModel(appUpdateService: AppUpdateService(startingUpdater: true))
+    private let viewModel: AppViewModel
     private let interactionPresenter = AppInteractionPresenter()
     private let panelWindowController: PanelWindowController
     private lazy var onboardingWindowController: OnboardingWindowController = {
@@ -31,8 +31,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var viewLogItem: NSMenuItem?
     private var clipboardMonitorTimer: Timer?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
-    private var lastClipboardHash: String?
-    private var lastClipboardObservedAt: Date = .distantPast
+    private var clipboardDedupeState = ClipboardDedupeState()
 
     deinit {
         clipboardMonitorTimer?.invalidate()
@@ -48,7 +47,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.readLocalRecommendation = nil
     }
 
-    override init() {
+    init(viewModel: AppViewModel) {
+        self.viewModel = viewModel
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
         super.init()
         configureStatusItem()
@@ -56,6 +56,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         configureOnboarding()
         configureUITestOverrides()
         configureCommandBus()
+    }
+
+    convenience override init() {
+        self.init(viewModel: AppViewModel(appUpdateService: AppUpdateService(startingUpdater: true)))
     }
 
     private func configureStatusItem() {
@@ -202,6 +206,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 onPasteTrimmed: { [weak self] in self?.viewModel.startFromClipboard() }
             )
             self.refreshClipboardMonitoring()
+            self.refreshStatusSurfaces()
         }.store(in: &cancellables)
         refreshClipboardMonitoring()
     }
@@ -521,6 +526,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func refreshClipboardMonitoring() {
         clipboardMonitorTimer?.invalidate()
         clipboardMonitorTimer = nil
+        clipboardDedupeState.reset()
+        lastPasteboardChangeCount = NSPasteboard.general.changeCount
         guard viewModel.settingsStore.model.clipboardMonitor.enabled else { return }
 
         clipboardMonitorTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -547,11 +554,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let hashInput = allowedURLs.joined(separator: "|")
         let hash = SHA256Hasher.hexDigest(data: Data(hashInput.utf8))
         let dedupeWindow = TimeInterval(max(1, monitor.dedupeWindowSeconds))
-        if hash == lastClipboardHash && Date().timeIntervalSince(lastClipboardObservedAt) < dedupeWindow {
+        if clipboardDedupeState.shouldSkip(hash: hash, now: Date(), window: dedupeWindow) {
             return
         }
-        lastClipboardHash = hash
-        lastClipboardObservedAt = Date()
         viewModel.startDownload(urls: allowedURLs)
     }
 
@@ -568,6 +573,32 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             return true
         }
         return allowed.contains(where: { host == $0 || host.hasSuffix(".\($0)") })
+    }
+
+#if DEBUG
+    var clipboardMonitoringMenuTitleForTesting: String? {
+        _ = menu
+        return clipboardMonitoringItem?.title
+    }
+#endif
+}
+
+struct ClipboardDedupeState {
+    private(set) var lastHash: String?
+    private(set) var lastObservedAt: Date = .distantPast
+
+    mutating func shouldSkip(hash: String, now: Date, window: TimeInterval) -> Bool {
+        if hash == lastHash && now.timeIntervalSince(lastObservedAt) < window {
+            return true
+        }
+        lastHash = hash
+        lastObservedAt = now
+        return false
+    }
+
+    mutating func reset() {
+        lastHash = nil
+        lastObservedAt = .distantPast
     }
 }
 
