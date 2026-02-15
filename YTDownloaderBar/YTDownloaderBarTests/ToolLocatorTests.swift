@@ -12,14 +12,14 @@ final class ToolLocatorTests: XCTestCase {
         }
     }
 
-    func testLocateAllowsMissingFFmpeg() throws {
+    func testLocateThrowsWhenFFmpegMissing() {
         let locator = ToolLocator(scanOverride: {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: nil, aria2c: nil)
         })
 
-        let tools = try locator.locate()
-        XCTAssertEqual(tools.ytDlp.path, "/usr/bin/true")
-        XCTAssertNil(tools.ffmpeg)
+        XCTAssertThrowsError(try locator.locate()) { error in
+            XCTAssertTrue(error.localizedDescription.contains("ffmpeg"))
+        }
     }
 
     func testLocateReturnsRequiredAndOptionalToolsWhenPresent() throws {

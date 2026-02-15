@@ -61,7 +61,8 @@ final class QueueScheduler {
         case .queued:
             return .queued
         case .preparing, .downloading, .postprocessing:
-            return .running
+            // In-progress persisted states are resumed as queued on next launch.
+            return .queued
         case .completed:
             return .success
         case .failed:

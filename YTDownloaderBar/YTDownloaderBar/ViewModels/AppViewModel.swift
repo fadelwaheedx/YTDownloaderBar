@@ -91,6 +91,7 @@ final class AppViewModel: ObservableObject {
         cleanupTemporaryArtifactsOnLaunch()
         bindRunnerState()
         refreshLocalRecommendation()
+        startNextQueuedJobIfNeeded()
     }
 
     var installerUIState: InstallerUIState {
@@ -720,19 +721,27 @@ final class AppViewModel: ObservableObject {
 
     private func restorePersistedQueue() {
         guard let stored = try? jobStore?.fetchPendingJobs() else { return }
+        var restoredItems: [QueueItem] = []
         for item in stored {
-            queuedJobsByID[item.job.id] = item.job
-        }
-        queueItems = stored.map {
-            QueueItem(
-                id: $0.job.id,
-                url: $0.job.urls.first ?? "",
-                createdAt: $0.job.createdAt,
-                attemptCount: $0.attemptCount,
-                state: mapLifecycleStateToQueueItemState($0.state),
-                lastErrorMessage: $0.lastError
+            var restoredJob = item.job
+            let queueState = mapLifecycleStateToQueueItemState(item.state)
+            if queueState == .queued && item.state != .queued {
+                restoredJob.lifecycleState = .queued
+                try? jobStore?.updateState(jobID: restoredJob.id, state: .queued, lastError: nil)
+            }
+            queuedJobsByID[restoredJob.id] = restoredJob
+            restoredItems.append(
+                QueueItem(
+                    id: restoredJob.id,
+                    url: restoredJob.urls.first ?? "",
+                    createdAt: restoredJob.createdAt,
+                    attemptCount: item.attemptCount,
+                    state: queueState,
+                    lastErrorMessage: item.lastError
+                )
             )
         }
+        queueItems = restoredItems
         isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
     }
 
@@ -741,7 +750,8 @@ final class AppViewModel: ObservableObject {
         case .queued:
             return .queued
         case .preparing, .downloading, .postprocessing:
-            return .running
+            // Persisted in-flight jobs are retried from queued on launch.
+            return .queued
         case .completed:
             return .success
         case .failed:
@@ -885,6 +895,7 @@ final class AppViewModel: ObservableObject {
             isQueuePaused = false
             return
         }
+        guard ensureToolPathsForQueue() else { return }
         guard let tools = toolPaths else { return }
 
         queueItems[nextIndex].state = .running
@@ -915,6 +926,24 @@ final class AppViewModel: ObservableObject {
             DispatchQueue.main.async {
                 self.completeQueueItem(id: queueItemID, result: result, job: job, logURL: logURL)
             }
+        }
+    }
+
+    private func ensureToolPathsForQueue() -> Bool {
+        if toolPaths != nil {
+            return true
+        }
+        do {
+            let tools = try toolLocator.locate()
+            toolPaths = applyManagedEnginePreference(tools: tools)
+            return true
+        } catch {
+            isQueueRunning = false
+            lastErrorMessage = error.localizedDescription
+            lastErrorCategory = .missingTool
+            settingsStore.didCompleteOnboarding = false
+            pendingInteractionEvent = .openOnboarding
+            return false
         }
     }
 

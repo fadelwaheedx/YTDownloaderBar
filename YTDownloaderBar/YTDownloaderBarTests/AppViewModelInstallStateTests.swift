@@ -212,7 +212,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
     func testInstallerUIStateIdleMissingWhenRequiredToolsAbsent() {
         let viewModel = makeViewModel { (ytDlp: nil, ffmpeg: nil, aria2c: nil) }
         viewModel.installState = .idle
-        XCTAssertEqual(viewModel.installerUIState, .missingRequired(["yt-dlp"]))
+        XCTAssertEqual(viewModel.installerUIState, .missingRequired(["yt-dlp", "ffmpeg"]))
         XCTAssertTrue(viewModel.installerBlocksPrimaryWorkflow)
     }
 
@@ -248,12 +248,13 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(scanCount, 1)
     }
 
-    func testInstallerUIStateTreatsMissingFFmpegAsOptional() {
+    func testInstallerUIStateTreatsMissingFFmpegAsRequired() {
         let viewModel = makeViewModel {
             (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: nil, aria2c: nil)
         }
         viewModel.installState = .idle
-        XCTAssertEqual(viewModel.installerUIState, .advisoryOptional(["ffmpeg", "aria2c"]))
+        XCTAssertEqual(viewModel.installerUIState, .missingRequired(["ffmpeg"]))
+        XCTAssertTrue(viewModel.installerBlocksPrimaryWorkflow)
     }
 
     func testApplySmartPresetFast() {
@@ -540,7 +541,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
     func testRetryAllFailedMovesFailedItemsToQueued() {
         let viewModel = makeViewModel {
-            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            (ytDlp: nil, ffmpeg: nil, aria2c: nil)
         }
 
         viewModel.queueItems = [
@@ -630,7 +631,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
     func testMenuBarGlanceNeedsAttentionForFailedQueueItemsAndRecoveryRetries() {
         let viewModel = makeViewModel {
-            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            (ytDlp: nil, ffmpeg: nil, aria2c: nil)
         }
         viewModel.queueItems = [
             QueueItem(id: UUID(), url: "https://a.example", createdAt: Date(), attemptCount: 1, state: .failed, lastErrorMessage: "boom"),
@@ -940,5 +941,49 @@ final class AppViewModelInstallStateTests: XCTestCase {
             return
         }
         XCTAssertTrue(eventExists(databaseURL: isolated.url, jobID: jobID, eventType: "state:postprocessing"))
+    }
+
+    func testRestorePendingInFlightStateRequeuesInsteadOfLeavingRunning() throws {
+        let isolated = makeIsolatedJobStore()
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .downloading, lastError: nil)
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            jobStore: isolated
+        )
+
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .queued)
+    }
+
+    func testRestorePendingQueueAutoResumesWhenToolsAreAvailable() throws {
+        let isolated = makeIsolatedJobStore()
+        let stub = executableURL(named: "yt-dlp-stub")
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .postprocessing, lastError: nil)
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            jobStore: isolated
+        )
+
+        waitForCondition {
+            guard let state = viewModel.queueItems.first?.state else { return false }
+            return state == .success || state == .failed || state == .canceled
+        }
+        XCTAssertEqual(viewModel.queueItems.first?.state, .success)
     }
 }

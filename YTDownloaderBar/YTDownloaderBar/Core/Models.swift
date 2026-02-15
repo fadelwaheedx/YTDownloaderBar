@@ -138,8 +138,8 @@ enum ToolID: String, Codable, CaseIterable, Hashable {
 }
 
 struct ToolPolicy {
-    static let requiredTools: [ToolID] = [.ytDlp]
-    static let optionalTools: [ToolID] = [.ffmpeg, .aria2c]
+    static let requiredTools: [ToolID] = [.ytDlp, .ffmpeg]
+    static let optionalTools: [ToolID] = [.aria2c]
     static let installableTools: [ToolID] = requiredTools + optionalTools
 }
 

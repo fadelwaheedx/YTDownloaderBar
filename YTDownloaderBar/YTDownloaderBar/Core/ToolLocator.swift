@@ -91,7 +91,10 @@ final class ToolLocator {
         guard let ytDlp = detected.ytDlp else {
             throw missingToolError(name: "yt-dlp")
         }
-        return ToolPaths(ytDlp: ytDlp, ffmpeg: detected.ffmpeg, aria2c: detected.aria2c)
+        guard let ffmpeg = detected.ffmpeg else {
+            throw missingToolError(name: "ffmpeg")
+        }
+        return ToolPaths(ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: detected.aria2c)
     }
 
     func scanYtDlpRecommendedDependencies() -> YtDlpDependencyScan {
