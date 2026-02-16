@@ -4,9 +4,14 @@ import Combine
 
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let statusItemEnabled: Bool
+    private lazy var statusItem: NSStatusItem? = {
+        guard statusItemEnabled else { return nil }
+        return NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    }()
     private let popover = NSPopover()
     private let viewModel: AppViewModel
+    private let shouldUpdateStatusButton: Bool
     private let interactionPresenter = AppInteractionPresenter()
     private let panelWindowController: PanelWindowController
     private lazy var onboardingWindowController: OnboardingWindowController = {
@@ -29,6 +34,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var recoveryItem: NSMenuItem?
     private var startStopItem: NSMenuItem?
     private var viewLogItem: NSMenuItem?
+    private var statusRefreshScheduled = false
     private var clipboardMonitorTimer: Timer?
     private var lastPasteboardChangeCount: Int = NSPasteboard.general.changeCount
     private var clipboardDedupeState = ClipboardDedupeState()
@@ -48,7 +54,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     init(viewModel: AppViewModel) {
+        let processInfo = ProcessInfo.processInfo
+        let launchArgs = Set(processInfo.arguments)
+        let isRunningUnderXCTest = processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let isUITestLaunch = launchArgs.contains("--uitest")
+
         self.viewModel = viewModel
+        self.statusItemEnabled = !isRunningUnderXCTest || isUITestLaunch
+        self.shouldUpdateStatusButton = self.statusItemEnabled
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
         super.init()
         configureStatusItem()
@@ -63,11 +76,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func configureStatusItem() {
-        if let button = statusItem.button {
+        if let button = statusItem?.button {
             button.image = StatusIcon.idle
             button.title = " Idle"
             button.imagePosition = .imageLeading
-            button.setAccessibilityLabel("YT Downloader")
+            button.setAccessibilityLabel(statusItemAccessibilityLabel(detailText: viewModel.menuBarGlanceState.detailText))
             button.setAccessibilityIdentifier("yt-downloader-status-item")
             button.action = #selector(statusItemClicked)
             button.target = self
@@ -112,7 +125,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(clipboardItem)
         self.clipboardItem = clipboardItem
 
-        let clipboardMonitoringItem = NSMenuItem(title: "Clipboard Monitoring: On", action: #selector(toggleClipboardMonitoring), keyEquivalent: "")
+        let clipboardMonitoringTitle = viewModel.settingsStore.model.clipboardMonitor.enabled
+            ? "Clipboard Monitoring: On"
+            : "Clipboard Monitoring: Off"
+        let clipboardMonitoringItem = NSMenuItem(title: clipboardMonitoringTitle, action: #selector(toggleClipboardMonitoring), keyEquivalent: "")
         clipboardMonitoringItem.target = self
         menu.addItem(clipboardMonitoringItem)
         self.clipboardMonitoringItem = clipboardMonitoringItem
@@ -171,28 +187,28 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func observeState() {
         viewModel.runner.$state.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$isQueueRunning.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.runner.$progressPercent.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.runner.$activityPhase.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$queueItems.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$lastErrorCategory.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$lastErrorMessage.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$latestInputAnalysis.sink { [weak self] _ in
-            self?.refreshStatusSurfaces()
+            self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
         viewModel.$pendingInteractionEvent.compactMap { $0 }.sink { [weak self] event in
             self?.handleInteractionEvent(event)
@@ -205,8 +221,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 onOpenMenu: { [weak self] in self?.openPanelFromShortcut() },
                 onPasteTrimmed: { [weak self] in self?.viewModel.startFromClipboard() }
             )
-            self.refreshClipboardMonitoring()
-            self.refreshStatusSurfaces()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.refreshClipboardMonitoring()
+                self.scheduleStatusRefresh()
+            }
         }.store(in: &cancellables)
         refreshClipboardMonitoring()
     }
@@ -214,6 +233,16 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func refreshStatusSurfaces() {
         updateStatusPresentation()
         updateMenuState()
+    }
+
+    private func scheduleStatusRefresh() {
+        guard !statusRefreshScheduled else { return }
+        statusRefreshScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.statusRefreshScheduled = false
+            self.refreshStatusSurfaces()
+        }
     }
 
     private func configureOnboarding() {
@@ -324,15 +353,15 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let isRightClick = event?.type == .rightMouseUp || event?.buttonNumber == 1
         if isRightClick {
             popover.performClose(nil)
-            statusItem.menu = menu
-            statusItem.button?.performClick(nil)
+            statusItem?.menu = menu
+            statusItem?.button?.performClick(nil)
             return
         }
         togglePopover()
     }
 
     private func togglePopover() {
-        guard let button = statusItem.button else { return }
+        guard let button = statusItem?.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
@@ -445,8 +474,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     func menuDidClose(_ menu: NSMenu) {
-        if statusItem.menu === menu {
-            statusItem.menu = nil
+        if statusItem?.menu === menu {
+            statusItem?.menu = nil
         }
     }
 
@@ -464,11 +493,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func updateStatusPresentation() {
-        guard let button = statusItem.button else { return }
+        guard shouldUpdateStatusButton else { return }
+        guard let button = statusItem?.button else { return }
         let glance = viewModel.menuBarGlanceState
         button.image = StatusIcon.icon(for: glance.phase)
         button.title = " \(glance.shortText)"
         button.toolTip = "YT Downloader - \(glance.detailText)"
+        button.setAccessibilityLabel(statusItemAccessibilityLabel(detailText: glance.detailText))
+    }
+
+    private func statusItemAccessibilityLabel(detailText: String) -> String {
+        "YT Downloader. \(detailText)"
     }
 
     private func handleInteractionEvent(_ event: AppInteractionEvent) {
@@ -531,7 +566,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         guard viewModel.settingsStore.model.clipboardMonitor.enabled else { return }
 
         clipboardMonitorTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            self?.pollClipboard()
+            Task { @MainActor [weak self] in
+                self?.pollClipboard()
+            }
         }
         if let timer = clipboardMonitorTimer {
             RunLoop.main.add(timer, forMode: .common)
@@ -579,6 +616,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     var clipboardMonitoringMenuTitleForTesting: String? {
         _ = menu
         return clipboardMonitoringItem?.title
+    }
+
+    var isStatusItemEnabledForTesting: Bool {
+        statusItemEnabled
+    }
+
+    var statusItemAccessibilityLabelForTesting: String {
+        if let button = statusItem?.button,
+           let label = button.accessibilityLabel(), !label.isEmpty {
+            return label
+        }
+        return statusItemAccessibilityLabel(detailText: viewModel.menuBarGlanceState.detailText)
     }
 #endif
 }

@@ -76,7 +76,7 @@ struct AdvancedTabView: View {
                         Button("Install Only Missing Tools") {
                             viewModel.installDependencies(mode: .missingOnly)
                         }
-                        .accessibilityIdentifier("install-only-missing-tools")
+                        .accessibilityIdentifier("settings-install-only-missing-tools")
                         Button("Open Command…") {
                             viewModel.installDependencies(mode: .prefilledTerminal)
                         }

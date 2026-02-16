@@ -139,7 +139,7 @@ struct OnboardingView: View {
 
                 HStack {
                     Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
-                        .accessibilityIdentifier("install-only-missing-tools")
+                        .accessibilityIdentifier("onboarding-install-only-missing-tools")
                     Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                         .accessibilityIdentifier("open-install-command")
                     Button(copied ? "Copied" : "Copy Command") {

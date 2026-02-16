@@ -391,7 +391,7 @@ struct PopoverView: View {
                         Button("Open brew.sh") { viewModel.openBrewWebsite() }
                     case .advisoryOptional:
                         Button("Install Optional Tools") { viewModel.installDependencies(mode: .missingOnly) }
-                            .accessibilityIdentifier("install-only-missing-tools")
+                            .accessibilityIdentifier("install-optional-tools")
                     case .hidden:
                         EmptyView()
                     }
