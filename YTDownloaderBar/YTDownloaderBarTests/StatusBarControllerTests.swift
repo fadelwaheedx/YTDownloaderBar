@@ -3,14 +3,14 @@ import XCTest
 
 @MainActor
 final class StatusBarControllerTests: XCTestCase {
-    private func makeViewModel() -> AppViewModel {
+    private func makeViewModel(clipboardMonitoringEnabled: Bool = true) -> AppViewModel {
         let suite = "StatusBarControllerTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
 
         let settingsStore = SettingsStore(defaults: defaults)
         var model = settingsStore.model
-        model.clipboardMonitor.enabled = true
+        model.clipboardMonitor.enabled = clipboardMonitoringEnabled
         settingsStore.model = model
 
         let recentJobs = RecentJobsStore(
@@ -53,6 +53,37 @@ final class StatusBarControllerTests: XCTestCase {
         viewModel.settingsStore.model = model
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         XCTAssertEqual(controller?.clipboardMonitoringMenuTitleForTesting, "Clipboard Monitoring: On")
+
+        controller = nil
+    }
+
+    func testClipboardMonitoringMenuTitleDefaultsToOffWhenDisabled() {
+        let viewModel = makeViewModel(clipboardMonitoringEnabled: false)
+        var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
+
+        XCTAssertEqual(controller?.clipboardMonitoringMenuTitleForTesting, "Clipboard Monitoring: Off")
+
+        controller = nil
+    }
+
+    func testUnitTestHostDisablesStatusItemCreation() {
+        let viewModel = makeViewModel()
+        var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
+
+        XCTAssertEqual(controller?.isStatusItemEnabledForTesting, false)
+
+        controller = nil
+    }
+
+    func testAccessibilityLabelTracksCurrentGlanceStatus() {
+        let viewModel = makeViewModel()
+        var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
+
+        XCTAssertTrue(controller?.statusItemAccessibilityLabelForTesting.contains("Idle") == true)
+
+        viewModel.lastErrorCategory = .network
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertTrue(controller?.statusItemAccessibilityLabelForTesting.contains("Needs Attention: Network issue") == true)
 
         controller = nil
     }

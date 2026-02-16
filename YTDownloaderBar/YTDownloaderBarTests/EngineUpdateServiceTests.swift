@@ -197,13 +197,63 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(etag, "\"etag-mismatch\"")
     }
 
+    func testApplyUpdateRemovesBrokenBinaryWhenNoRollbackCandidateExists() async throws {
+        let binaryData = Data("not-an-executable".utf8)
+        let descriptor = EngineReleaseDescriptor(
+            version: "2026.02.14",
+            downloadURL: URL(string: "https://example.com/yt-dlp")!,
+            etag: nil
+        )
+        let manifest = EngineManifest(
+            generatedAt: "2026-02-14T00:00:00Z",
+            channels: [
+                EngineChannelManifest(
+                    channel: .stable,
+                    versions: [
+                        EngineVersionRecord(
+                            version: descriptor.version,
+                            url: descriptor.downloadURL.absoluteString,
+                            sha256: SHA256Hasher.hexDigest(data: binaryData)
+                        )
+                    ]
+                )
+            ]
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, binaryData)
+        }
+
+        let coordinator = EngineInstallCoordinator()
+        let active = coordinator.activeBinaryURL(for: .stable)
+        let previous = coordinator.previousBinaryURL(for: .stable)
+        try? FileManager.default.removeItem(at: active)
+        try? FileManager.default.removeItem(at: previous)
+
+        let service = try makeService(manifest: manifest, installCoordinator: coordinator)
+
+        do {
+            _ = try await service.applyUpdate(descriptor, channel: .stable)
+            XCTFail("Expected health-check failure")
+        } catch EngineUpdateError.healthCheckFailed {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: active.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     private func makeService(
-        sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in }
+        sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in },
+        manifest: EngineManifest? = nil,
+        installCoordinator: EngineInstallCoordinator = EngineInstallCoordinator()
     ) throws -> EngineUpdateService {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
         let session = URLSession(configuration: config)
-        let manifest = EngineManifest(
+        let resolvedManifest = manifest ?? EngineManifest(
             generatedAt: "2026-02-14T00:00:00Z",
             channels: [
                 EngineChannelManifest(
@@ -228,12 +278,12 @@ final class EngineUpdateServiceTests: XCTestCase {
                 )
             ]
         )
-        let manifestData = try JSONEncoder().encode(manifest)
+        let manifestData = try JSONEncoder().encode(resolvedManifest)
         return EngineUpdateService(
             fileManager: .default,
             urlSession: session,
             manifestVerifier: try EngineManifestVerifier(manifestData: manifestData, pinnedPublicKeyBase64: nil),
-            installCoordinator: EngineInstallCoordinator(),
+            installCoordinator: installCoordinator,
             nowProvider: { Date(timeIntervalSince1970: 0) },
             sleep: sleep
         )

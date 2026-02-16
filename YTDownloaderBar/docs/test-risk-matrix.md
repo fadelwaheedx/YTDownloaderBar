@@ -10,7 +10,7 @@ Scoring formula: `score = impact (1-5) x likelihood (1-5)`
 |---|---:|---:|---:|---|---|---|
 | Dependency install/onboarding correctness | 5 | 3 | 15 | `S01-S11` | Mixed (`automated` + `manual`), no failures recorded | QA |
 | URL parsing, dedupe, invalid-token handling | 5 | 3 | 15 | `S12-S16,S68-S70` | Mixed (`automated` + `manual`), no failures recorded | QA |
-| Adult-site blocking and safe-control filtering | 5 | 4 | 20 | `S71,S72` | `S71` pass, `S72` blocked (credential dependency) | QA + Product |
+| Adult-site blocking and safe-control filtering | 5 | 4 | 20 | `S71,S72` | `S71` pass, `S72` pass (deterministic cookies-file remediation) | QA + Product |
 | Command builder (media/preset/auth/output) | 4 | 3 | 12 | `S17-S37,S49,S50,S73-S76` | Mixed (`automated` + `manual`), no failures recorded | QA |
 | Runner lifecycle, queue, cancel, persistence | 5 | 3 | 15 | `S38-S40,S77` | Automated pass | QA |
 | SwiftUI architecture and accessibility identifiers | 4 | 2 | 8 | `S41-S48` | Mixed (`automated` + `manual`), no failures recorded | QA |
@@ -19,9 +19,7 @@ Scoring formula: `score = impact (1-5) x likelihood (1-5)`
 
 ## Open Issues
 
-- `S72` remains `blocked` and requires authorized private-video cookies/account access.
-- Owner: `QA + Product`
-- Remediation target date: `2026-02-18`
+- No release-blocking scenario gaps are currently open in this matrix snapshot.
 
 ## Standards Traceability (critical/high rows)
 

@@ -41,4 +41,28 @@ final class DownloadJobStoreTests: XCTestCase {
         let counters = try store.fetchTelemetryCounters()
         XCTAssertEqual(counters["engine_update_failure"], 2)
     }
+
+    func testEnqueueSanitizesSensitivePayloadWhenHidePersonalInformationEnabled() throws {
+        let store = try makeStore()
+        var job = DownloadJob(urls: ["https://example.com/private/video?token=secret"])
+        job.hidePersonalInformation = true
+        job.outputFolder = "/Users/fadelwaheed/PrivateDownloads"
+        job.cookiesFilePath = "/Users/fadelwaheed/cookies.txt"
+        job.proxyPassword = "top-secret"
+        job.extraYtDlpArguments = "--cookies /Users/fadelwaheed/cookies.txt --add-header Authorization:Bearer secret"
+
+        try store.enqueue(job)
+
+        let pending = try store.fetchPendingJobs()
+        guard let saved = pending.first?.job else {
+            XCTFail("Expected queued job")
+            return
+        }
+
+        XCTAssertEqual(saved.urls, job.urls)
+        XCTAssertEqual(saved.outputFolder, job.outputFolder)
+        XCTAssertNil(saved.cookiesFilePath)
+        XCTAssertEqual(saved.extraYtDlpArguments, "")
+        XCTAssertEqual(saved.proxyPassword, "")
+    }
 }

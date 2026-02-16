@@ -4,16 +4,24 @@ import SQLite3
 
 private final class FakeEngineUpdater: EngineUpdating {
     var checkResultByChannel: [EngineChannel: EngineCheckResult] = [:]
+    var checkErrorByChannel: [EngineChannel: Error] = [:]
+    var applyError: Error?
     private(set) var checkedChannels: [EngineChannel] = []
     private(set) var appliedUpdates: [(descriptor: EngineReleaseDescriptor, channel: EngineChannel)] = []
 
     func checkLatestRelease(channel: EngineChannel, etag: String?) async throws -> EngineCheckResult {
         checkedChannels.append(channel)
+        if let error = checkErrorByChannel[channel] {
+            throw error
+        }
         return checkResultByChannel[channel] ?? .upToDate(etag: etag)
     }
 
     func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult {
         appliedUpdates.append((descriptor: descriptor, channel: channel))
+        if let applyError {
+            throw applyError
+        }
         return EngineInstallResult(binaryURL: URL(fileURLWithPath: "/tmp/yt-dlp"), previousBinaryURL: nil)
     }
 }
@@ -1096,6 +1104,57 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertTrue(debugInfo.contains("<redacted-url>"))
     }
 
+    func testExportSupportBundleRedactsCopiedLogsWhenHidePersonalInformationEnabled() {
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.hidePersonalInformation = true
+            }
+        )
+
+        let logsDirectory = appSupportLogsDirectory()
+        try? FileManager.default.createDirectory(at: logsDirectory, withIntermediateDirectories: true)
+
+        let installSecret = "Authorization: Bearer super-secret https://example.com/private token=abc123"
+        let installLogURL = logsDirectory.appendingPathComponent("install.log")
+        try? installSecret.write(to: installLogURL, atomically: true, encoding: .utf8)
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.hidePersonalInformation = true
+        viewModel.currentJob = job
+
+        let runSecret = "--cookies /Users/fadelwaheed/cookies.txt https://example.com/watch?v=private"
+        let runLogURL = viewModel.logFileURL(for: job)
+        try? runSecret.write(to: runLogURL, atomically: true, encoding: .utf8)
+
+        guard let bundleURL = viewModel.exportSupportBundle() else {
+            XCTFail("Expected support bundle export to succeed")
+            return
+        }
+
+        let copiedInstallLog = (try? String(contentsOf: bundleURL.appendingPathComponent("install.log"))) ?? ""
+        let copiedRunLog = (try? String(contentsOf: bundleURL.appendingPathComponent("yt-dlp.log"))) ?? ""
+
+        XCTAssertFalse(copiedInstallLog.localizedCaseInsensitiveContains("super-secret"))
+        XCTAssertFalse(copiedInstallLog.contains("https://example.com/private"))
+        XCTAssertFalse(copiedInstallLog.contains("abc123"))
+        XCTAssertTrue(copiedInstallLog.contains("Authorization: <redacted>"))
+        XCTAssertTrue(copiedInstallLog.contains("<redacted-url>"))
+        XCTAssertTrue(copiedInstallLog.contains("token=<redacted>"))
+
+        XCTAssertFalse(copiedRunLog.contains("/Users/fadelwaheed/cookies.txt"))
+        XCTAssertFalse(copiedRunLog.contains("https://example.com/watch?v=private"))
+        XCTAssertTrue(copiedRunLog.contains("/Users/<redacted>"))
+        XCTAssertTrue(copiedRunLog.contains("<redacted-url>"))
+    }
+
     func testPauseAfterCurrentStopsQueueAdvanceUntilResume() {
         let viewModel = makeRunnerBackedViewModel()
 
@@ -1194,5 +1253,129 @@ final class AppViewModelInstallStateTests: XCTestCase {
             return state == .success || state == .failed || state == .canceled
         }
         XCTAssertEqual(viewModel.queueItems.first?.state, .success)
+    }
+
+    func testRestorePendingLegacyRedactedPayloadMarksFailedAndSkipsResume() throws {
+        let isolated = makeIsolatedJobStore()
+        var legacyJob = DownloadJob(urls: ["<redacted>"])
+        legacyJob.outputFolder = "<redacted>"
+        try isolated.enqueue(legacyJob)
+        try isolated.updateState(jobID: legacyJob.id, state: .downloading, lastError: nil)
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            jobStore: isolated
+        )
+
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .failed)
+        XCTAssertEqual(viewModel.queuedPayloadCount, 0)
+        XCTAssertTrue(viewModel.queueItems.first?.lastErrorMessage?.contains("redacted payload") == true)
+    }
+
+    func testEngineUpdateFailureTelemetryCounterHonorsOptIn() throws {
+        let updaterDisabled = FakeEngineUpdater()
+        updaterDisabled.checkErrorByChannel[.stable] = URLError(.badServerResponse)
+        let storeDisabled = makeIsolatedJobStore()
+        let viewModelDisabled = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.telemetryOptIn = false
+                model.engineUpdatePolicy = .manualCheck
+            },
+            engineUpdateService: updaterDisabled,
+            jobStore: storeDisabled
+        )
+        viewModelDisabled.triggerEngineUpdateCheck()
+        waitForCondition {
+            viewModelDisabled.engineUpdateStatus == "Engine update check failed"
+        }
+        let countersDisabled = try storeDisabled.fetchTelemetryCounters()
+        XCTAssertNil(countersDisabled["engine_update_failure"])
+
+        let updaterEnabled = FakeEngineUpdater()
+        updaterEnabled.checkErrorByChannel[.stable] = URLError(.badServerResponse)
+        let storeEnabled = makeIsolatedJobStore()
+        let viewModelEnabled = makeViewModel(
+            scan: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.telemetryOptIn = true
+                model.engineUpdatePolicy = .manualCheck
+            },
+            engineUpdateService: updaterEnabled,
+            jobStore: storeEnabled
+        )
+        viewModelEnabled.triggerEngineUpdateCheck()
+        waitForCondition {
+            viewModelEnabled.engineUpdateStatus == "Engine update check failed"
+        }
+        let countersEnabled = try storeEnabled.fetchTelemetryCounters()
+        XCTAssertEqual(countersEnabled["engine_update_failure"], 1)
+    }
+
+    func testChangingEngineChannelClearsCachedToolPaths() {
+        let viewModel = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: nil
+                )
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.engineUpdatePolicy = .manualCheck
+                model.engineChannel = .stable
+            }
+        )
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        waitForCondition {
+            viewModel.toolPathsForTesting != nil
+        }
+
+        viewModel.settingsStore.model.engineChannel = .nightly
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+
+        XCTAssertNil(viewModel.toolPathsForTesting)
+    }
+
+    func testMenuBarGlanceShowsPausedQueueStateAndRecoveryResumes() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+        viewModel.queueItems = [
+            QueueItem(
+                id: UUID(),
+                url: "https://example.com/a",
+                createdAt: Date(),
+                attemptCount: 0,
+                state: .queued,
+                lastErrorMessage: nil
+            )
+        ]
+        viewModel.pauseAfterCurrent()
+
+        XCTAssertEqual(viewModel.menuBarGlanceState.shortText, "Paused")
+        XCTAssertTrue(viewModel.menuBarGlanceState.detailText.contains("Queue paused"))
+        XCTAssertEqual(viewModel.menuBarGlanceState.recoveryTitle, "Resume Queue")
+
+        let handled = viewModel.performMenuBarRecoveryAction()
+        XCTAssertTrue(handled)
+        XCTAssertFalse(viewModel.isQueuePaused)
     }
 }

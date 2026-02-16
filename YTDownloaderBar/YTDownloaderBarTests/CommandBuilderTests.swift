@@ -152,6 +152,42 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains(aria2URL.path))
     }
 
+    func testProxySettingsEmitProxyArgument() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.proxyType = .socks5
+        job.proxyAddress = "127.0.0.1"
+        job.proxyPort = 1080
+        job.proxyUser = "alice"
+        job.proxyPassword = "p@ss"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let proxyFlagIndex = plan.args.firstIndex(of: "--proxy"), plan.args.indices.contains(proxyFlagIndex + 1) else {
+            XCTFail("Expected --proxy argument")
+            return
+        }
+        XCTAssertEqual(plan.args[proxyFlagIndex + 1], "socks5://alice:p%40ss@127.0.0.1:1080")
+    }
+
+    func testProxyWithoutAddressIsIgnored() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.proxyType = .http
+        job.proxyAddress = "  "
+        job.proxyPort = 8080
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertFalse(plan.args.contains("--proxy"))
+    }
+
     func testExtraYTDlpArgumentsAreTokenizedAndApplied() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
