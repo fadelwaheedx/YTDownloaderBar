@@ -269,6 +269,7 @@ struct DownloadJob: Codable, Identifiable {
     var proxyPort: Int?
     var proxyUser: String?
     var proxyPassword: String?
+    var redactedSecretsForPersistence: Bool?
 
     var outputFolder: String
     var outputTemplate: String
@@ -311,6 +312,7 @@ struct DownloadJob: Codable, Identifiable {
         self.proxyPort = nil
         self.proxyUser = nil
         self.proxyPassword = nil
+        self.redactedSecretsForPersistence = nil
 
         self.outputFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
         self.outputTemplate = "%(title)s.%(ext)s"

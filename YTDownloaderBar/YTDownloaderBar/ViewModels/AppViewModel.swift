@@ -843,6 +843,22 @@ final class AppViewModel: ObservableObject {
                 )
                 continue
             }
+            if restoredJob.redactedSecretsForPersistence == true {
+                let restoreMessage = "Job cannot resume because sensitive credentials were excluded from persistence. Requeue and re-enter credentials."
+                try? jobStore?.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                restoredItems.append(
+                    QueueItem(
+                        id: restoredJob.id,
+                        url: restoredJob.urls.first ?? "",
+                        outputFolder: restoredJob.outputFolder,
+                        createdAt: restoredJob.createdAt,
+                        attemptCount: item.attemptCount,
+                        state: .failed,
+                        lastErrorMessage: restoreMessage
+                    )
+                )
+                continue
+            }
             let queueState = mapLifecycleStateToQueueItemState(item.state)
             if queueState == .queued && item.state != .queued {
                 restoredJob.lifecycleState = .queued
@@ -1397,20 +1413,65 @@ final class AppViewModel: ObservableObject {
     }
 
     private static func makeEngineUpdateService(installCoordinator: EngineInstallCoordinator) -> EngineUpdateService? {
-        guard
-            let manifestURL = Bundle.main.url(forResource: "engine-manifest", withExtension: "json"),
-            let manifestData = try? Data(contentsOf: manifestURL),
-            let verifier = try? EngineManifestVerifier(manifestData: manifestData)
-        else {
+        guard let verifier = loadPreferredEngineManifestVerifier() else {
             return nil
         }
         return EngineUpdateService(
             fileManager: .default,
             urlSession: .shared,
             manifestVerifier: verifier,
+            manifestVerifierRefresher: { Self.loadPreferredEngineManifestVerifier() },
             installCoordinator: installCoordinator,
             nowProvider: Date.init
         )
+    }
+
+    private static func loadPreferredEngineManifestVerifier(fileManager: FileManager = .default) -> EngineManifestVerifier? {
+        let candidates = engineManifestCandidateURLs(fileManager: fileManager)
+        var selected: EngineManifestVerifier?
+        for url in candidates {
+            guard
+                let manifestData = try? Data(contentsOf: url),
+                let verifier = try? EngineManifestVerifier(manifestData: manifestData)
+            else {
+                continue
+            }
+            selected = choosePreferredManifestVerifier(current: selected, candidate: verifier)
+        }
+        return selected
+    }
+
+    private static func engineManifestCandidateURLs(fileManager: FileManager = .default) -> [URL] {
+        var candidates: [URL] = []
+        if let bundledURL = Bundle.main.url(forResource: "engine-manifest", withExtension: "json") {
+            candidates.append(bundledURL)
+        }
+        if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            let cachedURL = appSupport
+                .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+                .appendingPathComponent("engine-manifest.json")
+            if fileManager.fileExists(atPath: cachedURL.path) {
+                candidates.append(cachedURL)
+            }
+        }
+        return candidates
+    }
+
+    private static func choosePreferredManifestVerifier(
+        current: EngineManifestVerifier?,
+        candidate: EngineManifestVerifier
+    ) -> EngineManifestVerifier {
+        guard let current else { return candidate }
+        switch (current.generatedAtDate, candidate.generatedAtDate) {
+        case let (existing?, incoming?):
+            return incoming >= existing ? candidate : current
+        case (nil, .some(_)):
+            return candidate
+        case (.some(_), nil):
+            return current
+        case (nil, nil):
+            return current
+        }
     }
 
     private static func detectBundledEngineVersion(

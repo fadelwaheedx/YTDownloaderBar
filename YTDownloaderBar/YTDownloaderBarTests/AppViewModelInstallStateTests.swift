@@ -1302,6 +1302,29 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertTrue(viewModel.queueItems.first?.lastErrorMessage?.contains("redacted payload") == true)
     }
 
+    func testRestorePendingRedactedSecretsPayloadMarksFailedAndSkipsResume() throws {
+        let isolated = makeIsolatedJobStore()
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.hidePersonalInformation = true
+        job.cookiesFilePath = "/tmp/cookies.txt"
+        try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .downloading, lastError: nil)
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            jobStore: isolated
+        )
+
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .failed)
+        XCTAssertEqual(viewModel.queuedPayloadCount, 0)
+        XCTAssertTrue(viewModel.queueItems.first?.lastErrorMessage?.contains("sensitive credentials") == true)
+    }
+
     func testEngineUpdateFailureTelemetryCounterHonorsOptIn() throws {
         let updaterDisabled = FakeEngineUpdater()
         updaterDisabled.checkErrorByChannel[.stable] = URLError(.badServerResponse)

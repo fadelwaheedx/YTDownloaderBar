@@ -227,9 +227,13 @@ final class DownloadJobStore {
     private func redactForStorageIfNeeded(_ job: DownloadJob) -> DownloadJob {
         guard job.hidePersonalInformation else { return job }
         var redacted = job
+        let hadCookies = redacted.cookiesFilePath != nil
+        let hadExtraArguments = !redacted.extraYtDlpArguments.isEmpty
+        let hadProxyPassword = !(redacted.proxyPassword ?? "").isEmpty
         redacted.cookiesFilePath = nil
         redacted.extraYtDlpArguments = ""
         redacted.proxyPassword = ""
+        redacted.redactedSecretsForPersistence = hadCookies || hadExtraArguments || hadProxyPassword
         return redacted
     }
 

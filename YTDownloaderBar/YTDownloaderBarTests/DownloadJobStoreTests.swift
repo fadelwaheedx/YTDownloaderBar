@@ -64,6 +64,7 @@ final class DownloadJobStoreTests: XCTestCase {
         XCTAssertNil(saved.cookiesFilePath)
         XCTAssertEqual(saved.extraYtDlpArguments, "")
         XCTAssertEqual(saved.proxyPassword, "")
+        XCTAssertEqual(saved.redactedSecretsForPersistence, true)
     }
 
     func testEnqueuePreservesProxyPasswordWhenRedactionDisabled() throws {
@@ -80,5 +81,6 @@ final class DownloadJobStoreTests: XCTestCase {
             return
         }
         XCTAssertEqual(saved.proxyPassword, "proxy-secret")
+        XCTAssertNotEqual(saved.redactedSecretsForPersistence, true)
     }
 }

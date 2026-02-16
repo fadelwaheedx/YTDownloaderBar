@@ -31,7 +31,8 @@ final class EngineUpdateService {
 
     private let fileManager: FileManager
     private let urlSession: URLSession
-    private let manifestVerifier: EngineManifestVerifier
+    private var manifestVerifier: EngineManifestVerifier
+    private let manifestVerifierRefresher: (() -> EngineManifestVerifier?)?
     private let installCoordinator: EngineInstallCoordinator
     private let nowProvider: () -> Date
     private let sleep: @Sendable (TimeInterval) async -> Void
@@ -40,6 +41,7 @@ final class EngineUpdateService {
         fileManager: FileManager,
         urlSession: URLSession,
         manifestVerifier: EngineManifestVerifier,
+        manifestVerifierRefresher: (() -> EngineManifestVerifier?)? = nil,
         installCoordinator: EngineInstallCoordinator,
         nowProvider: @escaping () -> Date,
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { delay in
@@ -51,6 +53,7 @@ final class EngineUpdateService {
         self.fileManager = fileManager
         self.urlSession = urlSession
         self.manifestVerifier = manifestVerifier
+        self.manifestVerifierRefresher = manifestVerifierRefresher
         self.installCoordinator = installCoordinator
         self.nowProvider = nowProvider
         self.sleep = sleep
@@ -186,11 +189,9 @@ final class EngineUpdateService {
             throw EngineUpdateError.invalidAssetURL
         }
 
-        // Only surface updates that are present in the signed manifest.
-        guard let record = manifestVerifier.versionRecord(channel: channel, version: tag) else {
-            throw EngineUpdateError.verificationFailed
-        }
-        guard record.url == url.absoluteString else {
+        // Only surface updates that are present in the signed manifest. If the in-memory
+        // manifest is stale, refresh from disk and retry verification once.
+        guard verifyReleaseFromManifest(channel: channel, version: tag, downloadURL: url.absoluteString) else {
             throw EngineUpdateError.verificationFailed
         }
 
@@ -246,6 +247,29 @@ final class EngineUpdateService {
             let name = (($0["name"] as? String) ?? "").lowercased()
             return name == "yt-dlp" || name.hasPrefix("yt-dlp_")
         }
+    }
+
+    private func verifyReleaseFromManifest(channel: EngineChannel, version: String, downloadURL: String) -> Bool {
+        if manifestContainsRelease(channel: channel, version: version, downloadURL: downloadURL, verifier: manifestVerifier) {
+            return true
+        }
+        guard let refreshedVerifier = manifestVerifierRefresher?() else {
+            return false
+        }
+        manifestVerifier = refreshedVerifier
+        return manifestContainsRelease(channel: channel, version: version, downloadURL: downloadURL, verifier: refreshedVerifier)
+    }
+
+    private func manifestContainsRelease(
+        channel: EngineChannel,
+        version: String,
+        downloadURL: String,
+        verifier: EngineManifestVerifier
+    ) -> Bool {
+        guard let record = verifier.versionRecord(channel: channel, version: version) else {
+            return false
+        }
+        return record.url == downloadURL
     }
 }
 

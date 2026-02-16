@@ -168,6 +168,63 @@ final class EngineUpdateServiceTests: XCTestCase {
         }
     }
 
+    func testCheckLatestReleaseReloadsManifestVerifierWhenCurrentManifestIsStale() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let payload: [String: Any] = [
+                "tag_name": "2026.03.01",
+                "assets": [
+                    [
+                        "name": "yt-dlp_macos",
+                        "browser_download_url": "https://example.com/yt-dlp-new"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let staleManifest = EngineManifest(
+            generatedAt: "2026-02-10T00:00:00Z",
+            channels: [EngineChannelManifest(channel: .stable, versions: [])]
+        )
+        let refreshedManifest = EngineManifest(
+            generatedAt: "2026-03-01T00:00:00Z",
+            channels: [
+                EngineChannelManifest(
+                    channel: .stable,
+                    versions: [
+                        EngineVersionRecord(
+                            version: "2026.03.01",
+                            url: "https://example.com/yt-dlp-new",
+                            sha256: String(repeating: "a", count: 64)
+                        )
+                    ]
+                )
+            ]
+        )
+        let refreshedData = try JSONEncoder().encode(refreshedManifest)
+        let refreshedVerifier = try EngineManifestVerifier(manifestData: refreshedData, pinnedPublicKeyBase64: nil)
+        var refreshCalls = 0
+        let service = try makeService(
+            manifest: staleManifest,
+            manifestRefresher: {
+                refreshCalls += 1
+                return refreshedVerifier
+            }
+        )
+
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .updateAvailable(let descriptor) = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(descriptor.version, "2026.03.01")
+        XCTAssertEqual(descriptor.downloadURL.absoluteString, "https://example.com/yt-dlp-new")
+        XCTAssertEqual(refreshCalls, 1)
+    }
+
     func testCheckLatestReleaseThrowsVerificationFailureWhenManifestURLDoesNotMatchAsset() async throws {
         MockURLProtocol.requestHandler = { request in
             let url = try XCTUnwrap(request.url)
@@ -249,9 +306,58 @@ final class EngineUpdateServiceTests: XCTestCase {
         }
     }
 
+    func testApplyUpdateVerificationFailureDoesNotInstallBinary() async throws {
+        let binaryData = Data("some-remote-binary".utf8)
+        let descriptor = EngineReleaseDescriptor(
+            version: "2026.02.14",
+            downloadURL: URL(string: "https://example.com/yt-dlp")!,
+            etag: nil
+        )
+        let manifest = EngineManifest(
+            generatedAt: "2026-02-14T00:00:00Z",
+            channels: [
+                EngineChannelManifest(
+                    channel: .stable,
+                    versions: [
+                        EngineVersionRecord(
+                            version: descriptor.version,
+                            url: descriptor.downloadURL.absoluteString,
+                            sha256: String(repeating: "0", count: 64)
+                        )
+                    ]
+                )
+            ]
+        )
+
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, binaryData)
+        }
+
+        let coordinator = EngineInstallCoordinator()
+        let active = coordinator.activeBinaryURL(for: .stable)
+        let previous = coordinator.previousBinaryURL(for: .stable)
+        try? FileManager.default.removeItem(at: active)
+        try? FileManager.default.removeItem(at: previous)
+
+        let service = try makeService(manifest: manifest, installCoordinator: coordinator)
+
+        do {
+            _ = try await service.applyUpdate(descriptor, channel: .stable)
+            XCTFail("Expected verification failure")
+        } catch EngineUpdateError.verificationFailed {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: active.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path))
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     private func makeService(
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in },
         manifest: EngineManifest? = nil,
+        manifestRefresher: (() -> EngineManifestVerifier?)? = nil,
         installCoordinator: EngineInstallCoordinator = EngineInstallCoordinator()
     ) throws -> EngineUpdateService {
         let config = URLSessionConfiguration.ephemeral
@@ -287,6 +393,7 @@ final class EngineUpdateServiceTests: XCTestCase {
             fileManager: .default,
             urlSession: session,
             manifestVerifier: try EngineManifestVerifier(manifestData: manifestData, pinnedPublicKeyBase64: nil),
+            manifestVerifierRefresher: manifestRefresher,
             installCoordinator: installCoordinator,
             nowProvider: { Date(timeIntervalSince1970: 0) },
             sleep: sleep

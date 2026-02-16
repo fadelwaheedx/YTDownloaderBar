@@ -37,6 +37,7 @@ final class EngineManifestVerifier {
     static let bundledPublicKeyBase64 = "y4CcGbKm/vsJwZjMzftGe7fGhObQ8uls/L+9dKw7lCA="
 
     private let manifest: EngineManifest
+    let generatedAtDate: Date?
 
     init(
         manifestData: Data,
@@ -47,6 +48,7 @@ final class EngineManifestVerifier {
                 manifestData: manifestData,
                 pinnedPublicKeyBase64: pinnedPublicKeyBase64
             )
+            self.generatedAtDate = Self.parseGeneratedAt(self.manifest.generatedAt)
             return
         }
 
@@ -55,6 +57,7 @@ final class EngineManifestVerifier {
             throw EngineManifestVerifierError.invalidManifest
         }
         self.manifest = decoded
+        self.generatedAtDate = Self.parseGeneratedAt(decoded.generatedAt)
     }
 
     func versionRecord(channel: EngineChannel, version: String) -> EngineVersionRecord? {
@@ -119,5 +122,16 @@ final class EngineManifestVerifier {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         return try encoder.encode(manifest)
+    }
+
+    private static func parseGeneratedAt(_ generatedAt: String?) -> Date? {
+        guard let generatedAt, !generatedAt.isEmpty else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let parsed = formatter.date(from: generatedAt) {
+            return parsed
+        }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: generatedAt)
     }
 }

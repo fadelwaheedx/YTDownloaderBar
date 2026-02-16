@@ -47,10 +47,14 @@ Signature verification is pinned in code at:
 `YTDownloaderBar/Core/Update/EngineManifestVerifier.swift`
 (`EngineManifestVerifier.bundledPublicKeyBase64`)
 
+At runtime the app also checks for a signed override manifest at:
+`~/Library/Application Support/YTDownloaderBar/engine-manifest.json`
+and prefers the newest valid `generatedAt` between bundled and cached manifests.
+
 Recommended update flow:
 1. Compute the engine binary SHA256 and update manifest `payload`.
 2. Re-sign the canonical payload with your Ed25519 private key.
-3. Replace `engine-manifest.json` with the new signed envelope.
+3. Replace `engine-manifest.json` in the app bundle for release builds, or copy it to the runtime override path for hot refresh.
 4. Run manifest/update tests before release.
 
 Example local signing command (expects `ENGINE_MANIFEST_PRIVATE_KEY` as base64 raw Ed25519 private key):
