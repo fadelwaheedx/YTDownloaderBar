@@ -188,10 +188,10 @@ final class EngineUpdateService {
 
         // Only surface updates that are present in the signed manifest.
         guard let record = manifestVerifier.versionRecord(channel: channel, version: tag) else {
-            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag"))
+            throw EngineUpdateError.verificationFailed
         }
         guard record.url == url.absoluteString else {
-            return .upToDate(etag: http.value(forHTTPHeaderField: "ETag"))
+            throw EngineUpdateError.verificationFailed
         }
 
         return .updateAvailable(

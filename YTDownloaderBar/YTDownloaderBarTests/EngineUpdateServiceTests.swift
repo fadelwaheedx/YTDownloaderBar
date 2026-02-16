@@ -135,7 +135,7 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(attempt, 2)
     }
 
-    func testCheckLatestReleaseReturnsUpToDateWhenVersionMissingFromManifest() async throws {
+    func testCheckLatestReleaseThrowsVerificationFailureWhenVersionMissingFromManifest() async throws {
         MockURLProtocol.requestHandler = { request in
             let url = try XCTUnwrap(request.url)
             let payload: [String: Any] = [
@@ -158,15 +158,17 @@ final class EngineUpdateServiceTests: XCTestCase {
         }
 
         let service = try makeService()
-        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
-
-        guard case .upToDate(let etag) = result else {
-            return XCTFail("Expected upToDate when manifest has no matching version")
+        do {
+            _ = try await service.checkLatestRelease(channel: .stable, etag: nil)
+            XCTFail("Expected verification failure")
+        } catch EngineUpdateError.verificationFailed {
+            XCTAssertTrue(true)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
         }
-        XCTAssertEqual(etag, "\"etag-new\"")
     }
 
-    func testCheckLatestReleaseReturnsUpToDateWhenManifestURLDoesNotMatchAsset() async throws {
+    func testCheckLatestReleaseThrowsVerificationFailureWhenManifestURLDoesNotMatchAsset() async throws {
         MockURLProtocol.requestHandler = { request in
             let url = try XCTUnwrap(request.url)
             let payload: [String: Any] = [
@@ -189,12 +191,14 @@ final class EngineUpdateServiceTests: XCTestCase {
         }
 
         let service = try makeService()
-        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
-
-        guard case .upToDate(let etag) = result else {
-            return XCTFail("Expected upToDate when manifest URL mismatches release asset")
+        do {
+            _ = try await service.checkLatestRelease(channel: .stable, etag: nil)
+            XCTFail("Expected verification failure")
+        } catch EngineUpdateError.verificationFailed {
+            XCTAssertTrue(true)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
         }
-        XCTAssertEqual(etag, "\"etag-mismatch\"")
     }
 
     func testApplyUpdateRemovesBrokenBinaryWhenNoRollbackCandidateExists() async throws {

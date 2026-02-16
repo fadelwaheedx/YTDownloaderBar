@@ -240,7 +240,10 @@ struct DownloadsTabView: View {
                                     .accessibilityIdentifier("queue-retry-\(item.id.uuidString)")
                                 } else if item.state == .success {
                                     Button("Reveal") {
-                                        NSWorkspace.shared.open(URL(fileURLWithPath: viewModel.settingsStore.model.outputFolder))
+                                        let destination = item.outputFolder.isEmpty
+                                            ? viewModel.settingsStore.model.outputFolder
+                                            : item.outputFolder
+                                        NSWorkspace.shared.open(URL(fileURLWithPath: destination))
                                     }
                                 }
                                 Button("Remove") {

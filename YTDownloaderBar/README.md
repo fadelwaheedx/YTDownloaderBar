@@ -11,7 +11,8 @@ macOS 14 menu bar agent for yt-dlp with popover status + advanced panel.
 ## Sparkle EdDSA Setup
 Generate or fetch a Sparkle EdDSA key and print release build overrides:
 ```
-cd "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar"
+REPO_ROOT="/path/to/YTDownloaderBar"
+cd "$REPO_ROOT"
 ./scripts/setup_sparkle_ed25519.sh
 ```
 
@@ -32,18 +33,18 @@ cp .sparkle.env.example .sparkle.env
 # fill SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY
 ```
 
-`scripts/test_release.sh` loads `.sparkle.env` automatically and fails fast for Release if Sparkle values are missing or invalid.
+`scripts/test_release.sh` loads `.sparkle.env` automatically. Release checks run without Sparkle keys by default (app updates disabled in that build), and fail fast only when `REQUIRE_SPARKLE_RELEASE_KEYS=1`.
 
 ## Engine Manifest Signing Workflow
 Engine updates are verified against a signed manifest bundled at:
-`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Resources/engine-manifest.json`
+`YTDownloaderBar/Resources/engine-manifest.json`
 
 Manifest format is an envelope:
 - `payload`: channels + version records (`version`, `url`, `sha256`)
 - `signature`: base64 Ed25519 signature over canonical payload JSON
 
 Signature verification is pinned in code at:
-`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/Update/EngineManifestVerifier.swift`
+`YTDownloaderBar/Core/Update/EngineManifestVerifier.swift`
 (`EngineManifestVerifier.bundledPublicKeyBase64`)
 
 Recommended update flow:
@@ -58,7 +59,8 @@ ENGINE_MANIFEST_PRIVATE_KEY="..." swift -e '
 import Foundation
 import CryptoKit
 
-let manifestPath = "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Resources/engine-manifest.json"
+let repoRoot = ProcessInfo.processInfo.environment["REPO_ROOT"] ?? FileManager.default.currentDirectoryPath
+let manifestPath = "\(repoRoot)/YTDownloaderBar/Resources/engine-manifest.json"
 let data = try Data(contentsOf: URL(fileURLWithPath: manifestPath))
 let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
 let payloadObject = json["payload"] ?? json
@@ -142,7 +144,7 @@ One-command release gate (tests + macOS release checks):
 make test-release
 ```
 Artifacts are written under:
-`/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/xcresults/`
+`./xcresults/`
 
 ## Release and Notarization
 Export options are checked in at:
@@ -158,10 +160,10 @@ Store notarization credentials in Keychain profile (recommended):
 
 Then use the profile with the skill release script:
 ```
-/Users/fadelwaheed/.codex/skills/macos-app-testing/scripts/build_sign_notarize.sh \
-  --project /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj \
+$CODEX_HOME/skills/macos-app-testing/scripts/build_sign_notarize.sh \
+  --project "$REPO_ROOT/YTDownloaderBar.xcodeproj" \
   --scheme YTDownloaderBar \
-  --export-options-plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/ExportOptions.plist \
+  --export-options-plist "$REPO_ROOT/ExportOptions.plist" \
   --keychain-profile "notary-profile"
 ```
 
@@ -179,9 +181,9 @@ Suggested real YouTube URLs (manual only):
 - Stable non-RD playlist (deterministic for range/parallel tests): https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw
 
 Full scenario packs and coverage matrix:
-- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/REAL_DATA_80_SCENARIOS.md`
-- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/SCENARIO_EXECUTION_MATRIX.md`
-- `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/SCENARIO_AUTOMATION_BACKLOG_TOP10.md`
+- `REAL_DATA_80_SCENARIOS.md`
+- `SCENARIO_EXECUTION_MATRIX.md`
+- `SCENARIO_AUTOMATION_BACKLOG_TOP10.md`
 
 1. URL handling
 - Empty URL input blocks start.

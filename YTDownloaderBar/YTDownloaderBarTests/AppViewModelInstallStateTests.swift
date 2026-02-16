@@ -1168,6 +1168,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         }
 
         viewModel.pauseAfterCurrent()
+        XCTAssertTrue(viewModel.settingsStore.model.pauseQueueAfterCurrent)
 
         waitForCondition {
             viewModel.queueItems.count == 2 && viewModel.queueItems[0].state == .success
@@ -1184,6 +1185,30 @@ final class AppViewModelInstallStateTests: XCTestCase {
             viewModel.queueItems.count == 2 && viewModel.queueItems[1].state == .success
         }
         XCTAssertFalse(viewModel.isQueuePaused)
+        XCTAssertFalse(viewModel.settingsStore.model.pauseQueueAfterCurrent)
+    }
+
+    func testPauseAfterCurrentClearsPersistedFlagWhenQueueDrains() {
+        let viewModel = makeRunnerBackedViewModel()
+
+        viewModel.startDownload(urls: [
+            "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"
+        ])
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.pauseAfterCurrent()
+        XCTAssertTrue(viewModel.settingsStore.model.pauseQueueAfterCurrent)
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .success
+        }
+
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertFalse(viewModel.isQueuePaused)
+        XCTAssertFalse(viewModel.settingsStore.model.pauseQueueAfterCurrent)
     }
 
     func testQueuePersistsPostProcessingLifecycleEvent() {

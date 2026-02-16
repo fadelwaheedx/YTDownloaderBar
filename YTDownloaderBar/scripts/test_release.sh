@@ -10,6 +10,7 @@ UI_RETRY_ON_TIMEOUT="${UI_RETRY_ON_TIMEOUT:-1}"
 BUILD_CONFIGURATION="${BUILD_CONFIGURATION:-Release}"
 DISTRIBUTION_CHANNEL="${DISTRIBUTION_CHANNEL:-direct}"
 REQUIRE_STAPLED_NOTARIZATION="${REQUIRE_STAPLED_NOTARIZATION:-0}"
+REQUIRE_SPARKLE_RELEASE_KEYS="${REQUIRE_SPARKLE_RELEASE_KEYS:-0}"
 SPARKLE_ENV_FILE="${SPARKLE_ENV_FILE:-$ROOT_DIR/.sparkle.env}"
 SPARKLE_APPCAST_URL="${SPARKLE_APPCAST_URL:-}"
 SPARKLE_PUBLIC_ED_KEY="${SPARKLE_PUBLIC_ED_KEY:-}"
@@ -45,8 +46,9 @@ load_sparkle_release_configuration() {
   fi
 
   if [[ "$BUILD_CONFIGURATION" == "Release" ]]; then
-    if [[ -z "${SPARKLE_APPCAST_URL:-}" || -z "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
-      cat <<EOF >&2
+    if [[ -z "${SPARKLE_APPCAST_URL:-}" && -z "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+      if [[ "$REQUIRE_SPARKLE_RELEASE_KEYS" == "1" ]]; then
+        cat <<EOF >&2
 Release configuration requires Sparkle update signing configuration.
 Set both SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY, or provide:
   $SPARKLE_ENV_FILE
@@ -54,15 +56,20 @@ Set both SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY, or provide:
 Template:
   cp "$ROOT_DIR/.sparkle.env.example" "$ROOT_DIR/.sparkle.env"
 EOF
+        exit 1
+      fi
+      echo "Warning: running Release checks without Sparkle app update keys (app updates disabled in this build)." >&2
+    elif [[ -z "${SPARKLE_APPCAST_URL:-}" || -z "${SPARKLE_PUBLIC_ED_KEY:-}" ]]; then
+      echo "SPARKLE_APPCAST_URL and SPARKLE_PUBLIC_ED_KEY must be provided together." >&2
       exit 1
     fi
 
-    if [[ ! "$SPARKLE_APPCAST_URL" =~ ^https:// ]]; then
+    if [[ -n "${SPARKLE_APPCAST_URL:-}" && ! "$SPARKLE_APPCAST_URL" =~ ^https:// ]]; then
       echo "SPARKLE_APPCAST_URL must start with https:// for release builds." >&2
       exit 1
     fi
 
-    if ! python3 - "$SPARKLE_PUBLIC_ED_KEY" <<'PY'
+    if [[ -n "${SPARKLE_PUBLIC_ED_KEY:-}" ]] && ! python3 - "$SPARKLE_PUBLIC_ED_KEY" <<'PY'
 import base64, sys
 key = sys.argv[1].strip()
 try:

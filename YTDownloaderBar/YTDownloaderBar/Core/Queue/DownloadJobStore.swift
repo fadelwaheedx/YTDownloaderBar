@@ -42,7 +42,6 @@ final class DownloadJobStore {
     func enqueue(_ job: DownloadJob) throws {
         var queued = job
         queued.lifecycleState = .queued
-        queued.proxyPassword = ""
         let payload = try encode(job: redactForStorageIfNeeded(queued))
         let now = Date().timeIntervalSince1970
         let sql = """

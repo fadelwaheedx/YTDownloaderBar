@@ -65,4 +65,20 @@ final class DownloadJobStoreTests: XCTestCase {
         XCTAssertEqual(saved.extraYtDlpArguments, "")
         XCTAssertEqual(saved.proxyPassword, "")
     }
+
+    func testEnqueuePreservesProxyPasswordWhenRedactionDisabled() throws {
+        let store = try makeStore()
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.hidePersonalInformation = false
+        job.proxyPassword = "proxy-secret"
+
+        try store.enqueue(job)
+
+        let pending = try store.fetchPendingJobs()
+        guard let saved = pending.first?.job else {
+            XCTFail("Expected queued job")
+            return
+        }
+        XCTAssertEqual(saved.proxyPassword, "proxy-secret")
+    }
 }

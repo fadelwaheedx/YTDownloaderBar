@@ -1049,6 +1049,7 @@ final class AppViewModel: ObservableObject {
             if !queueItems.contains(where: { $0.state == .queued }) {
                 stopQueueAfterCurrent = false
                 isQueuePaused = false
+                settingsStore.model.pauseQueueAfterCurrent = false
             }
             isQueueRunning = false
             return
@@ -1060,6 +1061,7 @@ final class AppViewModel: ObservableObject {
         guard let nextIndex = queueItems.firstIndex(where: { $0.state == .queued }) else {
             isQueueRunning = false
             isQueuePaused = false
+            settingsStore.model.pauseQueueAfterCurrent = false
             return
         }
         guard ensureToolPathsForQueue() else { return }
