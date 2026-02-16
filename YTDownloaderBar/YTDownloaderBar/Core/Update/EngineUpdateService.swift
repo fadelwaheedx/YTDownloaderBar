@@ -134,7 +134,11 @@ final class EngineUpdateService {
 
         let installResult = try installCoordinator.install(downloadedBinaryData: data, channel: channel)
         if !installCoordinator.performHealthCheck(binaryURL: installResult.binaryURL) {
-            try? installCoordinator.rollback(channel: channel)
+            if installResult.previousBinaryURL != nil {
+                try? installCoordinator.rollback(channel: channel)
+            } else {
+                try? fileManager.removeItem(at: installResult.binaryURL)
+            }
             throw EngineUpdateError.healthCheckFailed
         }
         return installResult
