@@ -56,6 +56,11 @@ final class AppViewModel: ObservableObject {
         ProcessInfo.processInfo.arguments.contains("--uitest")
     }
 
+    private struct DefaultJobStoreResolution {
+        let store: DownloadJobStore?
+        let errorMessage: String?
+    }
+
     init(
         settingsStore: SettingsStore = SettingsStore(),
         runner: Runner = Runner(),
@@ -77,7 +82,13 @@ final class AppViewModel: ObservableObject {
         self.startupService = startupService
         self.shortcutService = shortcutService
         let resolvedAppUpdateService = appUpdateService ?? AppUpdateService(startingUpdater: false)
-        let resolvedJobStore = jobStore ?? AppViewModel.makeDefaultJobStore()
+        let defaultJobStoreResolution: DefaultJobStoreResolution
+        if let jobStore {
+            defaultJobStoreResolution = DefaultJobStoreResolution(store: jobStore, errorMessage: nil)
+        } else {
+            defaultJobStoreResolution = AppViewModel.makeDefaultJobStore()
+        }
+        let resolvedJobStore = defaultJobStoreResolution.store
         self.appUpdateService = resolvedAppUpdateService
         self.jobStore = resolvedJobStore
         self.queueScheduler = resolvedJobStore.map(QueueScheduler.init)
@@ -92,13 +103,25 @@ final class AppViewModel: ObservableObject {
             channel: settingsStore.model.engineChannel,
             installCoordinator: engineInstallCoordinator
         )
+        self.stopQueueAfterCurrent = settingsStore.model.pauseQueueAfterCurrent
+        self.isQueuePaused = settingsStore.model.pauseQueueAfterCurrent
         restorePersistedQueue()
         cleanupTemporaryArtifactsOnLaunch()
         bindRunnerState()
         bindSettingsState()
         refreshLocalRecommendation()
-        startNextQueuedJobIfNeeded()
-        if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
+        if let errorMessage = defaultJobStoreResolution.errorMessage {
+            self.lastErrorMessage = errorMessage
+            self.lastErrorCategory = .disk
+        }
+        if !isQueuePaused {
+            startNextQueuedJobIfNeeded()
+        } else {
+            isQueueRunning = false
+        }
+        if self.automaticEngineChecksEnabled,
+           self.settingsStore.model.checkForUpdatesAutomatically,
+           self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
             triggerEngineUpdateCheck()
         }
     }
@@ -255,6 +278,16 @@ final class AppViewModel: ObservableObject {
             )
         }
 
+        if isQueuePaused, queueReadyCount > 0 {
+            let suffix = queueReadyCount == 1 ? "item" : "items"
+            return MenuBarGlanceState(
+                phase: .idle,
+                shortText: "Paused",
+                detailText: "Queue paused: \(queueReadyCount) \(suffix) pending",
+                recoveryTitle: "Resume Queue"
+            )
+        }
+
         return .idle
     }
 
@@ -294,6 +327,10 @@ final class AppViewModel: ObservableObject {
             openPanel?()
             return false
         case .idle:
+            if isQueuePaused && queueReadyCount > 0 {
+                resumeQueue()
+                return true
+            }
             openPanel?()
             return false
         }
@@ -319,19 +356,19 @@ final class AppViewModel: ObservableObject {
         let analysis = URLParser.analyze(tokens: urls)
         latestInputAnalysis = analysis
         guard !analysis.readyLinks.isEmpty else {
-            let alert = NSAlert()
             if !analysis.blockedLinks.isEmpty && analysis.invalidLinks.isEmpty {
-                alert.messageText = "All URLs are blocked"
-                alert.informativeText = "Adult-content websites are blocked in this app. Enter non-adult http(s) URLs."
+                pendingInteractionEvent = .showMissingDependency(
+                    message: "All URLs are blocked. Adult-content websites are blocked in this app. Enter non-adult http(s) URLs."
+                )
             } else if analysis.blockedLinks.isEmpty {
-                alert.messageText = "No valid URLs found"
-                alert.informativeText = "Enter at least one valid http(s) URL."
+                pendingInteractionEvent = .showMissingDependency(
+                    message: "No valid URLs found. Enter at least one valid http(s) URL."
+                )
             } else {
-                alert.messageText = "No allowed URLs found"
-                alert.informativeText = "Invalid or blocked URLs cannot be queued. Enter at least one valid non-adult http(s) URL."
+                pendingInteractionEvent = .showMissingDependency(
+                    message: "No allowed URLs found. Invalid or blocked URLs cannot be queued. Enter at least one valid non-adult http(s) URL."
+                )
             }
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
             return
         }
 
@@ -373,9 +410,12 @@ final class AppViewModel: ObservableObject {
         guard queueItems[index].state == .failed || queueItems[index].state == .canceled else { return }
         queueItems[index].state = .queued
         queueItems[index].lastErrorMessage = nil
-        try? jobStore?.updateState(jobID: itemID, state: .queued, lastError: nil)
+        persistQueueMutation(action: "retry-item") {
+            try queueScheduler?.markQueuedIfAvailable(jobID: itemID)
+        }
         stopQueueAfterCurrent = false
         isQueuePaused = false
+        settingsStore.model.pauseQueueAfterCurrent = false
         isQueueRunning = true
         startNextQueuedJobIfNeeded()
     }
@@ -384,10 +424,14 @@ final class AppViewModel: ObservableObject {
         for index in queueItems.indices where queueItems[index].state == .failed {
             queueItems[index].state = .queued
             queueItems[index].lastErrorMessage = nil
-            try? jobStore?.updateState(jobID: queueItems[index].id, state: .queued, lastError: nil)
+            let queueItemID = queueItems[index].id
+            persistQueueMutation(action: "retry-all-failed") {
+                try queueScheduler?.markQueuedIfAvailable(jobID: queueItemID)
+            }
         }
         stopQueueAfterCurrent = false
         isQueuePaused = false
+        settingsStore.model.pauseQueueAfterCurrent = false
         if queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling }) {
             isQueueRunning = true
         }
@@ -395,11 +439,25 @@ final class AppViewModel: ObservableObject {
     }
 
     func removeQueueItem(_ itemID: UUID) {
-        if activeQueueID == itemID, queueItems.contains(where: { $0.id == itemID && ($0.state == .running || $0.state == .canceling) }) {
-            cancel()
+        if activeQueueID == itemID,
+           queueItems.contains(where: { $0.id == itemID && ($0.state == .running || $0.state == .canceling) }) {
+            runner.cancel()
+            activeQueueID = nil
+            persistQueueMutation(action: "remove-active-item") {
+                try queueScheduler?.markCanceled(jobID: itemID)
+            }
+            queueItems.removeAll { $0.id == itemID }
+            queuedJobsByID[itemID] = nil
+            stopQueueAfterCurrent = false
+            isQueuePaused = false
+            settingsStore.model.pauseQueueAfterCurrent = false
+            isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+            startNextQueuedJobIfNeeded()
             return
         }
-        try? queueScheduler?.markCanceled(jobID: itemID)
+        persistQueueMutation(action: "remove-item") {
+            try queueScheduler?.markCanceled(jobID: itemID)
+        }
         queueItems.removeAll { $0.id == itemID }
         queuedJobsByID[itemID] = nil
         if activeQueueID == itemID {
@@ -409,6 +467,7 @@ final class AppViewModel: ObservableObject {
         if !isQueueRunning {
             stopQueueAfterCurrent = false
             isQueuePaused = false
+            settingsStore.model.pauseQueueAfterCurrent = false
         }
     }
 
@@ -579,6 +638,7 @@ final class AppViewModel: ObservableObject {
     func pauseAfterCurrent() {
         stopQueueAfterCurrent = true
         isQueuePaused = true
+        settingsStore.model.pauseQueueAfterCurrent = true
         if activeQueueID == nil {
             isQueueRunning = false
         }
@@ -587,6 +647,7 @@ final class AppViewModel: ObservableObject {
     func resumeQueue() {
         stopQueueAfterCurrent = false
         isQueuePaused = false
+        settingsStore.model.pauseQueueAfterCurrent = false
         if queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling }) {
             isQueueRunning = true
         }
@@ -596,9 +657,13 @@ final class AppViewModel: ObservableObject {
     func cancel() {
         stopQueueAfterCurrent = true
         isQueuePaused = false
+        settingsStore.model.pauseQueueAfterCurrent = false
         isQueueRunning = false
         if let activeQueueID, let index = queueItems.firstIndex(where: { $0.id == activeQueueID }) {
             queueItems[index].state = .canceling
+            persistQueueMutation(action: "cancel-active") {
+                try queueScheduler?.markCanceled(jobID: activeQueueID)
+            }
         }
         runner.cancel()
     }
@@ -638,20 +703,34 @@ final class AppViewModel: ObservableObject {
             let installLog = installLogURL()
             if FileManager.default.fileExists(atPath: installLog.path) {
                 let copyURL = directory.appendingPathComponent("install.log")
-                try? FileManager.default.copyItem(at: installLog, to: copyURL)
+                try copyLogForSupportBundle(from: installLog, to: copyURL)
             }
 
             if let currentJob {
                 let runLog = logFileURL(for: currentJob)
                 if FileManager.default.fileExists(atPath: runLog.path) {
                     let copyURL = directory.appendingPathComponent("yt-dlp.log")
-                    try? FileManager.default.copyItem(at: runLog, to: copyURL)
+                    try copyLogForSupportBundle(from: runLog, to: copyURL)
                 }
             }
             return directory
         } catch {
             return nil
         }
+    }
+
+    private func copyLogForSupportBundle(from sourceURL: URL, to destinationURL: URL) throws {
+        if !settingsStore.model.hidePersonalInformation {
+            if FileManager.default.fileExists(atPath: destinationURL.path) {
+                try? FileManager.default.removeItem(at: destinationURL)
+            }
+            try FileManager.default.copyItem(at: sourceURL, to: destinationURL)
+            return
+        }
+
+        let text = (try? String(contentsOf: sourceURL, encoding: .utf8)) ?? ""
+        let sanitized = sanitizeSensitiveText(text)
+        try sanitized.write(to: destinationURL, atomically: true, encoding: .utf8)
     }
 
     func requestOnboarding() {
@@ -699,7 +778,7 @@ final class AppViewModel: ObservableObject {
                 engineUpdateStatus = "Engine update available (\(selectedChannel.rawValue)): \(descriptor.version)"
             }
         } catch {
-            try? jobStore?.incrementTelemetryCounter(named: "engine_update_failure")
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
             engineUpdateStatus = "Engine update check failed"
         }
     }
@@ -730,7 +809,7 @@ final class AppViewModel: ObservableObject {
                 etag: release.etag
             )
         } catch {
-            try? jobStore?.incrementTelemetryCounter(named: "engine_update_failure")
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
             engineUpdateStatus = "Engine update failed"
         }
     }
@@ -748,6 +827,22 @@ final class AppViewModel: ObservableObject {
         var restoredItems: [QueueItem] = []
         for item in stored {
             var restoredJob = item.job
+            if isLegacyRedactedPersistedJob(restoredJob) {
+                let restoreMessage = "Job cannot be resumed from redacted payload. Requeue the original URL."
+                try? jobStore?.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                restoredItems.append(
+                    QueueItem(
+                        id: restoredJob.id,
+                        url: "",
+                        outputFolder: settingsStore.model.outputFolder,
+                        createdAt: restoredJob.createdAt,
+                        attemptCount: item.attemptCount,
+                        state: .failed,
+                        lastErrorMessage: restoreMessage
+                    )
+                )
+                continue
+            }
             let queueState = mapLifecycleStateToQueueItemState(item.state)
             if queueState == .queued && item.state != .queued {
                 restoredJob.lifecycleState = .queued
@@ -758,6 +853,7 @@ final class AppViewModel: ObservableObject {
                 QueueItem(
                     id: restoredJob.id,
                     url: restoredJob.urls.first ?? "",
+                    outputFolder: restoredJob.outputFolder,
                     createdAt: restoredJob.createdAt,
                     attemptCount: item.attemptCount,
                     state: queueState,
@@ -767,6 +863,12 @@ final class AppViewModel: ObservableObject {
         }
         queueItems = restoredItems
         isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+    }
+
+    private func isLegacyRedactedPersistedJob(_ job: DownloadJob) -> Bool {
+        let hasRedactedURL = job.urls.contains { $0 == "<redacted>" }
+        let hasRedactedOutputFolder = job.outputFolder == "<redacted>"
+        return hasRedactedURL || hasRedactedOutputFolder
     }
 
     private func mapLifecycleStateToQueueItemState(_ state: DownloadJobLifecycleState) -> QueueItemState {
@@ -849,6 +951,7 @@ final class AppViewModel: ObservableObject {
                     QueueItem(
                         id: job.id,
                         url: url,
+                        outputFolder: job.outputFolder,
                         createdAt: Date(),
                         attemptCount: 0,
                         state: .failed,
@@ -866,6 +969,7 @@ final class AppViewModel: ObservableObject {
                 QueueItem(
                     id: mutableJob.id,
                     url: url,
+                    outputFolder: mutableJob.outputFolder,
                     createdAt: Date(),
                     attemptCount: 0,
                     state: .queued,
@@ -908,6 +1012,7 @@ final class AppViewModel: ObservableObject {
                     channel: channel,
                     installCoordinator: self.engineInstallCoordinator
                 )
+                self.toolPaths = nil
 
                 if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
                     self.triggerEngineUpdateCheck()
@@ -916,12 +1021,27 @@ final class AppViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 
+    private func incrementTelemetryCounterIfEnabled(named name: String) {
+        guard settingsStore.model.telemetryOptIn else { return }
+        try? jobStore?.incrementTelemetryCounter(named: name)
+    }
+
     private func persistLifecyclePhaseIfNeeded(_ phase: Runner.ActivityPhase) {
         guard phase == .postProcessing else { return }
         guard !hasPersistedPostProcessingForActiveJob else { return }
         guard let activeQueueID else { return }
         try? queueScheduler?.markPostProcessing(jobID: activeQueueID)
         hasPersistedPostProcessingForActiveJob = true
+    }
+
+    private func persistQueueMutation(action: String, _ mutation: () throws -> Void) {
+        do {
+            try mutation()
+        } catch {
+            let message = "Queue persistence failed (\(action)): \(error.localizedDescription)"
+            lastErrorMessage = message
+            lastErrorCategory = .disk
+        }
     }
 
     private func startNextQueuedJobIfNeeded() {
@@ -1256,12 +1376,22 @@ final class AppViewModel: ObservableObject {
         alert.runModal()
     }
 
-    private static func makeDefaultJobStore() -> DownloadJobStore? {
+    private static func makeDefaultJobStore() -> DefaultJobStoreResolution {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let dbURL = appSupport
             .appendingPathComponent("YTDownloaderBar", isDirectory: true)
             .appendingPathComponent("jobs.sqlite")
-        return try? DownloadJobStore(databaseURL: dbURL)
+        do {
+            return DefaultJobStoreResolution(
+                store: try DownloadJobStore(databaseURL: dbURL),
+                errorMessage: nil
+            )
+        } catch {
+            return DefaultJobStoreResolution(
+                store: nil,
+                errorMessage: "Queue storage unavailable. \(error.localizedDescription)"
+            )
+        }
     }
 
     private static func makeEngineUpdateService(installCoordinator: EngineInstallCoordinator) -> EngineUpdateService? {
@@ -1338,6 +1468,12 @@ final class AppViewModel: ObservableObject {
     private func sanitizeSensitiveText(_ input: String) -> String {
         Self.sanitizeSensitiveTextForSupport(input)
     }
+
+#if DEBUG
+    var toolPathsForTesting: ToolPaths? {
+        toolPaths
+    }
+#endif
 }
 
 extension AppViewModel {

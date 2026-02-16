@@ -16,6 +16,11 @@ struct JobFactory {
         job.authMode = settings.authMode
         job.browserName = settings.browserName
         job.cookiesFilePath = settings.cookiesFilePath
+        job.proxyType = settings.proxyType
+        job.proxyAddress = settings.proxyAddress
+        job.proxyPort = settings.proxyPort
+        job.proxyUser = settings.proxyUser
+        job.proxyPassword = settings.proxyPassword
         job.outputFolder = settings.outputFolder
         job.outputTemplate = settings.outputTemplate
         job.outputConflictPolicy = settings.outputConflictPolicy

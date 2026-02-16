@@ -114,7 +114,7 @@ struct ClipboardMonitorSettings: Codable, Equatable {
     var dedupeWindowSeconds: Int
 
     static let `default` = ClipboardMonitorSettings(
-        enabled: true,
+        enabled: false,
         allowlist: [],
         denylist: [],
         dedupeWindowSeconds: 20
@@ -164,10 +164,29 @@ enum QueueItemState: String, Codable {
 struct QueueItem: Identifiable, Equatable {
     let id: UUID
     var url: String
+    var outputFolder: String
     var createdAt: Date
     var attemptCount: Int
     var state: QueueItemState
     var lastErrorMessage: String?
+
+    init(
+        id: UUID,
+        url: String,
+        outputFolder: String = "",
+        createdAt: Date,
+        attemptCount: Int,
+        state: QueueItemState,
+        lastErrorMessage: String?
+    ) {
+        self.id = id
+        self.url = url
+        self.outputFolder = outputFolder
+        self.createdAt = createdAt
+        self.attemptCount = attemptCount
+        self.state = state
+        self.lastErrorMessage = lastErrorMessage
+    }
 }
 
 enum URLInputRowState: String {
@@ -245,6 +264,11 @@ struct DownloadJob: Codable, Identifiable {
     var authMode: AuthMode
     var browserName: String?
     var cookiesFilePath: String?
+    var proxyType: ProxyType?
+    var proxyAddress: String?
+    var proxyPort: Int?
+    var proxyUser: String?
+    var proxyPassword: String?
 
     var outputFolder: String
     var outputTemplate: String
@@ -282,6 +306,11 @@ struct DownloadJob: Codable, Identifiable {
         self.authMode = .none
         self.browserName = nil
         self.cookiesFilePath = nil
+        self.proxyType = nil
+        self.proxyAddress = nil
+        self.proxyPort = nil
+        self.proxyUser = nil
+        self.proxyPassword = nil
 
         self.outputFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
         self.outputTemplate = "%(title)s.%(ext)s"
@@ -332,6 +361,7 @@ struct SettingsModel: Codable {
 
     var runInBackground: Bool
     var openFolderWhenDone: Bool
+    var pauseQueueAfterCurrent: Bool
     var newSettingsUI: Bool
     var showDebugSettings: Bool
     var startAtLogin: Bool
@@ -374,6 +404,7 @@ struct SettingsModel: Codable {
         aria2cConnections: Int,
         runInBackground: Bool,
         openFolderWhenDone: Bool,
+        pauseQueueAfterCurrent: Bool,
         newSettingsUI: Bool,
         showDebugSettings: Bool,
         startAtLogin: Bool,
@@ -415,6 +446,7 @@ struct SettingsModel: Codable {
         self.aria2cConnections = aria2cConnections
         self.runInBackground = runInBackground
         self.openFolderWhenDone = openFolderWhenDone
+        self.pauseQueueAfterCurrent = pauseQueueAfterCurrent
         self.newSettingsUI = newSettingsUI
         self.showDebugSettings = showDebugSettings
         self.startAtLogin = startAtLogin
@@ -460,6 +492,7 @@ struct SettingsModel: Codable {
             aria2cConnections: 8,
             runInBackground: false,
             openFolderWhenDone: true,
+            pauseQueueAfterCurrent: false,
             newSettingsUI: true,
             showDebugSettings: false,
             startAtLogin: false,
@@ -504,6 +537,7 @@ struct SettingsModel: Codable {
         case aria2cConnections
         case runInBackground
         case openFolderWhenDone
+        case pauseQueueAfterCurrent
         case newSettingsUI
         case showDebugSettings
         case startAtLogin
@@ -549,6 +583,7 @@ struct SettingsModel: Codable {
         aria2cConnections = try container.decodeIfPresent(Int.self, forKey: .aria2cConnections) ?? defaults.aria2cConnections
         runInBackground = try container.decodeIfPresent(Bool.self, forKey: .runInBackground) ?? defaults.runInBackground
         openFolderWhenDone = try container.decodeIfPresent(Bool.self, forKey: .openFolderWhenDone) ?? defaults.openFolderWhenDone
+        pauseQueueAfterCurrent = try container.decodeIfPresent(Bool.self, forKey: .pauseQueueAfterCurrent) ?? defaults.pauseQueueAfterCurrent
         newSettingsUI = try container.decodeIfPresent(Bool.self, forKey: .newSettingsUI) ?? defaults.newSettingsUI
         showDebugSettings = try container.decodeIfPresent(Bool.self, forKey: .showDebugSettings) ?? defaults.showDebugSettings
         startAtLogin = try container.decodeIfPresent(Bool.self, forKey: .startAtLogin) ?? defaults.startAtLogin

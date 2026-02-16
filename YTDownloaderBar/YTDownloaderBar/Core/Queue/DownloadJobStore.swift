@@ -42,7 +42,8 @@ final class DownloadJobStore {
     func enqueue(_ job: DownloadJob) throws {
         var queued = job
         queued.lifecycleState = .queued
-        let payload = try encode(job: queued)
+        queued.proxyPassword = ""
+        let payload = try encode(job: redactForStorageIfNeeded(queued))
         let now = Date().timeIntervalSince1970
         let sql = """
         INSERT OR REPLACE INTO jobs(id, created_at, updated_at, state, attempt_count, last_error, payload_json)
@@ -222,6 +223,15 @@ final class DownloadJobStore {
             throw DownloadJobStoreError.decodeFailed
         }
         return json
+    }
+
+    private func redactForStorageIfNeeded(_ job: DownloadJob) -> DownloadJob {
+        guard job.hidePersonalInformation else { return job }
+        var redacted = job
+        redacted.cookiesFilePath = nil
+        redacted.extraYtDlpArguments = ""
+        redacted.proxyPassword = ""
+        return redacted
     }
 
     private func prepare(sql: String) throws -> OpaquePointer? {

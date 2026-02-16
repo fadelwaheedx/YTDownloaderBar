@@ -81,6 +81,10 @@ final class CommandBuilder {
             base.append(contentsOf: ["--cookies", path])
         }
 
+        if let proxyArg = proxyArgument(job: job) {
+            base.append(contentsOf: ["--proxy", proxyArg])
+        }
+
         if let ytArgs = youtubeExtractorArgs(job: job) {
             base.append(contentsOf: ["--extractor-args", ytArgs])
         }
@@ -208,6 +212,46 @@ final class CommandBuilder {
         default:
             return nil
         }
+    }
+
+    private func proxyArgument(job: DownloadJob) -> String? {
+        guard let proxyType = job.proxyType, proxyType != .none else { return nil }
+        let rawAddress = (job.proxyAddress ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawAddress.isEmpty else { return nil }
+        if rawAddress.contains("://") {
+            return rawAddress
+        }
+
+        let scheme: String
+        switch proxyType {
+        case .http:
+            scheme = "http"
+        case .socks5:
+            scheme = "socks5"
+        case .socks4:
+            scheme = "socks4"
+        case .none:
+            return nil
+        }
+
+        var proxy = "\(scheme)://"
+        let user = (job.proxyUser ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let password = job.proxyPassword ?? ""
+        if !user.isEmpty {
+            let encodedUser = user.addingPercentEncoding(withAllowedCharacters: .urlUserAllowed) ?? user
+            if password.isEmpty {
+                proxy += "\(encodedUser)@"
+            } else {
+                let encodedPassword = password.addingPercentEncoding(withAllowedCharacters: .urlPasswordAllowed) ?? password
+                proxy += "\(encodedUser):\(encodedPassword)@"
+            }
+        }
+
+        proxy += rawAddress
+        if let port = job.proxyPort, port > 0 {
+            proxy += ":\(port)"
+        }
+        return proxy
     }
 
     private func tokenizeArguments(_ raw: String) -> [String] {

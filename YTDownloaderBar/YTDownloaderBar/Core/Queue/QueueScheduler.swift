@@ -12,6 +12,7 @@ final class QueueScheduler {
             QueueItem(
                 id: persisted.job.id,
                 url: persisted.job.urls.first ?? "",
+                outputFolder: persisted.job.outputFolder,
                 createdAt: persisted.job.createdAt,
                 attemptCount: persisted.attemptCount,
                 state: mapLifecycleToQueueState(persisted.state),
@@ -34,6 +35,10 @@ final class QueueScheduler {
 
     func markDownloading(jobID: UUID) throws {
         try store.updateState(jobID: jobID, state: .downloading, lastError: nil)
+    }
+
+    func markQueuedIfAvailable(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .queued, lastError: nil)
     }
 
     func markPostProcessing(jobID: UUID) throws {
