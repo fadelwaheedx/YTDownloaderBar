@@ -5,7 +5,7 @@ protocol SitePreflighting {
     func probe(url: String, ytDlpURL: URL?) async -> SiteCapabilitySnapshot
 }
 
-final class SitePreflightService: SitePreflighting {
+final class SitePreflightService: SitePreflighting, @unchecked Sendable {
     private let timeoutSeconds: TimeInterval
 
     init(timeoutSeconds: TimeInterval = 8.0) {
@@ -73,6 +73,10 @@ final class SitePreflightService: SitePreflighting {
         let chapters = (object["chapters"] as? [[String: Any]]) ?? []
         let thumbnails = (object["thumbnails"] as? [[String: Any]]) ?? []
         let entries = (object["entries"] as? [[String: Any]]) ?? []
+        let tags = (object["tags"] as? [String]) ?? []
+        let title = object["title"] as? String
+        let description = object["description"] as? String
+        let ageLimit = intValue(object["age_limit"])
 
         let playlistCount = intValue(object["playlist_count"]) ?? intValue(object["n_entries"]) ?? (!entries.isEmpty ? entries.count : nil)
         let type = (object["_type"] as? String)?.lowercased()
@@ -118,7 +122,11 @@ final class SitePreflightService: SitePreflighting {
             hasThumbnails: !thumbnails.isEmpty,
             hasMetadataFields: hasMetadataFields,
             authLikelyRequired: authLikelyRequired,
-            confidence: .high
+            confidence: .high,
+            title: title,
+            descriptionText: description,
+            tags: tags,
+            ageLimit: ageLimit
         )
     }
 
@@ -145,7 +153,11 @@ final class SitePreflightService: SitePreflighting {
             hasThumbnails: false,
             hasMetadataFields: true,
             authLikelyRequired: false,
-            confidence: .unknown
+            confidence: .unknown,
+            title: nil,
+            descriptionText: nil,
+            tags: [],
+            ageLimit: nil
         )
     }
 

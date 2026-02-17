@@ -13,6 +13,10 @@ struct JobFactory {
         job.playlistEnd = settings.playlistEnd
         job.subtitleMode = settings.subtitleMode
         job.subtitleLanguage = settings.subtitleLanguage
+        job.embedSubtitles = settings.embedSubtitles
+        job.chaptersMode = settings.chaptersMode
+        job.liveFromStart = settings.liveFromStart
+        job.waitForVideoSeconds = settings.waitForVideoSeconds
         job.authMode = settings.authMode
         job.browserName = settings.browserName
         job.cookiesFilePath = settings.cookiesFilePath
@@ -25,16 +29,27 @@ struct JobFactory {
         job.outputTemplate = settings.outputTemplate
         job.outputConflictPolicy = settings.outputConflictPolicy
         job.outputRecipe = settings.outputRecipe
+        job.embedMetadata = settings.embedMetadata
+        job.embedThumbnail = settings.embedThumbnail
         job.extraYtDlpArguments = settings.extraYtDlpArguments
-        job.rateLimit = settings.rateLimit
-        job.fragments = settings.fragments
+        job.rateLimit = settings.bandwidthLimitKBps > 0 ? "\(settings.bandwidthLimitKBps)K" : settings.rateLimit
+        job.fragments = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 32)) : settings.fragments
         job.concurrentDownloads = settings.concurrentDownloads
-        job.aria2cConnections = settings.aria2cConnections
+        job.aria2cConnections = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 16)) : settings.aria2cConnections
         job.lifecycleState = .queued
         job.runInBackground = settings.runInBackground
         job.openFolderWhenDone = settings.openFolderWhenDone
         job.hidePersonalInformation = settings.hidePersonalInformation
-        return applyPerformanceProfile(job: job, profile: settings.performanceProfile)
+        var profiled = applyPerformanceProfile(job: job, profile: settings.performanceProfile)
+        // Classic manager numeric overrides are treated as explicit custom mode inputs.
+        if settings.performanceProfile == .custom, settings.connectionsCount > 0 {
+            profiled.fragments = max(1, min(settings.connectionsCount, 32))
+            profiled.aria2cConnections = max(1, min(settings.connectionsCount, 16))
+        }
+        if settings.performanceProfile == .custom, settings.bandwidthLimitKBps > 0 {
+            profiled.rateLimit = "\(settings.bandwidthLimitKBps)K"
+        }
+        return profiled
     }
 
     private static func applyPerformanceProfile(job: DownloadJob, profile: PerformanceProfile) -> DownloadJob {
@@ -50,13 +65,13 @@ struct JobFactory {
 
         switch profile {
         case .balanced:
-            updated.fragments = 16
+            updated.fragments = 8
             updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
             updated.aria2cConnections = 8
         case .highThroughput:
-            updated.fragments = 24
-            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 8))
-            updated.aria2cConnections = 12
+            updated.fragments = 16
+            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
+            updated.aria2cConnections = 16
         case .batterySaver:
             updated.fragments = 4
             updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 2))
@@ -76,6 +91,11 @@ struct BatteryDetector {
     private static let cacheLock = NSLock()
 
     static func isOnBattery() -> Bool {
+        // Keep profile behavior deterministic inside XCTest runs.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return false
+        }
+
         cacheLock.lock()
         if let cached, Date().timeIntervalSince(cached.timestamp) < cacheTTL {
             let value = cached.onBattery

@@ -45,4 +45,8 @@ final class SettingsStore: ObservableObject {
         guard let data = try? JSONEncoder().encode(persisted) else { return }
         defaults.set(data, forKey: key)
     }
+
+    var backingDefaults: UserDefaults {
+        defaults
+    }
 }

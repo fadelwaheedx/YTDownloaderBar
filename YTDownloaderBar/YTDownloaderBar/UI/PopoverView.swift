@@ -430,7 +430,7 @@ struct PopoverView: View {
             return DS.Colors.secondaryText
         case .preparing, .downloading, .postProcessing:
             return DS.Colors.primaryAccent
-        case .canceling, .canceled:
+        case .paused, .canceling, .canceled:
             return DS.Colors.warning
         case .success:
             return DS.Colors.success
@@ -481,7 +481,7 @@ enum WorkflowTimelineMapper {
         switch phase {
         case .idle, .preparing:
             return 0
-        case .downloading:
+        case .downloading, .paused:
             return 1
         case .postProcessing, .canceling:
             return 2

@@ -1,5 +1,14 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
+
+private enum DownloadDetailsTab: String, CaseIterable, Identifiable {
+    case download = "Download"
+    case options = "Options"
+    case connections = "Connections"
+
+    var id: String { rawValue }
+}
 
 struct DownloadsTabView: View {
     @ObservedObject var viewModel: AppViewModel
@@ -7,10 +16,19 @@ struct DownloadsTabView: View {
     @State private var showAdvancedOptions = false
     @State private var showAuthAdvanced = false
     @State private var forcePlaylistUI = false
+    @State private var strictPINInput = ""
+    @State private var showNewDownloadModal = false
+    @State private var newDownloadURL = ""
+    @State private var selectedDetailsItemID: UUID?
+    @State private var selectedDetailsTab: DownloadDetailsTab = .download
+    @State private var detailsBandwidthLimit = "0"
+    @State private var detailsConnectionsCount = 8
+    @State private var detailsRememberOnResume = false
+    @State private var detailsShowCompletionDialog = true
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
-        let inputAnalysis = viewModel.urlInputAnalysis(raw: urlText)
+        let inputAnalysis = viewModel.latestInputAnalysis
         let visibility = viewModel.panelVisibility(
             showAdvanced: showAdvancedOptions,
             showAuthAdvanced: showAuthAdvanced,
@@ -40,6 +58,18 @@ struct DownloadsTabView: View {
             if visibility.showPlaylistPanel || visibility.showSubtitlesPanel {
                 playlistAndSubtitlesCard(settings: settings, visibility: visibility)
             }
+            if visibility.showChaptersPanel {
+                chaptersCard(settings: settings)
+            }
+            if visibility.showMetadataPanel {
+                metadataAndArtworkCard(settings: settings, visibility: visibility)
+            }
+            if visibility.showLivePanel {
+                liveCard(settings: settings, visibility: visibility)
+            }
+            if visibility.showAuthPanel {
+                authenticationCard(settings: settings)
+            }
             if visibility.showNetworkPanel {
                 performanceCard(settings: settings, visibility: visibility)
             }
@@ -54,6 +84,41 @@ struct DownloadsTabView: View {
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: inputAnalysis.blockedLinks.count)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: viewModel.downloadUIState.phase)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: viewModel.queueFailedCount)
+        .sheet(isPresented: $showNewDownloadModal) {
+            newDownloadModal
+        }
+        .sheet(isPresented: Binding(
+            get: { selectedDetailsItemID != nil },
+            set: { newValue in
+                if !newValue {
+                    selectedDetailsItemID = nil
+                }
+            }
+        )) {
+            if let detailsID = selectedDetailsItemID,
+               let details = viewModel.downloadDetails(for: detailsID) {
+                detailsSheet(details: details)
+            } else {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    Text("Details unavailable")
+                        .font(DS.Typography.sectionTitle)
+                    Button("Close") {
+                        selectedDetailsItemID = nil
+                    }
+                }
+                .padding(DS.Spacing.lg)
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { viewModel.showingCompletionDialog },
+            set: { newValue in
+                if !newValue {
+                    viewModel.dismissCompletionDialog()
+                }
+            }
+        )) {
+            completionDialogSheet
+        }
     }
 
     private func sectionHeader(title: String, subtitle: String) -> some View {
@@ -81,6 +146,15 @@ struct DownloadsTabView: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("start-policy-picker")
+
+            HStack {
+                Button("New Download…") {
+                    newDownloadURL = ""
+                    showNewDownloadModal = true
+                }
+                .accessibilityIdentifier("new-download-modal-open")
+                Spacer()
+            }
 
             TextEditor(text: $urlText)
                 .font(DS.Typography.body)
@@ -355,6 +429,16 @@ struct DownloadsTabView: View {
                                         viewModel.retryQueueItem(item.id)
                                     }
                                     .accessibilityIdentifier("queue-retry-\(item.id.uuidString)")
+                                } else if item.state == .running {
+                                    Button("Pause") {
+                                        viewModel.pauseQueueItem(item.id)
+                                    }
+                                    .accessibilityIdentifier("queue-pause-\(item.id.uuidString)")
+                                } else if item.state == .paused {
+                                    Button("Resume") {
+                                        viewModel.resumeQueueItem(item.id)
+                                    }
+                                    .accessibilityIdentifier("queue-resume-\(item.id.uuidString)")
                                 } else if item.state == .success {
                                     Button("Reveal") {
                                         let destination = item.outputFolder.isEmpty
@@ -363,6 +447,10 @@ struct DownloadsTabView: View {
                                         NSWorkspace.shared.open(URL(fileURLWithPath: destination))
                                     }
                                 }
+                                Button("Details") {
+                                    openDetails(for: item.id)
+                                }
+                                .accessibilityIdentifier("queue-details-\(item.id.uuidString)")
                                 Button("Remove") {
                                     viewModel.removeQueueItem(item.id)
                                 }
@@ -399,7 +487,7 @@ struct DownloadsTabView: View {
 
             HStack(spacing: DS.Spacing.sm) {
                 DSBadge(text: "\(settings.safetyMode.wrappedValue == .off ? 0 : inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
-                Text("Reason: Domain/content policy")
+                Text("Reason: safety policy")
                     .font(DS.Typography.caption)
                     .foregroundStyle(DS.Colors.secondaryText)
                 Spacer()
@@ -412,7 +500,7 @@ struct DownloadsTabView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        ForEach(Array(inputAnalysis.blockedLinks.enumerated()), id: \.offset) { _, link in
+                        ForEach(Array(inputAnalysis.blockedLinks.enumerated()), id: \.offset) { index, link in
                             HStack(alignment: .top, spacing: DS.Spacing.xs) {
                                 Image(systemName: "hand.raised.fill")
                                     .foregroundStyle(DS.Colors.danger)
@@ -420,9 +508,17 @@ struct DownloadsTabView: View {
                                     Text(link)
                                         .font(DS.Typography.caption)
                                         .lineLimit(1)
-                                    Text(blockedReason(for: link))
+                                    Text(viewModel.safetyReason(for: link))
                                         .font(DS.Typography.caption)
                                         .foregroundStyle(DS.Colors.secondaryText)
+                                }
+                                if settings.safetyMode.wrappedValue == .strictAllowlistOnly {
+                                    Button("Allow Domain") {
+                                        viewModel.addBlockedURLDomainToAllowlist(link)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .font(DS.Typography.caption)
+                                    .accessibilityIdentifier("blocked-allow-domain-\(index)")
                                 }
                                 Spacer()
                             }
@@ -435,6 +531,7 @@ struct DownloadsTabView: View {
                     RoundedRectangle(cornerRadius: DS.Radius.sm)
                         .fill(DS.Colors.subtleBackground)
                 )
+                .accessibilityIdentifier("blocked-links-list")
 
                 HStack {
                     Button("Keep Allowed URLs Only") {
@@ -464,9 +561,36 @@ struct DownloadsTabView: View {
                             viewModel.requestBalancedOverrideOnce()
                         }
                         .accessibilityIdentifier("request-balanced-override")
+                    } else if settings.safetyMode.wrappedValue == .strictAllowlistOnly {
+                        HStack(spacing: DS.Spacing.xs) {
+                            SecureField("Strict PIN", text: $strictPINInput)
+                                .frame(maxWidth: 160)
+                                .accessibilityIdentifier("strict-pin-input")
+                            Button("Set PIN") {
+                                if viewModel.configureStrictPIN(strictPINInput) {
+                                    strictPINInput = ""
+                                }
+                            }
+                            .accessibilityIdentifier("strict-set-pin")
+                            Button("Override Once") {
+                                viewModel.requestStrictOverride(pin: strictPINInput)
+                                strictPINInput = ""
+                            }
+                            .disabled(!viewModel.isStrictPINConfigured)
+                            .accessibilityIdentifier("strict-override-once")
+                        }
                     }
 
                     Spacer()
+                }
+
+                if viewModel.isStrictOverrideActive {
+                    DSBadge(text: "Strict override active", color: DS.Colors.warning)
+                        .accessibilityIdentifier("strict-override-active")
+                }
+                if let strictStatus = viewModel.strictOverrideStatusMessage {
+                    DSHelperText(text: strictStatus)
+                        .accessibilityIdentifier("strict-override-status")
                 }
             }
         }
@@ -560,6 +684,83 @@ struct DownloadsTabView: View {
                         set: { settings.subtitleLanguage.wrappedValue = $0 }
                     ))
                 }
+                if settings.subtitleMode.wrappedValue != .none {
+                    Toggle("Embed Subtitles", isOn: settings.embedSubtitles)
+                }
+            }
+        }
+    }
+
+    private func chaptersCard(settings: Binding<SettingsModel>) -> some View {
+        DSSectionCard(title: "Chapters", subtitle: "Embed or split chapter markers") {
+            Picker("Chapters", selection: settings.chaptersMode) {
+                Text("None").tag(ChaptersMode.none)
+                Text("Embed").tag(ChaptersMode.embed)
+                Text("Split into files").tag(ChaptersMode.split)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private func metadataAndArtworkCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
+        let isPro = settings.appMode.wrappedValue == .pro
+        return DSSectionCard(title: "Metadata & Artwork", subtitle: "Post-processing metadata behavior") {
+            Toggle("Embed metadata", isOn: settings.embedMetadata)
+            if isPro && visibility.showAdvancedDrawer {
+                Toggle("Embed thumbnail", isOn: settings.embedThumbnail)
+            } else if settings.embedThumbnail.wrappedValue {
+                DSHelperText(text: "Thumbnail embedding is enabled.")
+            }
+        }
+    }
+
+    private func liveCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
+        let isPro = settings.appMode.wrappedValue == .pro
+        return DSSectionCard(title: "Live Stream", subtitle: "Live-specific controls") {
+            Toggle("Live from start", isOn: settings.liveFromStart)
+            if isPro && showAdvancedOptions && visibility.showAdvancedDrawer {
+                TextField("Wait for video (seconds)", text: Binding(
+                    get: { settings.waitForVideoSeconds.wrappedValue.map(String.init) ?? "" },
+                    set: { settings.waitForVideoSeconds.wrappedValue = Int($0) }
+                ))
+                .accessibilityIdentifier("live-wait-for-video")
+            }
+        }
+    }
+
+    private func authenticationCard(settings: Binding<SettingsModel>) -> some View {
+        DSSectionCard(title: "Authentication", subtitle: "Cookies and login-required sites") {
+            Picker("Authentication Mode", selection: settings.authMode) {
+                Text("None").tag(AuthMode.none)
+                Text("Browser cookies").tag(AuthMode.cookiesFromBrowser)
+                Text("cookies.txt file").tag(AuthMode.cookiesFile)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("auth-mode-picker")
+
+            if settings.authMode.wrappedValue == .cookiesFromBrowser {
+                TextField("Browser (chrome/safari/firefox)", text: Binding(
+                    get: { settings.browserName.wrappedValue ?? "chrome" },
+                    set: { settings.browserName.wrappedValue = $0 }
+                ))
+                .accessibilityIdentifier("auth-browser-name")
+            } else if settings.authMode.wrappedValue == .cookiesFile {
+                HStack {
+                    TextField("cookies.txt path", text: Binding(
+                        get: { settings.cookiesFilePath.wrappedValue ?? "" },
+                        set: { settings.cookiesFilePath.wrappedValue = $0.isEmpty ? nil : $0 }
+                    ))
+                    .accessibilityIdentifier("auth-cookies-file-path")
+                    Button("Choose…") {
+                        let panel = NSOpenPanel()
+                        panel.canChooseDirectories = false
+                        panel.canChooseFiles = true
+                        panel.allowedContentTypes = [.plainText]
+                        if panel.runModal() == .OK, let url = panel.url {
+                            settings.cookiesFilePath.wrappedValue = url.path
+                        }
+                    }
+                }
             }
         }
     }
@@ -567,10 +768,16 @@ struct DownloadsTabView: View {
     private func performanceCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
         DSSectionCard(title: "Performance", subtitle: "Parallelism and limits") {
             Picker("Profile", selection: settings.performanceProfile) {
-                Text("Balanced").tag(PerformanceProfile.balanced)
-                Text("High Throughput").tag(PerformanceProfile.highThroughput)
-                Text("Battery Saver").tag(PerformanceProfile.batterySaver)
+                Text("Normal (8)").tag(PerformanceProfile.balanced)
+                Text("Fast LAN (16)").tag(PerformanceProfile.highThroughput)
+                Text("Unstable (4)").tag(PerformanceProfile.batterySaver)
                 Text("Custom").tag(PerformanceProfile.custom)
+            }
+
+            if settings.performanceProfile.wrappedValue != .custom {
+                Text(profileSummaryText(settings.performanceProfile.wrappedValue))
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.secondaryText)
             }
 
             if settings.performanceProfile.wrappedValue == .custom {
@@ -584,6 +791,7 @@ struct DownloadsTabView: View {
                     set: { settings.rateLimit.wrappedValue = $0.isEmpty ? nil : $0 }
                 ))
             }
+            DSHelperText(text: "When throttling is detected, the app retries once with fewer connections automatically.")
         }
     }
 
@@ -664,18 +872,296 @@ struct DownloadsTabView: View {
         }
     }
 
+    private var newDownloadModal: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(spacing: DS.Spacing.xs) {
+                Text("URL:")
+                    .font(DS.Typography.sectionTitle)
+                TextField("", text: $newDownloadURL)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("new-download-url-field")
+            }
+            HStack {
+                Spacer()
+                Button("Download") {
+                    let urls = URLParser.split(raw: newDownloadURL)
+                    if !urls.isEmpty {
+                        urlText = urls.joined(separator: "\n")
+                        viewModel.syncInputAnalysis(raw: urlText)
+                        viewModel.startDownload(urls: urls)
+                    }
+                    showNewDownloadModal = false
+                }
+                .disabled(newDownloadURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("new-download-submit")
+                Button("Cancel") {
+                    showNewDownloadModal = false
+                }
+                .accessibilityIdentifier("new-download-cancel")
+            }
+        }
+        .padding(DS.Spacing.lg)
+        .frame(minWidth: 520)
+    }
+
+    private func detailsSheet(details: DownloadDetailsViewModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            Text(details.title)
+                .font(.title2.weight(.semibold))
+                .accessibilityIdentifier("download-details-title")
+            Picker("Details Tab", selection: $selectedDetailsTab) {
+                ForEach(DownloadDetailsTab.allCases) { tab in
+                    Text(tab.rawValue).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("download-details-tabs")
+
+            switch selectedDetailsTab {
+            case .download:
+                downloadDetailsTab(details: details)
+            case .options:
+                optionsDetailsTab(details: details)
+            case .connections:
+                connectionsDetailsTab(details: details)
+            }
+        }
+        .padding(DS.Spacing.lg)
+        .frame(minWidth: 760, minHeight: 560)
+        .onAppear {
+            syncDetailsDraft(from: details)
+        }
+    }
+
+    private func downloadDetailsTab(details: DownloadDetailsViewModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            if let sourceURL = URL(string: details.sourceURL) {
+                Link(details.sourceURL, destination: sourceURL)
+                    .font(DS.Typography.sectionTitle)
+                    .accessibilityIdentifier("details-url-link")
+            } else {
+                Text(details.sourceURL)
+                    .font(DS.Typography.sectionTitle)
+            }
+
+            Grid(alignment: .leading, horizontalSpacing: DS.Spacing.md, verticalSpacing: DS.Spacing.xs) {
+                GridRow {
+                    Text("Status")
+                    Text(details.status)
+                        .foregroundStyle(details.status == "Failed" ? DS.Colors.danger : DS.Colors.primaryAccent)
+                }
+                GridRow {
+                    Text("File Size")
+                    Text(details.fileSizeDisplay)
+                }
+                GridRow {
+                    Text("Downloaded")
+                    Text("\(readableByteCount(details.downloadedBytes)) (\(String(format: "%.2f", details.percent))%)")
+                }
+                GridRow {
+                    Text("Bandwidth")
+                    Text(details.speedBps > 0 ? "\(Int64(Double(details.speedBps) / 1024.0)) KB/sec" : "Unknown")
+                }
+                GridRow {
+                    Text("Remaining Time")
+                    Text(details.etaSec.map { "\($0) sec" } ?? "Unknown")
+                }
+                GridRow {
+                    Text("Resumable")
+                    Text(details.resumable ? "Yes" : "No")
+                        .foregroundStyle(details.resumable ? DS.Colors.success : DS.Colors.secondaryText)
+                }
+            }
+            .font(DS.Typography.sectionTitle)
+
+            ProgressView(value: max(0, min(details.percent, 100)), total: 100)
+                .controlSize(.large)
+                .accessibilityIdentifier("details-main-progress")
+
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                Text("Segments: \(details.connectionsCount)")
+                    .font(DS.Typography.sectionTitle)
+                    .foregroundStyle(DS.Colors.primaryAccent)
+                HStack(spacing: 2) {
+                    ForEach(Array(details.segments.enumerated()), id: \.offset) { _, level in
+                        Rectangle()
+                            .fill(DS.Colors.primaryAccent.opacity(max(0.1, min(1.0, level))))
+                            .frame(maxWidth: .infinity, minHeight: 14, maxHeight: 14)
+                    }
+                }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 2)
+                        .stroke(Color.black.opacity(0.4), lineWidth: 1)
+                )
+            }
+
+            HStack(spacing: DS.Spacing.md) {
+                if details.canPause || details.canResume {
+                    Button(details.pauseOrResumeLabel) {
+                        if details.pauseOrResumeLabel == "Pause" {
+                            viewModel.pauseQueueItem(details.jobID)
+                        } else {
+                            viewModel.resumeQueueItem(details.jobID)
+                        }
+                    }
+                    .accessibilityIdentifier("details-pause-resume")
+                }
+                Button("Cancel") {
+                    viewModel.cancelQueueItem(details.jobID)
+                }
+                .disabled(!details.canCancel)
+                .accessibilityIdentifier("details-cancel")
+                if viewModel.settingsStore.model.appMode == .pro {
+                    Button("Remove & Delete Partial Files") {
+                        viewModel.removeAndDeletePartialFiles(for: details.jobID)
+                        selectedDetailsItemID = nil
+                    }
+                    .accessibilityIdentifier("details-remove-delete-partials")
+                }
+                Spacer()
+                if details.status == "Completed", details.finalFilePath != nil {
+                    Button("Open Folder") {
+                        viewModel.openFolderForQueueItem(details.jobID)
+                    }
+                    Button("Open") {
+                        viewModel.openFileForQueueItem(details.jobID)
+                    }
+                }
+            }
+        }
+    }
+
+    private func optionsDetailsTab(details: DownloadDetailsViewModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                Text("Bandwidth")
+                    .font(DS.Typography.sectionTitle)
+                HStack(spacing: DS.Spacing.sm) {
+                    Text("Limit Bandwidth to")
+                    TextField("0", text: $detailsBandwidthLimit)
+                        .frame(width: 120)
+                        .textFieldStyle(.roundedBorder)
+                    Text("KB/sec")
+                    Button("Apply") {
+                        let limit = Int(detailsBandwidthLimit) ?? 0
+                        viewModel.applyDetailsOptions(
+                            jobID: details.jobID,
+                            bandwidthLimitKBps: limit,
+                            rememberOnResume: detailsRememberOnResume,
+                            showCompletionDialog: detailsShowCompletionDialog
+                        )
+                    }
+                }
+                Text("(0 or blank = No limit)")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.primaryAccent)
+                Toggle("Remember on Resume", isOn: $detailsRememberOnResume)
+            }
+            Toggle("Show Completion Dialog", isOn: $detailsShowCompletionDialog)
+        }
+    }
+
+    private func connectionsDetailsTab(details: DownloadDetailsViewModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                HStack {
+                    Text("No")
+                        .frame(width: 40, alignment: .leading)
+                    Text("Status")
+                    Spacer()
+                }
+                .font(DS.Typography.sectionTitle)
+                Divider()
+                ForEach(details.connectionRows) { row in
+                    HStack {
+                        Text("\(row.index)")
+                            .frame(width: 40, alignment: .leading)
+                        Text(row.status)
+                        Spacer()
+                    }
+                    .font(DS.Typography.body)
+                }
+            }
+            .padding(DS.Spacing.sm)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.sm)
+                    .fill(DS.Colors.subtleBackground)
+            )
+
+            HStack(spacing: DS.Spacing.sm) {
+                Text("Connections")
+                Stepper(value: $detailsConnectionsCount, in: 1...32) {
+                    Text("\(detailsConnectionsCount)")
+                        .frame(width: 36)
+                }
+                Button("Apply") {
+                    viewModel.applyDetailsConnections(
+                        jobID: details.jobID,
+                        connectionsCount: detailsConnectionsCount,
+                        rememberOnResume: detailsRememberOnResume
+                    )
+                }
+                Spacer()
+            }
+
+            Toggle("Remember on Resume", isOn: $detailsRememberOnResume)
+        }
+    }
+
+    private var completionDialogSheet: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            Text("Download Completed")
+                .font(.title2.weight(.semibold))
+                .accessibilityIdentifier("completion-dialog-title")
+            Text(viewModel.completionDialogFileName)
+                .font(DS.Typography.sectionTitle)
+            Text(viewModel.completionDialogFileSize)
+                .font(DS.Typography.body)
+                .foregroundStyle(DS.Colors.primaryAccent)
+            HStack {
+                Button("Open Folder") {
+                    viewModel.openCompletionDialogFolder()
+                }
+                Button("Open") {
+                    viewModel.openCompletionDialogFile()
+                }
+                Button("Close") {
+                    viewModel.dismissCompletionDialog()
+                }
+                Spacer()
+            }
+        }
+        .padding(DS.Spacing.lg)
+        .frame(minWidth: 520)
+    }
+
+    private func openDetails(for itemID: UUID) {
+        guard let details = viewModel.downloadDetails(for: itemID) else { return }
+        syncDetailsDraft(from: details)
+        selectedDetailsTab = .download
+        selectedDetailsItemID = itemID
+    }
+
+    private func syncDetailsDraft(from details: DownloadDetailsViewModel) {
+        detailsBandwidthLimit = "\(max(0, details.bandwidthLimitKBps))"
+        detailsConnectionsCount = max(1, details.connectionsCount)
+        detailsRememberOnResume = details.rememberOnResume
+        detailsShowCompletionDialog = details.showCompletionDialog
+    }
+
+    private func readableByteCount(_ bytes: Int64) -> String {
+        guard bytes > 0 else { return "Unknown" }
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useKB, .useMB, .useGB, .useTB]
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: bytes)
+    }
+
     private func filteredInputExcludingBlocked(from analysis: URLInputAnalysis) -> String {
         analysis.rows
             .filter { $0.state != .blocked }
             .map(\.token)
             .joined(separator: "\n")
-    }
-
-    private func blockedReason(for token: String) -> String {
-        guard let host = URLComponents(string: token)?.host, !host.isEmpty else {
-            return "Adult-content keyword detected in the URL path or query."
-        }
-        return "Host \(host.lowercased()) matches blocked adult-domain policy."
     }
 
     private func rowColor(_ state: URLInputRowState) -> Color {
@@ -710,6 +1196,8 @@ struct DownloadsTabView: View {
             return DS.Colors.primaryAccent
         case .running:
             return DS.Colors.warning
+        case .paused:
+            return DS.Colors.warning
         case .canceling:
             return DS.Colors.warning
         case .success:
@@ -727,6 +1215,8 @@ struct DownloadsTabView: View {
             return "Queued"
         case .running:
             return "Running"
+        case .paused:
+            return "Paused"
         case .canceling:
             return "Canceling"
         case .success:
@@ -735,6 +1225,19 @@ struct DownloadsTabView: View {
             return "Failed"
         case .canceled:
             return "Canceled"
+        }
+    }
+
+    private func profileSummaryText(_ profile: PerformanceProfile) -> String {
+        switch profile {
+        case .balanced:
+            return "Normal profile: 8-way transfer defaults with moderate retry tuning."
+        case .highThroughput:
+            return "Fast LAN profile: higher split count and aggressive connection strategy."
+        case .batterySaver:
+            return "Unstable profile: fewer connections with larger segments for flaky links."
+        case .custom:
+            return "Custom profile: uses explicit fragment/concurrency settings."
         }
     }
 }

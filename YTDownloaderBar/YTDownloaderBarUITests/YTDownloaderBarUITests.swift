@@ -9,6 +9,8 @@ final class YTDownloaderBarUITests: XCTestCase {
         continueAfterFailure = false
         terminateLingeringDebugServer()
         terminateRunningAppInstances()
+        resetPersistentTestState()
+        hideFinderIfRunning()
     }
 
     override func tearDownWithError() throws {
@@ -48,6 +50,25 @@ final class YTDownloaderBarUITests: XCTestCase {
         task.standardError = Pipe()
         try? task.run()
         task.waitUntilExit()
+    }
+
+    private func resetPersistentTestState() {
+        let fileManager = FileManager.default
+        if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            let appFolder = appSupport.appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            try? fileManager.removeItem(at: appFolder)
+        }
+        if let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            let cacheFolder = caches.appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            try? fileManager.removeItem(at: cacheFolder)
+        }
+        UserDefaults.standard.removePersistentDomain(forName: appBundleIdentifier)
+    }
+
+    private func hideFinderIfRunning() {
+        for finder in NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder") {
+            finder.hide()
+        }
     }
 
     private func openPanel(_ app: XCUIApplication) {
@@ -581,5 +602,69 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         XCTAssertTrue(panel.descendants(matching: .any)["network-allowlist-domains"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.descendants(matching: .any)["network-denylist-domains"].waitForExistence(timeout: 3.0))
+    }
+
+    func testSettingsNavigationShowsHistorySitesAndSafetyTabs() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+
+        XCTAssertTrue(panel.descendants(matching: .any)["settings-tab-library"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["settings-tab-sitesProfiles"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["settings-tab-safety"].waitForExistence(timeout: 3.0))
+    }
+
+    func testDiagnosticsTabAppearsInProModeOnly() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel", "--uitest-pro-mode"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        XCTAssertTrue(panel.descendants(matching: .any)["settings-tab-diagnostics"].waitForExistence(timeout: 3.0))
+    }
+
+    func testDiagnosticsTabHiddenInCasualMode() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        XCTAssertFalse(panel.descendants(matching: .any)["settings-tab-diagnostics"].exists)
+    }
+
+    func testBlockedLaneStrictControlsAndAllowDomainActionVisible() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel", "--uitest-safety-strict"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        let downloadsTab = panel.descendants(matching: .any)["settings-tab-downloads"]
+        if downloadsTab.waitForExistence(timeout: 2.0) && downloadsTab.isHittable {
+            downloadsTab.click()
+        }
+
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("https://adult.example/video", forType: .string)
+        let pasteButton = panel.buttons["Paste from Clipboard"]
+        XCTAssertTrue(pasteButton.waitForExistence(timeout: 3.0))
+        pasteButton.click()
+
+        let safetyPicker = panel.descendants(matching: .any)["safety-mode-picker"]
+        XCTAssertTrue(safetyPicker.waitForExistence(timeout: 3.0))
+
+        XCTAssertTrue(panel.buttons["blocked-allow-domain-0"].waitForExistence(timeout: 5.0))
+        XCTAssertTrue(panel.secureTextFields["strict-pin-input"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["strict-set-pin"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["strict-override-once"].waitForExistence(timeout: 3.0))
     }
 }

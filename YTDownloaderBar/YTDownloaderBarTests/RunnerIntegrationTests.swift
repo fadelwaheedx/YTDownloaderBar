@@ -95,6 +95,78 @@ final class RunnerIntegrationTests: XCTestCase {
         XCTAssertEqual(runner.state, .canceled)
     }
 
+    func testRunnerCancelEscalatesInterruptTerminateKillInOrder() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-ignore-signals"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        runner.cancelTerminateDelay = 0.05
+        runner.cancelKillDelay = 0.1
+
+        let completionExp = expectation(description: "cancel-escalation-completion")
+        let signalExp = expectation(description: "cancel-escalation-signals")
+        signalExp.expectedFulfillmentCount = 2
+        signalExp.assertForOverFulfill = false
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=ignore-signals"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("cancel-escalation")
+
+        var observedSignals = [Runner.CancellationSignal]()
+        let signalLock = NSLock()
+        runner.cancellationSignalObserver = { signal, _ in
+            signalLock.lock()
+            observedSignals.append(signal)
+            signalLock.unlock()
+            signalExp.fulfill()
+        }
+
+        runner.run(job: job, tools: tools, logURL: logURL) { _ in
+            completionExp.fulfill()
+        }
+
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
+            runner.cancel()
+        }
+
+        wait(for: [signalExp, completionExp], timeout: 8.0)
+        signalLock.lock()
+        let firstTwo = Array(observedSignals.prefix(2))
+        let third = observedSignals.count > 2 ? observedSignals[2] : nil
+        signalLock.unlock()
+
+        XCTAssertEqual(firstTwo, [.interrupt, .terminate])
+        if let third {
+            XCTAssertEqual(third, .kill)
+        }
+        XCTAssertEqual(runner.state, .canceled)
+    }
+
+    func testRunnerPauseSingleProcess() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "pause-single")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("pause-single")
+        var completionError: NSError?
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                completionError = error as NSError
+            } else {
+                XCTFail("expected pause failure")
+            }
+            exp.fulfill()
+        }
+
+        Thread.sleep(forTimeInterval: 0.2)
+        runner.pause()
+
+        wait(for: [exp], timeout: 8.0)
+        XCTAssertEqual(runner.state, .paused)
+        XCTAssertEqual(completionError?.code, 3)
+    }
+
     func testRunnerMultiProcessSuccess() {
         let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
         let runner = Runner()

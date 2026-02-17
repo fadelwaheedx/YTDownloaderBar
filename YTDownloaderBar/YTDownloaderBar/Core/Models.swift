@@ -40,6 +40,12 @@ enum SubtitleMode: String, Codable, CaseIterable {
     case all
 }
 
+enum ChaptersMode: String, Codable, CaseIterable {
+    case none
+    case embed
+    case split
+}
+
 enum AuthMode: String, Codable, CaseIterable {
     case none
     case cookiesFromBrowser
@@ -104,6 +110,22 @@ enum CapabilityConfidence: String, Codable, CaseIterable {
     case unknown
 }
 
+struct SafetyPolicySettings: Codable, Equatable {
+    var allowlistDomains: [String]
+    var denylistDomains: [String]
+    var denyExtractorKeys: [String]
+    var keywordFilters: [String]
+    var blockGenericExtractorUnlessAllowlisted: Bool
+
+    static let `default` = SafetyPolicySettings(
+        allowlistDomains: [],
+        denylistDomains: [],
+        denyExtractorKeys: [],
+        keywordFilters: [],
+        blockGenericExtractorUnlessAllowlisted: true
+    )
+}
+
 struct SiteCapabilitySnapshot: Codable, Equatable {
     var siteName: String?
     var extractorKey: String?
@@ -120,6 +142,10 @@ struct SiteCapabilitySnapshot: Codable, Equatable {
     var hasMetadataFields: Bool
     var authLikelyRequired: Bool
     var confidence: CapabilityConfidence
+    var title: String? = nil
+    var descriptionText: String? = nil
+    var tags: [String] = []
+    var ageLimit: Int? = nil
 
     static let unknown = SiteCapabilitySnapshot(
         siteName: nil,
@@ -136,7 +162,11 @@ struct SiteCapabilitySnapshot: Codable, Equatable {
         hasThumbnails: false,
         hasMetadataFields: false,
         authLikelyRequired: false,
-        confidence: .unknown
+        confidence: .unknown,
+        title: nil,
+        descriptionText: nil,
+        tags: [],
+        ageLimit: nil
     )
 }
 
@@ -212,6 +242,7 @@ struct ToolPolicy {
 enum JobState: String, Codable {
     case idle
     case running
+    case paused
     case canceling
     case success
     case error
@@ -221,10 +252,67 @@ enum JobState: String, Codable {
 enum QueueItemState: String, Codable {
     case queued
     case running
+    case paused
     case canceling
     case success
     case failed
     case canceled
+}
+
+struct DownloadJobProgressSnapshot: Codable, Equatable {
+    var percent: Double
+    var downloadedBytes: Int64
+    var totalBytes: Int64
+    var speedBps: Int64
+    var etaSec: Int?
+    var updatedAt: Date
+}
+
+struct DownloadJobRunSnapshot: Codable, Equatable {
+    var startedAt: Date?
+    var endedAt: Date?
+    var exitCode: Int32?
+    var wasUserPaused: Bool
+}
+
+struct DownloadJobPersistenceRecord: Codable, Identifiable, Equatable {
+    var id: UUID
+    var createdAt: Date
+    var url: String
+    var title: String?
+    var extractorKey: String?
+    var domain: String?
+    var status: String
+    var lastError: String?
+    var playlistMode: PlaylistMode
+    var rangeFrom: Int?
+    var rangeTo: Int?
+    var outputFolder: String
+    var outputTemplate: String
+    var finalFilePath: String?
+    var expectedFileName: String?
+    var overwritePolicy: OutputConflictPolicy
+    var safeFilenames: Bool
+    var resumeEnabled: Bool
+    var presetName: String
+    var formatSelector: String?
+    var embedMetadata: Bool
+    var embedThumbnail: Bool
+    var subtitlesMode: SubtitleMode
+    var subtitleLanguages: String?
+    var embedSubtitles: Bool
+    var convertSubtitlesTo: String?
+    var chaptersMode: String
+    var bandwidthLimitKBps: Int
+    var connectionsCount: Int
+    var rememberOnResume: Bool
+    var proxy: String?
+    var cookiesFromBrowser: String?
+    var cookiesFilePath: String?
+    var workingDirectory: String
+    var partialPaths: [String]
+    var lastProgress: DownloadJobProgressSnapshot?
+    var lastRun: DownloadJobRunSnapshot
 }
 
 struct QueueItem: Identifiable, Equatable {
@@ -326,6 +414,10 @@ struct DownloadJob: Codable, Identifiable {
 
     var subtitleMode: SubtitleMode
     var subtitleLanguage: String?
+    var embedSubtitles: Bool
+    var chaptersMode: ChaptersMode
+    var liveFromStart: Bool
+    var waitForVideoSeconds: Int?
 
     var authMode: AuthMode
     var browserName: String?
@@ -341,6 +433,8 @@ struct DownloadJob: Codable, Identifiable {
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
     var outputRecipe: OutputRecipe
+    var embedMetadata: Bool
+    var embedThumbnail: Bool
     var extraYtDlpArguments: String
 
     var rateLimit: String?
@@ -369,6 +463,10 @@ struct DownloadJob: Codable, Identifiable {
 
         self.subtitleMode = .none
         self.subtitleLanguage = nil
+        self.embedSubtitles = false
+        self.chaptersMode = .none
+        self.liveFromStart = false
+        self.waitForVideoSeconds = nil
 
         self.authMode = .none
         self.browserName = nil
@@ -384,6 +482,8 @@ struct DownloadJob: Codable, Identifiable {
         self.outputTemplate = "%(title)s.%(ext)s"
         self.outputConflictPolicy = .skip
         self.outputRecipe = .defaultVideo
+        self.embedMetadata = true
+        self.embedThumbnail = true
         self.extraYtDlpArguments = ""
 
         self.rateLimit = nil
@@ -402,6 +502,7 @@ struct SettingsModel: Codable {
     var appMode: AppMode
     var jobStartPolicy: JobStartPolicy
     var safetyMode: SafetyMode
+    var safetyPolicy: SafetyPolicySettings
     var performanceProfile: PerformanceProfile
     var mediaType: MediaType
     var videoQuality: VideoQuality
@@ -414,6 +515,10 @@ struct SettingsModel: Codable {
 
     var subtitleMode: SubtitleMode
     var subtitleLanguage: String?
+    var embedSubtitles: Bool
+    var chaptersMode: ChaptersMode
+    var liveFromStart: Bool
+    var waitForVideoSeconds: Int?
 
     var authMode: AuthMode
     var browserName: String?
@@ -423,12 +528,18 @@ struct SettingsModel: Codable {
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
     var outputRecipe: OutputRecipe
+    var embedMetadata: Bool
+    var embedThumbnail: Bool
     var extraYtDlpArguments: String
 
     var rateLimit: String?
     var fragments: Int
     var concurrentDownloads: Int
     var aria2cConnections: Int
+    var bandwidthLimitKBps: Int
+    var rememberOnResume: Bool
+    var showCompletionDialog: Bool
+    var connectionsCount: Int
 
     var runInBackground: Bool
     var openFolderWhenDone: Bool
@@ -454,6 +565,7 @@ struct SettingsModel: Codable {
         appMode: AppMode,
         jobStartPolicy: JobStartPolicy,
         safetyMode: SafetyMode,
+        safetyPolicy: SafetyPolicySettings,
         performanceProfile: PerformanceProfile,
         mediaType: MediaType,
         videoQuality: VideoQuality,
@@ -464,6 +576,10 @@ struct SettingsModel: Codable {
         playlistEnd: Int?,
         subtitleMode: SubtitleMode,
         subtitleLanguage: String?,
+        embedSubtitles: Bool,
+        chaptersMode: ChaptersMode,
+        liveFromStart: Bool,
+        waitForVideoSeconds: Int?,
         authMode: AuthMode,
         browserName: String?,
         cookiesFilePath: String?,
@@ -471,11 +587,17 @@ struct SettingsModel: Codable {
         outputTemplate: String,
         outputConflictPolicy: OutputConflictPolicy,
         outputRecipe: OutputRecipe,
+        embedMetadata: Bool,
+        embedThumbnail: Bool,
         extraYtDlpArguments: String,
         rateLimit: String?,
         fragments: Int,
         concurrentDownloads: Int,
         aria2cConnections: Int,
+        bandwidthLimitKBps: Int,
+        rememberOnResume: Bool,
+        showCompletionDialog: Bool,
+        connectionsCount: Int,
         runInBackground: Bool,
         openFolderWhenDone: Bool,
         pauseQueueAfterCurrent: Bool,
@@ -499,6 +621,7 @@ struct SettingsModel: Codable {
         self.appMode = appMode
         self.jobStartPolicy = jobStartPolicy
         self.safetyMode = safetyMode
+        self.safetyPolicy = safetyPolicy
         self.performanceProfile = performanceProfile
         self.mediaType = mediaType
         self.videoQuality = videoQuality
@@ -509,6 +632,10 @@ struct SettingsModel: Codable {
         self.playlistEnd = playlistEnd
         self.subtitleMode = subtitleMode
         self.subtitleLanguage = subtitleLanguage
+        self.embedSubtitles = embedSubtitles
+        self.chaptersMode = chaptersMode
+        self.liveFromStart = liveFromStart
+        self.waitForVideoSeconds = waitForVideoSeconds
         self.authMode = authMode
         self.browserName = browserName
         self.cookiesFilePath = cookiesFilePath
@@ -516,11 +643,17 @@ struct SettingsModel: Codable {
         self.outputTemplate = outputTemplate
         self.outputConflictPolicy = outputConflictPolicy
         self.outputRecipe = outputRecipe
+        self.embedMetadata = embedMetadata
+        self.embedThumbnail = embedThumbnail
         self.extraYtDlpArguments = extraYtDlpArguments
         self.rateLimit = rateLimit
         self.fragments = fragments
         self.concurrentDownloads = concurrentDownloads
         self.aria2cConnections = aria2cConnections
+        self.bandwidthLimitKBps = bandwidthLimitKBps
+        self.rememberOnResume = rememberOnResume
+        self.showCompletionDialog = showCompletionDialog
+        self.connectionsCount = connectionsCount
         self.runInBackground = runInBackground
         self.openFolderWhenDone = openFolderWhenDone
         self.pauseQueueAfterCurrent = pauseQueueAfterCurrent
@@ -548,6 +681,7 @@ struct SettingsModel: Codable {
             appMode: .casual,
             jobStartPolicy: .autoAfterValidation,
             safetyMode: .balanced,
+            safetyPolicy: .default,
             performanceProfile: .balanced,
             mediaType: .videoWithAudio,
             videoQuality: .best,
@@ -558,6 +692,10 @@ struct SettingsModel: Codable {
             playlistEnd: nil,
             subtitleMode: .none,
             subtitleLanguage: "en",
+            embedSubtitles: false,
+            chaptersMode: .none,
+            liveFromStart: false,
+            waitForVideoSeconds: nil,
             authMode: .none,
             browserName: "chrome",
             cookiesFilePath: nil,
@@ -565,11 +703,17 @@ struct SettingsModel: Codable {
             outputTemplate: "%(title)s.%(ext)s",
             outputConflictPolicy: .skip,
             outputRecipe: .defaultVideo,
+            embedMetadata: true,
+            embedThumbnail: true,
             extraYtDlpArguments: "",
             rateLimit: nil,
             fragments: 16,
             concurrentDownloads: 1,
             aria2cConnections: 8,
+            bandwidthLimitKBps: 0,
+            rememberOnResume: false,
+            showCompletionDialog: true,
+            connectionsCount: 8,
             runInBackground: false,
             openFolderWhenDone: true,
             pauseQueueAfterCurrent: false,
@@ -596,6 +740,7 @@ struct SettingsModel: Codable {
         case appMode
         case jobStartPolicy
         case safetyMode
+        case safetyPolicy
         case performanceProfile
         case mediaType
         case videoQuality
@@ -606,6 +751,10 @@ struct SettingsModel: Codable {
         case playlistEnd
         case subtitleMode
         case subtitleLanguage
+        case embedSubtitles
+        case chaptersMode
+        case liveFromStart
+        case waitForVideoSeconds
         case authMode
         case browserName
         case cookiesFilePath
@@ -613,11 +762,17 @@ struct SettingsModel: Codable {
         case outputTemplate
         case outputConflictPolicy
         case outputRecipe
+        case embedMetadata
+        case embedThumbnail
         case extraYtDlpArguments
         case rateLimit
         case fragments
         case concurrentDownloads
         case aria2cConnections
+        case bandwidthLimitKBps
+        case rememberOnResume
+        case showCompletionDialog
+        case connectionsCount
         case runInBackground
         case openFolderWhenDone
         case pauseQueueAfterCurrent
@@ -645,6 +800,7 @@ struct SettingsModel: Codable {
         appMode = try container.decodeIfPresent(AppMode.self, forKey: .appMode) ?? defaults.appMode
         jobStartPolicy = try container.decodeIfPresent(JobStartPolicy.self, forKey: .jobStartPolicy) ?? defaults.jobStartPolicy
         safetyMode = try container.decodeIfPresent(SafetyMode.self, forKey: .safetyMode) ?? defaults.safetyMode
+        safetyPolicy = try container.decodeIfPresent(SafetyPolicySettings.self, forKey: .safetyPolicy) ?? defaults.safetyPolicy
         performanceProfile = try container.decodeIfPresent(PerformanceProfile.self, forKey: .performanceProfile) ?? defaults.performanceProfile
         mediaType = try container.decodeIfPresent(MediaType.self, forKey: .mediaType) ?? defaults.mediaType
         videoQuality = try container.decodeIfPresent(VideoQuality.self, forKey: .videoQuality) ?? defaults.videoQuality
@@ -655,6 +811,10 @@ struct SettingsModel: Codable {
         playlistEnd = try container.decodeIfPresent(Int.self, forKey: .playlistEnd)
         subtitleMode = try container.decodeIfPresent(SubtitleMode.self, forKey: .subtitleMode) ?? defaults.subtitleMode
         subtitleLanguage = try container.decodeIfPresent(String.self, forKey: .subtitleLanguage) ?? defaults.subtitleLanguage
+        embedSubtitles = try container.decodeIfPresent(Bool.self, forKey: .embedSubtitles) ?? defaults.embedSubtitles
+        chaptersMode = try container.decodeIfPresent(ChaptersMode.self, forKey: .chaptersMode) ?? defaults.chaptersMode
+        liveFromStart = try container.decodeIfPresent(Bool.self, forKey: .liveFromStart) ?? defaults.liveFromStart
+        waitForVideoSeconds = try container.decodeIfPresent(Int.self, forKey: .waitForVideoSeconds) ?? defaults.waitForVideoSeconds
         authMode = try container.decodeIfPresent(AuthMode.self, forKey: .authMode) ?? defaults.authMode
         browserName = try container.decodeIfPresent(String.self, forKey: .browserName) ?? defaults.browserName
         cookiesFilePath = try container.decodeIfPresent(String.self, forKey: .cookiesFilePath)
@@ -662,11 +822,17 @@ struct SettingsModel: Codable {
         outputTemplate = try container.decodeIfPresent(String.self, forKey: .outputTemplate) ?? defaults.outputTemplate
         outputConflictPolicy = try container.decodeIfPresent(OutputConflictPolicy.self, forKey: .outputConflictPolicy) ?? defaults.outputConflictPolicy
         outputRecipe = try container.decodeIfPresent(OutputRecipe.self, forKey: .outputRecipe) ?? defaults.outputRecipe
+        embedMetadata = try container.decodeIfPresent(Bool.self, forKey: .embedMetadata) ?? defaults.embedMetadata
+        embedThumbnail = try container.decodeIfPresent(Bool.self, forKey: .embedThumbnail) ?? defaults.embedThumbnail
         extraYtDlpArguments = try container.decodeIfPresent(String.self, forKey: .extraYtDlpArguments) ?? defaults.extraYtDlpArguments
         rateLimit = try container.decodeIfPresent(String.self, forKey: .rateLimit)
         fragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
         concurrentDownloads = try container.decodeIfPresent(Int.self, forKey: .concurrentDownloads) ?? defaults.concurrentDownloads
         aria2cConnections = try container.decodeIfPresent(Int.self, forKey: .aria2cConnections) ?? defaults.aria2cConnections
+        bandwidthLimitKBps = try container.decodeIfPresent(Int.self, forKey: .bandwidthLimitKBps) ?? defaults.bandwidthLimitKBps
+        rememberOnResume = try container.decodeIfPresent(Bool.self, forKey: .rememberOnResume) ?? defaults.rememberOnResume
+        showCompletionDialog = try container.decodeIfPresent(Bool.self, forKey: .showCompletionDialog) ?? defaults.showCompletionDialog
+        connectionsCount = try container.decodeIfPresent(Int.self, forKey: .connectionsCount) ?? defaults.connectionsCount
         runInBackground = try container.decodeIfPresent(Bool.self, forKey: .runInBackground) ?? defaults.runInBackground
         openFolderWhenDone = try container.decodeIfPresent(Bool.self, forKey: .openFolderWhenDone) ?? defaults.openFolderWhenDone
         pauseQueueAfterCurrent = try container.decodeIfPresent(Bool.self, forKey: .pauseQueueAfterCurrent) ?? defaults.pauseQueueAfterCurrent

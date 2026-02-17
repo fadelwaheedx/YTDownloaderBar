@@ -1,36 +1,48 @@
 import SwiftUI
 
 enum SettingsTab: String, CaseIterable, Identifiable {
+    case library
+    case sitesProfiles
+    case safety
     case general
     case downloads
     case network
     case shortcuts
     case advanced
     case about
+    case diagnostics
     case debug
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .library: return "Library / History"
+        case .sitesProfiles: return "Sites & Profiles"
+        case .safety: return "Safety"
         case .general: return "General"
         case .downloads: return "Downloads"
         case .network: return "Network/Proxy"
         case .shortcuts: return "Shortcuts"
         case .advanced: return "Advanced"
         case .about: return "About"
+        case .diagnostics: return "Diagnostics"
         case .debug: return "Debug"
         }
     }
 
     var icon: String {
         switch self {
+        case .library: return "books.vertical"
+        case .sitesProfiles: return "globe"
+        case .safety: return "hand.raised"
         case .general: return "gearshape"
         case .downloads: return "square.grid.2x2"
         case .network: return "eye"
         case .shortcuts: return "command"
         case .advanced: return "slider.horizontal.3"
         case .about: return "info.circle"
+        case .diagnostics: return "stethoscope"
         case .debug: return "ladybug"
         }
     }
@@ -42,7 +54,11 @@ struct SettingsRootView: View {
     @State private var selectedTab: SettingsTab? = .downloads
 
     private var availableTabs: [SettingsTab] {
-        var tabs: [SettingsTab] = [.general, .downloads, .network, .shortcuts, .advanced, .about]
+        var tabs: [SettingsTab] = [.downloads, .library, .sitesProfiles, .safety, .general, .network, .shortcuts, .advanced]
+        if viewModel.diagnosticsTabVisible {
+            tabs.append(.diagnostics)
+        }
+        tabs.append(.about)
         if viewModel.settingsStore.model.showDebugSettings {
             tabs.append(.debug)
         }
@@ -81,11 +97,20 @@ struct SettingsRootView: View {
         .onChange(of: viewModel.settingsStore.model.showDebugSettings) { _, _ in
             normalizeSelectedTab()
         }
+        .onChange(of: viewModel.settingsStore.model.appMode) { _, _ in
+            normalizeSelectedTab()
+        }
     }
 
     @ViewBuilder
     private func content(for tab: SettingsTab) -> some View {
         switch tab {
+        case .library:
+            LibraryHistoryTabView(viewModel: viewModel)
+        case .sitesProfiles:
+            SitesProfilesTabView(viewModel: viewModel)
+        case .safety:
+            SafetyTabView(viewModel: viewModel)
         case .general:
             GeneralTabView(viewModel: viewModel)
         case .downloads:
@@ -98,6 +123,8 @@ struct SettingsRootView: View {
             AdvancedTabView(viewModel: viewModel)
         case .about:
             AboutTabView(viewModel: viewModel)
+        case .diagnostics:
+            DiagnosticsTabView(viewModel: viewModel)
         case .debug:
             DebugTabView(viewModel: viewModel)
         }
@@ -105,6 +132,10 @@ struct SettingsRootView: View {
 
     private func normalizeSelectedTab() {
         guard let selectedTab else {
+            self.selectedTab = .downloads
+            return
+        }
+        if selectedTab == .diagnostics && !viewModel.diagnosticsTabVisible {
             self.selectedTab = .downloads
             return
         }

@@ -557,7 +557,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             alert.informativeText = "Invalid tokens will be ignored. Continue with valid URLs only?"
         } else {
             alert.messageText = "Some URLs are blocked"
-            alert.informativeText = "Adult-content websites are blocked and will be ignored. Continue with allowed URLs only?"
+            alert.informativeText = "Blocked URLs (policy) will be ignored. Continue with allowed URLs only?"
         }
         alert.addButton(withTitle: "Continue")
         alert.addButton(withTitle: "Re-enter")

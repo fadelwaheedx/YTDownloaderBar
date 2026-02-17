@@ -3,10 +3,22 @@ import Combine
 import Darwin
 
 final class Runner: ObservableObject {
+    private enum StopIntent {
+        case none
+        case cancel
+        case pause
+    }
+
     enum ActivityPhase: String {
         case preparing
         case downloading
         case postProcessing
+    }
+
+    enum CancellationSignal: Equatable {
+        case interrupt
+        case terminate
+        case kill
     }
 
     @Published private(set) var state: JobState = .idle
@@ -19,7 +31,8 @@ final class Runner: ObservableObject {
     private var process: Process?
     private var fetchProcess: Process?
     private var workerProcesses: [Process] = []
-    private var isCanceled = false
+    private var cancelEscalationTargets: [Process] = []
+    private var stopIntent: StopIntent = .none
     private let controlLock = NSLock()
     private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .utility)
     private let legacyParser = ProgressParser()
@@ -31,9 +44,14 @@ final class Runner: ObservableObject {
     private static let earlyStopConsecutiveFailureThreshold = 3
     private static let multiProcessBackoffStep: TimeInterval = 0.12
     private static let multiProcessBackoffMax: TimeInterval = 0.45
+    private static let defaultCancelTerminateDelay: TimeInterval = 1.2
+    private static let defaultCancelKillDelay: TimeInterval = 2.2
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
     private var redactPersonalInfo = false
+    var cancelTerminateDelay: TimeInterval = Runner.defaultCancelTerminateDelay
+    var cancelKillDelay: TimeInterval = Runner.defaultCancelKillDelay
+    var cancellationSignalObserver: ((CancellationSignal, pid_t) -> Void)?
     private var isUITest: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest")
     }
@@ -42,7 +60,8 @@ final class Runner: ObservableObject {
     }
 
     func cancel() {
-        setCanceled(true)
+        setStopIntent(.cancel)
+        setCancelEscalationTargets(allTrackedProcesses())
         state = .canceling
         if isUITest {
             simulationTimer?.cancel()
@@ -55,26 +74,42 @@ final class Runner: ObservableObject {
             }
             return
         }
+        broadcastCancellationSignal(.interrupt)
+        executionQueue.asyncAfter(deadline: .now() + max(0, self.cancelTerminateDelay)) {
+            guard self.currentStopIntent() == .cancel else { return }
+            self.broadcastCancellationSignal(.terminate)
+        }
+        executionQueue.asyncAfter(deadline: .now() + max(0, self.cancelKillDelay)) {
+            guard self.currentStopIntent() == .cancel else { return }
+            self.broadcastCancellationSignal(.kill)
+        }
+    }
+
+    func pause() {
+        setStopIntent(.pause)
+        DispatchQueue.main.async {
+            self.lastLine = "Pausing..."
+        }
+        if isUITest {
+            simulationTimer?.cancel()
+            simulationTimer = nil
+            let completion = simulationCompletion
+            simulationCompletion = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.state = .paused
+                completion?(.failure(NSError(domain: "Runner", code: 3, userInfo: [NSLocalizedDescriptionKey: "Paused"])))
+            }
+            return
+        }
         let tracked = allTrackedProcesses()
         tracked.forEach { proc in
             if proc.isRunning { proc.interrupt() }
         }
-        executionQueue.asyncAfter(deadline: .now() + 1.2) {
-            tracked.forEach { proc in
-                if proc.isRunning { proc.terminate() }
-            }
-        }
-        executionQueue.asyncAfter(deadline: .now() + 2.2) {
-            tracked.forEach { proc in
-                if proc.isRunning {
-                    kill(proc.processIdentifier, SIGKILL)
-                }
-            }
-        }
     }
 
     func run(job: DownloadJob, tools: ToolPaths, logURL: URL, completion: @escaping (Result<Void, Error>) -> Void) {
-        setCanceled(false)
+        setStopIntent(.none)
+        setCancelEscalationTargets([])
         state = .running
         activityPhase = .preparing
         progressPercent = 0
@@ -146,8 +181,13 @@ final class Runner: ObservableObject {
             }
             self.flushBufferedOutput(sourceID: sourceID, logger: logger, emitProgress: emitProgress)
             self.setMainProcess(nil)
-            if self.canceled() {
+            let intent = self.currentStopIntent()
+            if intent == .cancel {
                 self.finish(error: self.canceledError(), state: .canceled, completion: completion)
+                return
+            }
+            if intent == .pause {
+                self.finish(error: self.pausedError(), state: .paused, completion: completion)
                 return
             }
             if proc.terminationStatus == 0 {
@@ -160,6 +200,7 @@ final class Runner: ObservableObject {
 
         do {
             try process.run()
+            enforceStopIntentOnStart(for: process)
         } catch {
             setMainProcess(nil)
             finish(error: error, state: .error, completion: completion)
@@ -174,8 +215,16 @@ final class Runner: ObservableObject {
         timer.schedule(deadline: .now() + 0.2, repeating: interval)
         timer.setEventHandler { [weak self] in
             guard let self else { return }
-            if self.canceled() {
+            let intent = self.currentStopIntent()
+            if intent == .cancel {
                 timer.cancel()
+                return
+            }
+            if intent == .pause {
+                timer.cancel()
+                self.state = .paused
+                self.simulationCompletion?(.failure(self.pausedError()))
+                self.simulationCompletion = nil
                 return
             }
             self.progressPercent = min(100, self.progressPercent + step)
@@ -244,6 +293,10 @@ final class Runner: ObservableObject {
             finish(error: canceledError(), state: .canceled, completion: completion)
             return
         }
+        if paused() {
+            finish(error: pausedError(), state: .paused, completion: completion)
+            return
+        }
         guard fetch.terminationStatus == 0 else {
             let stderrText = String(data: stderrData, encoding: .utf8)?
                 .split(separator: "\n")
@@ -273,9 +326,9 @@ final class Runner: ObservableObject {
         let errorsLock = NSLock()
 
         for url in urls {
-            if canceled() { break }
+            if canceled() || paused() { break }
             semaphore.wait()
-            if canceled() {
+            if canceled() || paused() {
                 semaphore.signal()
                 break
             }
@@ -302,7 +355,7 @@ final class Runner: ObservableObject {
             queue.async { [weak self] in
                 defer { semaphore.signal(); group.leave() }
                 guard let self else { return }
-                if self.canceled() { return }
+                if self.canceled() || self.paused() { return }
                 let args = plan.noPlaylistArgs + ["--", url]
                 let result = self.runSync(tools: tools, args: args, logger: logger, emitProgress: emitProgress)
                 errorsLock.lock()
@@ -332,6 +385,10 @@ final class Runner: ObservableObject {
                 self.finish(error: self.canceledError(), state: .canceled, completion: completion)
                 return
             }
+            if self.paused() {
+                self.finish(error: self.pausedError(), state: .paused, completion: completion)
+                return
+            }
             if errors.isEmpty {
                 self.finishSuccess(completion: completion)
             } else {
@@ -351,6 +408,7 @@ final class Runner: ObservableObject {
         registerWorkerProcess(proc)
         defer { unregisterWorkerProcess(proc) }
         do { try proc.run() } catch { return .failure(error) }
+        enforceStopIntentOnStart(for: proc)
         let sourceID = ObjectIdentifier(pipe.fileHandleForReading)
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
@@ -366,6 +424,9 @@ final class Runner: ObservableObject {
         flushBufferedOutput(sourceID: sourceID, logger: logger, emitProgress: emitProgress)
         if canceled() {
             return .failure(canceledError())
+        }
+        if paused() {
+            return .failure(pausedError())
         }
         if proc.terminationStatus == 0 {
             return .success(())
@@ -504,6 +565,10 @@ final class Runner: ObservableObject {
         NSError(domain: "Runner", code: 2, userInfo: [NSLocalizedDescriptionKey: "Canceled"])
     }
 
+    private func pausedError() -> NSError {
+        NSError(domain: "Runner", code: 3, userInfo: [NSLocalizedDescriptionKey: "Paused"])
+    }
+
     private func finishSuccess(completion: @escaping (Result<Void, Error>) -> Void) {
         DispatchQueue.main.async {
             self.activityPhase = .postProcessing
@@ -519,17 +584,25 @@ final class Runner: ObservableObject {
         }
     }
 
-    private func setCanceled(_ value: Bool) {
+    private func setStopIntent(_ value: StopIntent) {
         controlLock.lock()
-        isCanceled = value
+        stopIntent = value
         controlLock.unlock()
     }
 
-    private func canceled() -> Bool {
+    private func currentStopIntent() -> StopIntent {
         controlLock.lock()
-        let value = isCanceled
+        let value = stopIntent
         controlLock.unlock()
         return value
+    }
+
+    private func canceled() -> Bool {
+        currentStopIntent() == .cancel
+    }
+
+    private func paused() -> Bool {
+        currentStopIntent() == .pause
     }
 
     private func setMainProcess(_ newValue: Process?) {
@@ -541,6 +614,12 @@ final class Runner: ObservableObject {
     private func setFetchProcess(_ newValue: Process?) {
         controlLock.lock()
         fetchProcess = newValue
+        controlLock.unlock()
+    }
+
+    private func setCancelEscalationTargets(_ newValue: [Process]) {
+        controlLock.lock()
+        cancelEscalationTargets = newValue
         controlLock.unlock()
     }
 
@@ -566,6 +645,21 @@ final class Runner: ObservableObject {
         return [current, fetch].compactMap { $0 } + workers
     }
 
+    private func allCancellationTargets() -> [Process] {
+        controlLock.lock()
+        let current = process
+        let fetch = fetchProcess
+        let workers = workerProcesses
+        let snapshotTargets = cancelEscalationTargets
+        controlLock.unlock()
+
+        var unique = [ObjectIdentifier: Process]()
+        for candidate in [current, fetch].compactMap({ $0 }) + workers + snapshotTargets {
+            unique[ObjectIdentifier(candidate)] = candidate
+        }
+        return Array(unique.values)
+    }
+
     private func processEnvironment(for tools: ToolPaths) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         var pathSegments = [String]()
@@ -589,6 +683,39 @@ final class Runner: ObservableObject {
             lower.contains("extractaudio") ||
             lower.contains("embedding thumbnail") ||
             lower.contains("fixing")
+    }
+
+    private func sendCancellationSignal(_ signal: CancellationSignal, to process: Process) {
+        let pid = process.processIdentifier
+        let isRunning = process.isRunning
+        if isRunning {
+            switch signal {
+            case .interrupt:
+                process.interrupt()
+            case .terminate:
+                process.terminate()
+            case .kill:
+                kill(pid, SIGKILL)
+            }
+        }
+        cancellationSignalObserver?(signal, pid)
+    }
+
+    private func broadcastCancellationSignal(_ signal: CancellationSignal) {
+        allCancellationTargets().forEach { process in
+            sendCancellationSignal(signal, to: process)
+        }
+    }
+
+    private func enforceStopIntentOnStart(for process: Process) {
+        switch currentStopIntent() {
+        case .none:
+            return
+        case .pause:
+            sendCancellationSignal(.interrupt, to: process)
+        case .cancel:
+            sendCancellationSignal(.interrupt, to: process)
+        }
     }
 
 }

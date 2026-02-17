@@ -26,6 +26,27 @@ enum TestExecutableFixture {
             return baseStub(forceNoConcurrent: false)
         case "yt-dlp-stub-no-concurrent":
             return baseStub(forceNoConcurrent: true)
+        case "yt-dlp-stub-ignore-signals":
+            return """
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+if (@ARGV && $ARGV[0] eq '--help') {
+  print "--concurrent-downloads\\n";
+  exit 0;
+}
+
+$SIG{INT} = 'IGNORE';
+$SIG{TERM} = 'IGNORE';
+$| = 1;
+
+print "[download] 10.0% of 10.00MiB at 1.00MiB/s ETA 00:09\\n";
+while (1) {
+  select(undef, undef, undef, 0.1);
+}
+"""
         case "yt-dlp-stub-hang-help":
             return """
 #!/bin/bash
@@ -102,6 +123,11 @@ if [[ "$*" == *"fail-item"* ]] || [[ "$*" == *"force-fail"* ]] || [[ "$*" == *"b
     sleep 0.05
   fi
   echo "ERROR: simulated failure for test"
+  exit 1
+fi
+
+if [[ "$*" == *"throttle-fail"* ]]; then
+  echo "ERROR: HTTP Error 429: Too Many Requests (simulated throttling)"
   exit 1
 fi
 

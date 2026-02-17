@@ -110,6 +110,25 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("1-1"))
     }
 
+    func testPlaylistSingleAndFullEmitExpectedFlags() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var singleJob = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        singleJob.playlistMode = .single
+        let singlePlan = CommandBuilder().build(job: singleJob, tools: tools)
+        XCTAssertTrue(singlePlan.args.contains("--no-playlist"))
+        XCTAssertFalse(singlePlan.args.contains("--yes-playlist"))
+
+        var fullJob = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
+        fullJob.playlistMode = .full
+        let fullPlan = CommandBuilder().build(job: fullJob, tools: tools)
+        XCTAssertTrue(fullPlan.args.contains("--yes-playlist"))
+        XCTAssertFalse(fullPlan.args.contains("--no-playlist"))
+    }
+
     func testCookiesDisableYoutubeClientOverride() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
@@ -148,6 +167,42 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("1M"))
         XCTAssertTrue(plan.args.contains("--external-downloader"))
         XCTAssertTrue(plan.args.contains(aria2URL.path))
+
+        guard let argsIndex = plan.args.firstIndex(of: "--external-downloader-args"),
+              plan.args.indices.contains(argsIndex + 1) else {
+            XCTFail("Missing aria2 downloader args")
+            return
+        }
+        let aria2Args = plan.args[argsIndex + 1]
+        XCTAssertTrue(aria2Args.contains("-x 6 -s 6"))
+        XCTAssertTrue(aria2Args.contains("--file-allocation=none"))
+        XCTAssertTrue(aria2Args.contains("--min-split-size=2M"))
+        XCTAssertTrue(aria2Args.contains("--retry-wait=3"))
+    }
+
+    func testUnstableAria2ProfileUsesLargerSegmentsAndHigherRetryBudget() {
+        let aria2URL = URL(fileURLWithPath: "/opt/homebrew/bin/aria2c")
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: aria2URL
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.fragments = 4
+        job.aria2cConnections = 4
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        guard let argsIndex = plan.args.firstIndex(of: "--external-downloader-args"),
+              plan.args.indices.contains(argsIndex + 1) else {
+            XCTFail("Missing aria2 downloader args")
+            return
+        }
+        let aria2Args = plan.args[argsIndex + 1]
+        XCTAssertTrue(aria2Args.contains("-k 4M"))
+        XCTAssertTrue(aria2Args.contains("--min-split-size=8M"))
+        XCTAssertTrue(aria2Args.contains("--max-tries=15"))
+        XCTAssertTrue(aria2Args.contains("--timeout=35"))
     }
 
     func testProxySettingsEmitProxyArgument() {
@@ -292,6 +347,45 @@ final class CommandBuilderTests: XCTestCase {
 
         XCTAssertTrue(plan.args.contains("--postprocessor-args"))
         XCTAssertTrue(plan.args.contains("ffmpeg:-progress pipe:1 -nostats"))
+    }
+
+    func testMetadataAndThumbnailFlagsRespectJobToggles() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.embedMetadata = false
+        job.embedThumbnail = false
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        XCTAssertFalse(plan.args.contains("--embed-metadata"))
+        XCTAssertFalse(plan.args.contains("--embed-thumbnail"))
+    }
+
+    func testChaptersSubtitleAndLiveFlagsMapToExpectedArguments() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.subtitleMode = .auto
+        job.subtitleLanguage = "en"
+        job.embedSubtitles = true
+        job.chaptersMode = .split
+        job.liveFromStart = true
+        job.waitForVideoSeconds = 45
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        XCTAssertTrue(plan.args.contains("--embed-subs"))
+        XCTAssertTrue(plan.args.contains("--split-chapters"))
+        XCTAssertTrue(plan.args.contains("--live-from-start"))
+        XCTAssertTrue(plan.args.contains("--wait-for-video"))
+        XCTAssertTrue(plan.args.contains("45"))
     }
 
     func testPlanAddsDeterministicTempPathForJob() {

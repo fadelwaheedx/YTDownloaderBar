@@ -66,12 +66,19 @@ final class AppViewModelInstallStateTests: XCTestCase {
         }
         let locator = ToolLocator(scanOverride: scan)
         let startup = StartupService(statusProvider: { false }, setter: { _ in true })
+        let historyStore = DownloadHistoryStore(
+            maxItems: 200,
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("history-tests-\(UUID().uuidString)")
+                .appendingPathExtension("json")
+        )
         return AppViewModel(
             settingsStore: settings,
             recentJobs: recentJobs,
             toolLocator: locator,
             startupService: startup,
             engineUpdateService: engineUpdateService,
+            historyStore: historyStore,
             enableAutomaticEngineChecks: enableAutomaticEngineChecks,
             jobStore: jobStore ?? makeIsolatedJobStore(),
             nowProvider: nowProvider
@@ -308,6 +315,45 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(viewModel.settingsStore.model.mediaType, .audioOnly)
         XCTAssertEqual(viewModel.settingsStore.model.audioFormat, .mp3)
         XCTAssertEqual(viewModel.settingsStore.model.performanceProfile, .balanced)
+    }
+
+    func testJobFactoryBalancedProfileUsesNormalAdaptiveDefaults() {
+        var settings = SettingsModel.default()
+        settings.performanceProfile = .balanced
+        settings.concurrentDownloads = 2
+
+        let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
+
+        XCTAssertEqual(job.fragments, 8)
+        XCTAssertEqual(job.aria2cConnections, 8)
+        XCTAssertEqual(job.concurrentDownloads, 2)
+    }
+
+    func testJobFactoryHighThroughputProfileUsesFastLANDefaults() {
+        var settings = SettingsModel.default()
+        settings.performanceProfile = .highThroughput
+        settings.concurrentDownloads = 3
+
+        let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
+
+        XCTAssertEqual(job.fragments, 16)
+        XCTAssertEqual(job.aria2cConnections, 16)
+        XCTAssertEqual(job.concurrentDownloads, 3)
+    }
+
+    func testJobFactoryCustomProfileUsesExplicitClassicManagerOverrides() {
+        var settings = SettingsModel.default()
+        settings.performanceProfile = .custom
+        settings.connectionsCount = 6
+        settings.bandwidthLimitKBps = 900
+        settings.concurrentDownloads = 4
+
+        let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
+
+        XCTAssertEqual(job.fragments, 6)
+        XCTAssertEqual(job.aria2cConnections, 6)
+        XCTAssertEqual(job.rateLimit, "900K")
+        XCTAssertEqual(job.concurrentDownloads, 4)
     }
 
     func testLocalRecommendationFavorsAudioOnlyWhenRecentJobsAreAudioHeavy() {
@@ -960,6 +1006,131 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertNotEqual(viewModel.queueItems[0].lastErrorMessage, "Job payload missing.")
     }
 
+    func testHistoryEntryRecordedAfterSuccessfulRun() {
+        let viewModel = makeRunnerBackedViewModel()
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 &&
+            viewModel.queueItems[0].state == .success
+        }
+
+        XCTAssertEqual(viewModel.historyEntries.count, 1)
+        guard let entry = viewModel.historyEntries.first else {
+            XCTFail("Expected history entry")
+            return
+        }
+        XCTAssertEqual(entry.sourceURL, "https://www.youtube.com/watch?v=0X-b60JjHU8")
+        XCTAssertEqual(entry.lifecycleState, .completed)
+        XCTAssertNil(entry.errorMessage)
+        XCTAssertTrue((entry.commandSummary ?? "").contains("yt-dlp"))
+    }
+
+    func testHistoryEntryRecordedAfterFailedRun() {
+        let viewModel = makeRunnerBackedViewModel()
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=force-fail&stub=force-fail"])
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 &&
+            viewModel.queueItems[0].state == .failed
+        }
+
+        XCTAssertEqual(viewModel.historyEntries.count, 1)
+        guard let entry = viewModel.historyEntries.first else {
+            XCTFail("Expected history entry")
+            return
+        }
+        XCTAssertEqual(entry.lifecycleState, .failed)
+        XCTAssertNotNil(entry.errorMessage)
+    }
+
+    func testThrottlingFailureRetriesOnceWithReducedConnections() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.performanceProfile = .highThroughput
+        viewModel.settingsStore.model.concurrentDownloads = 3
+        viewModel.settingsStore.model.fragments = 16
+        viewModel.settingsStore.model.connectionsCount = 16
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=throttle-fail&stub=throttle-fail"])
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 &&
+            viewModel.queueItems[0].state == .failed
+        }
+
+        guard let item = viewModel.queueItems.first else {
+            XCTFail("Expected queue item")
+            return
+        }
+
+        XCTAssertEqual(item.attemptCount, 2)
+        XCTAssertEqual(viewModel.lastErrorCategory, .network)
+        XCTAssertEqual(viewModel.historyEntries.count, 1)
+        XCTAssertEqual(viewModel.historyEntries.first?.lifecycleState, .failed)
+        XCTAssertEqual(viewModel.downloadDetails(for: item.id)?.connectionsCount, 8)
+    }
+
+    func testDownloadDetailsTitleTracksRunningAndPausedStates() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
+
+        waitForCondition {
+            viewModel.queueItems.count == 1 &&
+            (viewModel.queueItems[0].state == .running || viewModel.queueItems[0].state == .success)
+        }
+
+        guard let item = viewModel.queueItems.first else {
+            XCTFail("Expected queue item")
+            return
+        }
+
+        if item.state == .running {
+            let runningTitle = viewModel.downloadDetails(for: item.id)?.title ?? ""
+            XCTAssertTrue(runningTitle.contains("%"))
+
+            viewModel.pauseQueueItem(item.id)
+            waitForCondition {
+                viewModel.queueItems.first?.state == .paused
+            }
+
+            let pausedTitle = viewModel.downloadDetails(for: item.id)?.title ?? ""
+            XCTAssertTrue(pausedTitle.hasPrefix("Paused - "))
+        } else {
+            let completedTitle = viewModel.downloadDetails(for: item.id)?.title ?? ""
+            XCTAssertFalse(completedTitle.hasPrefix("Paused - "))
+        }
+    }
+
+    func testApplyDetailsConnectionsAndOptionsClampAndPersist() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .manual
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        guard let item = viewModel.queueItems.first else {
+            XCTFail("Expected queue item")
+            return
+        }
+
+        viewModel.applyDetailsConnections(jobID: item.id, connectionsCount: 99, rememberOnResume: true)
+        viewModel.applyDetailsOptions(jobID: item.id, bandwidthLimitKBps: -12, rememberOnResume: true, showCompletionDialog: false)
+
+        guard let details = viewModel.downloadDetails(for: item.id) else {
+            XCTFail("Expected details view model")
+            return
+        }
+
+        XCTAssertEqual(details.connectionsCount, 32)
+        XCTAssertEqual(details.segments.count, 32)
+        XCTAssertEqual(details.bandwidthLimitKBps, 0)
+        XCTAssertTrue(details.rememberOnResume)
+        XCTAssertFalse(viewModel.settingsStore.model.showCompletionDialog)
+    }
+
     func testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken() {
         let input = "Authorization: Bearer super-secret-token cookies=abc123 token=def456"
         let sanitized = AppViewModel.sanitizeSensitiveTextForSupport(input)
@@ -1430,5 +1601,62 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let handled = viewModel.performMenuBarRecoveryAction()
         XCTAssertTrue(handled)
         XCTAssertFalse(viewModel.isQueuePaused)
+    }
+
+    func testPausedJobWithPartialFileIsResumableInProMode() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.appMode = .pro
+                model.jobStartPolicy = .manual
+            }
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        guard let jobID = viewModel.queueItems.first?.id else {
+            XCTFail("Expected queued job")
+            return
+        }
+
+        let partialDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("tmp", isDirectory: true)
+            .appendingPathComponent(jobID.uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: partialDirectory, withIntermediateDirectories: true)
+        let partialFile = partialDirectory.appendingPathComponent("segment.part")
+        XCTAssertTrue(FileManager.default.createFile(atPath: partialFile.path, contents: Data("partial".utf8)))
+
+        viewModel.pauseQueueItem(jobID)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .paused)
+        XCTAssertTrue(viewModel.isJobResumable(jobID: jobID))
+    }
+
+    func testPausedJobWithoutPartialFileIsNotResumable() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.appMode = .pro
+                model.jobStartPolicy = .manual
+            }
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        guard let jobID = viewModel.queueItems.first?.id else {
+            XCTFail("Expected queued job")
+            return
+        }
+
+        viewModel.pauseQueueItem(jobID)
+        XCTAssertFalse(viewModel.isJobResumable(jobID: jobID))
     }
 }

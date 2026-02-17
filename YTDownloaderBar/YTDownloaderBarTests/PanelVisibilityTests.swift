@@ -17,6 +17,7 @@ final class PanelVisibilityTests: XCTestCase {
         XCTAssertFalse(visibility.showFormatPanel)
         XCTAssertFalse(visibility.showSubtitlesPanel)
         XCTAssertFalse(visibility.showNetworkPanel)
+        XCTAssertFalse(visibility.showAuthPanel)
     }
 
     func testProModeShowsCapabilityDrivenPanels() {
@@ -54,5 +55,39 @@ final class PanelVisibilityTests: XCTestCase {
         XCTAssertTrue(visibility.showChaptersPanel)
         XCTAssertTrue(visibility.showNetworkPanel)
         XCTAssertTrue(visibility.showAria2Toggle)
+        XCTAssertTrue(visibility.showMetadataPanel)
+    }
+
+    func testLiveAndAuthVisibilityFollowCapabilitiesAndAdvancedState() {
+        let cap = SiteCapabilitySnapshot(
+            siteName: "Example",
+            extractorKey: "Generic",
+            domain: "example.com",
+            isPlaylistDetected: false,
+            playlistCount: nil,
+            isLive: true,
+            hasFormats: false,
+            hasSeparateAV: false,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: false,
+            hasMetadataFields: false,
+            authLikelyRequired: true,
+            confidence: .medium
+        )
+        let input = PanelVisibilityInput(
+            mode: .pro,
+            capabilities: cap,
+            showAdvanced: false,
+            showAuthAdvanced: false,
+            forcePlaylistUI: false,
+            hasAria2c: false
+        )
+
+        let visibility = PanelVisibility(input: input)
+        XCTAssertTrue(visibility.showLivePanel)
+        XCTAssertTrue(visibility.showAuthPanel)
+        XCTAssertFalse(visibility.showNetworkPanel)
     }
 }

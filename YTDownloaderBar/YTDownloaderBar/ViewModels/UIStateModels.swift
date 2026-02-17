@@ -21,6 +21,7 @@ struct DownloadUIState: Equatable {
         case preparing
         case downloading
         case postProcessing
+        case paused
         case canceling
         case success
         case error
@@ -44,6 +45,38 @@ struct DownloadUIState: Equatable {
         isCancelable: false,
         phaseText: "Idle"
     )
+}
+
+struct DownloadDetailsConnectionRow: Identifiable, Equatable {
+    let id: Int
+    let index: Int
+    let status: String
+}
+
+struct DownloadDetailsViewModel {
+    let jobID: UUID
+    let title: String
+    let status: String
+    let percent: Double
+    let downloadedBytes: Int64
+    let totalBytes: Int64
+    let speedBps: Int64
+    let etaSec: Int?
+    let fileSizeDisplay: String
+    let fileName: String
+    let finalFilePath: String?
+    let sourceURL: String
+    let resumable: Bool
+    let connectionsCount: Int
+    let segments: [Double]
+    let connectionRows: [DownloadDetailsConnectionRow]
+    let showCompletionDialog: Bool
+    let bandwidthLimitKBps: Int
+    let rememberOnResume: Bool
+    let canPause: Bool
+    let canResume: Bool
+    let canCancel: Bool
+    let pauseOrResumeLabel: String
 }
 
 struct MenuBarGlanceState: Equatable {

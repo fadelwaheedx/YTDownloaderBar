@@ -11,6 +11,11 @@ struct CommandPlan {
 
 final class CommandBuilder {
     private let capabilityProbeTimeout: TimeInterval = 2.0
+    private enum Aria2TuningProfile {
+        case fastLAN
+        case normal
+        case unstable
+    }
 
     func supportsConcurrentDownloads(ytDlp: URL) -> Bool {
         let process = Process()
@@ -62,7 +67,6 @@ final class CommandBuilder {
             "--newline",
             "--progress",
             "--no-color",
-            "--add-metadata",
             "--continue",
             "--concurrent-fragments", String(job.fragments),
             "--progress-template", "download:dl=%(progress.downloaded_bytes)s:tot=%(progress.total_bytes)s:eta=%(progress.eta)s:spd=%(progress.speed)s:pc=%(progress._percent_str)s",
@@ -90,9 +94,15 @@ final class CommandBuilder {
             base.append(contentsOf: ["--limit-rate", rate])
         }
 
+        if job.liveFromStart {
+            base.append("--live-from-start")
+        }
+        if let waitSeconds = job.waitForVideoSeconds, waitSeconds > 0 {
+            base.append(contentsOf: ["--wait-for-video", String(waitSeconds)])
+        }
+
         if let aria2c = tools.aria2c {
-            let conn = max(1, job.aria2cConnections)
-            base.append(contentsOf: ["--external-downloader", aria2c.path, "--external-downloader-args", "aria2c: -x \(conn) -s \(conn) -k 1M"])
+            base.append(contentsOf: ["--external-downloader", aria2c.path, "--external-downloader-args", aria2Arguments(for: job)])
         }
 
         switch job.subtitleMode {
@@ -103,6 +113,9 @@ final class CommandBuilder {
             base.append(contentsOf: ["--write-auto-sub", "--sub-lang", lang])
         case .all:
             base.append(contentsOf: ["--write-subs", "--all-subs"])
+        }
+        if job.subtitleMode != .none && job.embedSubtitles {
+            base.append("--embed-subs")
         }
 
         if job.authMode == .cookiesFromBrowser, let browser = job.browserName {
@@ -128,16 +141,33 @@ final class CommandBuilder {
             let audioFormat = job.outputRecipe.extractAudio
                 ? job.outputRecipe.extractedAudioFormat.rawValue
                 : job.audioFormat.rawValue
-            formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba", "-x", "--audio-format", audioFormat, "--embed-thumbnail"])
+            formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba", "-x", "--audio-format", audioFormat])
+            if job.embedThumbnail {
+                formatArgs.append("--embed-thumbnail")
+            }
         } else {
             let qualityFilter = qualityFlag(job.videoQuality)
             let vCodecPref = (job.compatibility == .appleCompatible) ? "[vcodec^=avc1]" : ""
             let formatStr = "bv*\(vCodecPref)[ext=mp4]\(qualityFilter)+ba[ext=m4a]/b[ext=mp4]\(qualityFilter)/b"
             let container = job.outputRecipe.container.rawValue
-            formatArgs.append(contentsOf: ["-f", formatStr, "--embed-thumbnail", "--merge-output-format", container])
+            formatArgs.append(contentsOf: ["-f", formatStr, "--merge-output-format", container])
+            if job.embedThumbnail {
+                formatArgs.append("--embed-thumbnail")
+            }
             if job.compatibility == .forceH264Recode || job.outputRecipe.transcodeMode == .recode {
                 formatArgs.append(contentsOf: ["--recode-video", container])
             }
+        }
+        if job.embedMetadata {
+            formatArgs.append("--embed-metadata")
+        }
+        switch job.chaptersMode {
+        case .none:
+            break
+        case .embed:
+            formatArgs.append("--embed-chapters")
+        case .split:
+            formatArgs.append("--split-chapters")
         }
 
         var playlistArgs = [String]()
@@ -360,5 +390,49 @@ final class CommandBuilder {
         }
 
         return tokens
+    }
+
+    private func aria2Arguments(for job: DownloadJob) -> String {
+        let conn = max(1, min(job.aria2cConnections, 16))
+        let profile = aria2Profile(connectionCount: conn)
+
+        let segmentSize: String
+        let minSplitSize: String
+        let retryWait: Int
+        let maxTries: Int
+        let timeout: Int
+
+        switch profile {
+        case .fastLAN:
+            segmentSize = "1M"
+            minSplitSize = "1M"
+            retryWait = 2
+            maxTries = 8
+            timeout = 20
+        case .normal:
+            segmentSize = "1M"
+            minSplitSize = "2M"
+            retryWait = 3
+            maxTries = 10
+            timeout = 25
+        case .unstable:
+            segmentSize = "4M"
+            minSplitSize = "8M"
+            retryWait = 5
+            maxTries = 15
+            timeout = 35
+        }
+
+        return "aria2: -x \(conn) -s \(conn) -k \(segmentSize) --file-allocation=none --max-connection-per-server=\(conn) --min-split-size=\(minSplitSize) --retry-wait=\(retryWait) --max-tries=\(maxTries) --timeout=\(timeout)"
+    }
+
+    private func aria2Profile(connectionCount: Int) -> Aria2TuningProfile {
+        if connectionCount >= 12 {
+            return .fastLAN
+        }
+        if connectionCount <= 4 {
+            return .unstable
+        }
+        return .normal
     }
 }

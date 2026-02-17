@@ -116,6 +116,32 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 4. Runtime never mutates `YourApp.app/Contents/Resources`; bundled binaries remain fallback-only.
 5. Dependency apply/check is blocked while queue has active jobs and resumes when idle.
 
+### 2.11 Classic download manager UX and pause/resume persistence contract
+1. Downloads flow must expose a `New Download` modal:
+   - `URL:` label
+   - text field
+   - `Download` and `Cancel` actions
+2. Each queued item must expose a Details surface (single reusable sheet in-app) with title contract:
+   - downloading: `"{percent}%  {filename}"`
+   - paused: `"Paused - {filename}"`
+3. Details tabs are required and fixed:
+   - `Download`
+   - `Options`
+   - `Connections`
+4. Pause/Resume semantics are fixed:
+   - `Pause` sends SIGINT, keeps partials, marks paused
+   - `Resume` uses prior args and `--continue` when resumable
+   - `Cancel` keeps partials; separate `Remove & Delete Partial Files` action removes artifacts
+5. Completion dialog is user-controlled:
+   - `Show Completion Dialog` setting gates display
+   - dialog title `Download Completed`
+   - actions: `Open Folder`, `Open`, `Close`
+6. JSON job sidecar persistence is required for details/pause-resume continuity:
+   - path: `~/Library/Application Support/YTDownloaderBar/jobs_v3.json`
+   - written on each state transition and periodic active progress sync
+   - restored on launch; paused jobs expose Resume only when partials exist
+7. SQLite queue store remains scheduler source-of-truth; JSON sidecar is UI/details snapshot source-of-truth.
+
 ---
 
 ## 3) Architecture Overview
@@ -180,6 +206,20 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 5. `YTDownloaderBar/YTDownloaderBar/UI/SafetyView.swift` (new)
 6. `YTDownloaderBar/YTDownloaderBar/UI/Tabs/SettingsRootView.swift` (or existing Settings root refactor target)
 
+### 4.10 Classic manager extensions (existing file patch scope)
+1. `YTDownloaderBar/YTDownloaderBar/Core/Models.swift`
+   - details/pause-resume/persistence fields
+2. `YTDownloaderBar/YTDownloaderBar/Core/SettingsStore.swift`
+   - classic options persistence keys
+3. `YTDownloaderBar/YTDownloaderBar/Core/CommandBuilder.swift`
+   - bandwidth/connections flag mapping
+4. `YTDownloaderBar/YTDownloaderBar/Core/Runner.swift`
+   - pause intent and resumable-friendly process lifecycle
+5. `YTDownloaderBar/YTDownloaderBar/ViewModels/AppViewModel.swift`
+   - details view model orchestration, completion dialog trigger, JSON sidecar save/restore
+6. `YTDownloaderBar/YTDownloaderBar/UI/Tabs/DownloadsTabView.swift`
+   - new download modal, details sheet tabs, pause/resume controls
+
 ---
 
 ## 5) Canonical Data Models
@@ -196,6 +236,10 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 9. `network` config (proxy/rate/retries/timeouts/fragments/downloader)
 10. `lifecycleState`
 11. `attemptCount`, `lastError`, `finalPath`
+12. `expectedFileName`, `partialPaths`, `workingDirectory`
+13. `bandwidthLimitKBps`, `connectionsCount`, `rememberOnResume`, `resumeEnabled`
+14. `lastProgress` (`percent`, `downloadedBytes`, `totalBytes`, `speedBps`, `etaSec`, `updatedAt`)
+15. `lastRun` (`startedAt`, `endedAt`, `exitCode`, `wasUserPaused`)
 
 ### 5.2 Capability model
 1. `hasFormats`
@@ -217,27 +261,44 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 5. `blockGenericUnlessAllowlisted`
 6. `PolicyDecision` (`allow`, `warn`, `block`) with reason code
 
+### 5.4 Classic details/settings model extensions
+1. `SettingsModel` adds:
+   - `bandwidthLimitKBps` (`Int`, `0` means unlimited)
+   - `rememberOnResume` (`Bool`)
+   - `showCompletionDialog` (`Bool`)
+   - `connectionsCount` (`Int`, default `8`)
+2. UI-facing details view model contract:
+   - `status`, `percent`, `downloadedBytes`, `totalBytes`, `speed`, `eta`
+   - `fileSizeDisplay`, `fileName`, `finalFilePath`, `resumable`
+   - `connectionsCount`, `segments`, `connectionRows`
+   - commands: `pause`, `resume`, `cancel`, `applyOptions`, `applyConnections`, `openFile`, `openFolder`
+
 ---
 
 ## 6) UI Contract (Wireframe-Level)
 
 ## 6.1 Downloads
 1. Top bar:
+   - `New Download`
    - `Paste URL(s)`
    - `Add to Queue`
    - `Clear`
    - `Mode: Casual | Pro`
-2. Site card (after preflight):
+2. New Download modal:
+   - `URL:` label
+   - URL input text field
+   - `Download` / `Cancel` buttons
+3. Site card (after preflight):
    - `Detected Site`
    - `Domain`
    - content type
    - capability chips
-3. Quick preset section:
+4. Quick preset section:
    - `Best Quality`
    - `MP4 Compatible`
    - `Audio Only`
    - `Small File` (optional)
-4. Conditional sections (capability-driven):
+5. Conditional sections (capability-driven):
    - `Playlist`
    - `Format`
    - `Subtitles`
@@ -246,15 +307,33 @@ This plan is deduplicated, requirement-complete, and decision-complete.
    - `Live`
    - `Authentication`
    - `Network`
-5. Output section (always):
+6. Output section (always):
    - `Save to Folder`
    - `File Name Preview`
    - `Safe Filenames`
    - `Resume Partial Downloads`
    - `Overwrite Policy: Ask / Skip / Overwrite`
-6. Queue pane:
+7. Queue pane:
    - header: `Start All`, `Cancel All`, `Clear Completed`, `Max Concurrent Downloads` (Pro)
-   - row actions: `Start`, `Cancel`, `Retry`, `Reveal in Finder`, `Details`
+   - row actions: `Start`, `Pause/Resume`, `Cancel`, `Retry`, `Reveal in Finder`, `Details`
+8. Details sheet (single reusable presenter):
+   - tabs: `Download`, `Options`, `Connections`
+   - Download tab fields:
+     - URL (clickable), status, file size, downloaded bytes + percent, bandwidth, remaining time, resumable
+     - large progress bar + `Segments: N` visualization
+     - primary actions: `Pause/Resume`, `Cancel`
+   - Options tab:
+     - `Limit Bandwidth to [ ] KB/sec` + `Apply`
+     - `Remember on Resume`
+     - `Show Completion Dialog`
+   - Connections tab:
+     - connection rows with synthesized statuses (`Receiving...`, `SSL Handshaking...`, `Waiting...`)
+     - `Connections [N]` control + `Apply`
+     - `Remember on Resume`
+9. Completion dialog:
+   - title `Download Completed`
+   - displays filename + size
+   - actions `Open Folder`, `Open`, `Close`
 
 ## 6.2 Library / History
 1. Search + filters (`Status`, `Site`, `Date`)
@@ -332,6 +411,16 @@ This plan is deduplicated, requirement-complete, and decision-complete.
    - `--downloader aria2c`
    - `--downloader-args "aria2c:-x16 -s16 -k1M --file-allocation=none"`
 
+## 7.4 Classic manager runtime mappings
+1. Bandwidth option:
+   - `bandwidthLimitKBps > 0` maps to `--limit-rate <value>K`
+2. Connections option:
+   - `connectionsCount` maps to downloader concurrency/fragments and `Segments: N` UI
+3. Resume option:
+   - resumable flows always include `--continue`
+4. Process environment:
+   - absolute binary paths and PATH prepending remain mandatory for yt-dlp/ffmpeg/node discoverability
+
 ---
 
 ## 8) Safety Policy Engine Design
@@ -366,6 +455,11 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 8. History + diagnostics + redaction baseline
 9. App update vs engine update split UI
 10. Managed dependency updater (ffmpeg/ffprobe/node + optional tools) with rollback
+11. Classic download manager UX:
+   - New Download modal
+   - Details tabs (Download/Options/Connections)
+   - Pause/Resume + completion dialog
+   - JSON sidecar persistence for details/resume continuity
 
 ### V1.1 Pro
 1. Format inspector and advanced format selection
@@ -434,6 +528,16 @@ Canonical AC pack (index + traceability):
 46. EJS trust host/key rotation is fail-closed and user-actionable.
 47. Managed dependency updater verifies and atomically promotes ffmpeg/ffprobe/node updates with rollback.
 48. Dependency updates never mutate app bundle resources and fall back to bundled tools on managed-runtime failure.
+49. `New Download` modal uses exact controls (`URL:`, text field, `Download`, `Cancel`).
+50. Per-item Details sheet renders tabs `Download`, `Options`, `Connections`.
+51. Details title shows `"{percent}%  {filename}"` while downloading and `"Paused - {filename}"` when paused.
+52. Pause action issues SIGINT and persists paused state without deleting partials.
+53. Resume action uses resumable check (`resumeEnabled + wasUserPaused + partial exists`) before continuing.
+54. Cancel keeps partials; `Remove & Delete Partial Files` removes artifacts and queue entry.
+55. `Show Completion Dialog` setting controls completion prompt display and actions.
+56. Options tab persists bandwidth/connectivity preferences and remember-on-resume behavior.
+57. Connections tab shows `N` rows and state approximations (`Receiving...`, `SSL Handshaking...`, `Waiting...`).
+58. JSON sidecar persistence restores paused jobs and details state after restart.
 
 ---
 
@@ -451,6 +555,9 @@ Canonical detailed test architecture is maintained in:
 6. Redaction pipeline
 7. Engine manifest verification
 8. Queue transition validation
+9. Resumable inference logic with partial path + pause intent combinations
+10. Settings persistence for bandwidth/remember-on-resume/completion-dialog/connections-count
+11. Playlist mode emitter assertions for single/full/range under classic manager controls
 
 ### Integration tests
 1. Preflight -> queue -> run flow
@@ -460,6 +567,9 @@ Canonical detailed test architecture is maintained in:
 5. Engine update lock during active queue
 6. Rollback on failed engine health check
 7. Strict safety bypass resistance (redirect/generic extractor)
+8. Pause -> persisted paused state -> resume continuation path
+9. Cancel escalation coverage with fake process asserting SIGINT -> SIGTERM -> SIGKILL progression
+10. Sidecar JSON save/restore parity with SQLite queue state
 
 ### UI tests
 1. Sidebar section navigation
@@ -467,6 +577,9 @@ Canonical detailed test architecture is maintained in:
 3. Playlist mode UI and validation errors
 4. Safety mode and PIN override flow
 5. Diagnostics redaction and export behavior
+6. New Download modal controls and submission flow
+7. Details tabs visibility and pause/resume/cancel controls
+8. Completion dialog actions (`Open Folder`, `Open`, `Close`) when enabled
 
 ### Verification commands
 1. `cd "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar" && xcodegen`
@@ -481,8 +594,9 @@ Canonical detailed test architecture is maintained in:
 ## 12) Immediate Execution Order
 1. `engine-update-security`
 2. `queue-state-and-cancel-contract`
-3. `site-preflight-and-capability-ui`
-4. `safety-engine-and-pin`
-5. `history-sites-diagnostics-shell`
-6. `pro-features-and-adaptive-network`
-7. `test-expansion-and-release-gates`
+3. `classic-manager-ui-pause-resume-and-json-sidecar`
+4. `site-preflight-and-capability-ui`
+5. `safety-engine-and-pin`
+6. `history-sites-diagnostics-shell`
+7. `pro-features-and-adaptive-network`
+8. `test-expansion-and-release-gates`
