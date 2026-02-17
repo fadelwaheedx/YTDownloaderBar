@@ -1,1 +1,5 @@
 .sparkle.env
+
+# Local Xcode result bundles generated during manual verification runs
+artifacts/test-results/*.xcresult/
+artifacts/test-results/*.xcresult
