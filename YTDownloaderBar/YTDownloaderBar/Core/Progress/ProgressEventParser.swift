@@ -68,6 +68,15 @@ final class ProgressEventParser {
             let payload = FFmpegProgressParser.parse(line: String(line.dropFirst("ffmpeg:".count)))
             return .postProcess(payload)
         }
+        if line.hasPrefix("[ffmpeg] ") {
+            let raw = String(line.dropFirst("[ffmpeg] ".count))
+            if FFmpegProgressParser.isProgressLine(raw) {
+                return .postProcess(FFmpegProgressParser.parse(line: raw))
+            }
+        }
+        if FFmpegProgressParser.isProgressLine(line) {
+            return .postProcess(FFmpegProgressParser.parse(line: line))
+        }
         if line.hasPrefix("meta:") {
             return .metadata(String(line.dropFirst("meta:".count)))
         }

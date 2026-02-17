@@ -19,6 +19,7 @@ enum EngineUpdateError: Error {
     case transientHTTPStatus(Int)
     case verificationFailed
     case healthCheckFailed
+    case manifestUnconfigured(channel: EngineChannel)
 }
 
 protocol EngineUpdating {
@@ -87,6 +88,9 @@ final class EngineUpdateService {
     }
 
     func checkLatestRelease(channel: EngineChannel, etag: String?) async throws -> EngineCheckResult {
+        guard ensureManifestConfigured(channel: channel) else {
+            throw EngineUpdateError.manifestUnconfigured(channel: channel)
+        }
         let request = try buildLatestReleaseRequest(channel: channel, etag: etag)
         var attempt = 1
         while true {
@@ -270,6 +274,17 @@ final class EngineUpdateService {
             return false
         }
         return record.url == downloadURL
+    }
+
+    private func ensureManifestConfigured(channel: EngineChannel) -> Bool {
+        if manifestVerifier.hasConfiguredVersions(for: channel) {
+            return true
+        }
+        guard let refreshedVerifier = manifestVerifierRefresher?() else {
+            return false
+        }
+        manifestVerifier = refreshedVerifier
+        return refreshedVerifier.hasConfiguredVersions(for: channel)
     }
 }
 

@@ -112,26 +112,33 @@ final class EngineInstallCoordinator {
         let process = Process()
         process.executableURL = binaryURL
         process.arguments = arguments
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        let completion = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            completion.signal()
+        }
         do {
             try process.run()
         } catch {
             return -1
         }
 
-        let deadline = Date().addingTimeInterval(timeout)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.02)
-        }
-        if process.isRunning {
-            process.terminate()
-            Thread.sleep(forTimeInterval: 0.2)
+        let timedOut = completion.wait(timeout: .now() + timeout) == .timedOut
+        if timedOut {
             if process.isRunning {
+                process.terminate()
+            }
+            let terminatedGracefully = completion.wait(timeout: .now() + 0.2) != .timedOut
+            if !terminatedGracefully, process.isRunning {
                 kill(process.processIdentifier, SIGKILL)
+                _ = completion.wait(timeout: .now() + 0.2)
             }
         }
-        process.waitUntilExit()
+        process.terminationHandler = nil
+        if process.isRunning {
+            process.waitUntilExit()
+        }
         return process.terminationStatus
     }
 }

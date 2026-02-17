@@ -220,6 +220,7 @@ struct DownloadsTabView: View {
                 .disabled(viewModel.queueFailedCount == 0)
                 .accessibilityIdentifier("queue-retry-all")
             }
+            DSHelperText(text: "Queue runs one item at a time for deterministic recovery. Playlist parallelism is controlled inside each job.")
 
             if viewModel.queueItems.isEmpty {
                 DSHelperText(text: "No queued links yet.")

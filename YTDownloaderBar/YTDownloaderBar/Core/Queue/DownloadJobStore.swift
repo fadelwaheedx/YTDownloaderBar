@@ -16,6 +16,7 @@ enum DownloadJobStoreError: Error {
     case prepareFailed
     case stepFailed
     case decodeFailed
+    case invalidTransition(from: DownloadJobLifecycleState, to: DownloadJobLifecycleState)
 }
 
 final class DownloadJobStore {
@@ -67,6 +68,10 @@ final class DownloadJobStore {
         let sql = "UPDATE jobs SET state = ?, last_error = ?, updated_at = ? WHERE id = ?;"
         let now = Date().timeIntervalSince1970
         try queue.sync {
+            if let currentState = try fetchState(jobID: jobID),
+               !isValidTransition(from: currentState, to: state) {
+                throw DownloadJobStoreError.invalidTransition(from: currentState, to: state)
+            }
             let stmt = try prepare(sql: sql)
             defer { sqlite3_finalize(stmt) }
             bindText(stmt, index: 1, value: state.rawValue)
@@ -243,6 +248,39 @@ final class DownloadJobStore {
             throw DownloadJobStoreError.prepareFailed
         }
         return stmt
+    }
+
+    private func fetchState(jobID: UUID) throws -> DownloadJobLifecycleState? {
+        let stmt = try prepare(sql: "SELECT state FROM jobs WHERE id = ? LIMIT 1;")
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, index: 1, value: jobID.uuidString)
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        guard let stateCStr = sqlite3_column_text(stmt, 0) else {
+            throw DownloadJobStoreError.decodeFailed
+        }
+        return DownloadJobLifecycleState(rawValue: String(cString: stateCStr))
+    }
+
+    private func isValidTransition(from current: DownloadJobLifecycleState, to next: DownloadJobLifecycleState) -> Bool {
+        if current == next {
+            return true
+        }
+        switch current {
+        case .queued:
+            return [.preparing, .failed, .canceled].contains(next)
+        case .preparing:
+            return [.downloading, .failed, .canceled, .queued].contains(next)
+        case .downloading:
+            return [.postprocessing, .completed, .failed, .canceled, .queued].contains(next)
+        case .postprocessing:
+            return [.completed, .failed, .canceled, .queued].contains(next)
+        case .completed:
+            return false
+        case .failed:
+            return [.queued, .canceled].contains(next)
+        case .canceled:
+            return [.queued].contains(next)
+        }
     }
 
     private func bindText(_ statement: OpaquePointer?, index: Int32, value: String) {

@@ -88,7 +88,7 @@ struct PopoverView: View {
             footerActions(uiState: uiState, glance: glance)
         }
         .padding(DS.Spacing.md)
-        .frame(width: 360)
+        .frame(width: 420)
         .accessibilityElement(children: .contain)
         .onAppear {
             viewModel.refreshInstallerToolScan()
@@ -142,6 +142,8 @@ struct PopoverView: View {
                             .frame(width: focusedStep == step ? 10 : 8, height: focusedStep == step ? 10 : 8)
                         Text(step.title)
                             .font(DS.Typography.caption)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                             .foregroundStyle(step.rawValue <= activeStep.rawValue ? Color.primary : DS.Colors.secondaryText)
                     }
                     .padding(.horizontal, DS.Spacing.xxs)
@@ -199,6 +201,7 @@ struct PopoverView: View {
                 DSBadge(text: "Step", color: phaseColor(for: step))
                 Text(step.title)
                     .font(DS.Typography.sectionTitle)
+                    .lineLimit(1)
                 Spacer()
                 if focusedStep != nil {
                     Button("Follow current") {

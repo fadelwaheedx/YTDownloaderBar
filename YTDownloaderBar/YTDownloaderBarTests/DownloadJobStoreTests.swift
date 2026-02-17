@@ -32,6 +32,20 @@ final class DownloadJobStoreTests: XCTestCase {
         XCTAssertTrue(pending.isEmpty)
     }
 
+    func testInvalidTransitionIsRejected() throws {
+        let store = try makeStore()
+        let job = DownloadJob(urls: ["https://example.com/video"])
+        try store.enqueue(job)
+
+        XCTAssertThrowsError(try store.updateState(jobID: job.id, state: .completed, lastError: nil)) { error in
+            guard case DownloadJobStoreError.invalidTransition(let from, let to) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+            XCTAssertEqual(from, .queued)
+            XCTAssertEqual(to, .completed)
+        }
+    }
+
     func testTelemetryCounterIncrements() throws {
         let store = try makeStore()
 

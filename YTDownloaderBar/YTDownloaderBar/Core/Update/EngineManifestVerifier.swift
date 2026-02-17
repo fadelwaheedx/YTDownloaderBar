@@ -67,6 +67,13 @@ final class EngineManifestVerifier {
             .first(where: { $0.version == version })
     }
 
+    func hasConfiguredVersions(for channel: EngineChannel) -> Bool {
+        guard let channelManifest = manifest.channels.first(where: { $0.channel == channel }) else {
+            return false
+        }
+        return !channelManifest.versions.isEmpty
+    }
+
     @discardableResult
     func verify(
         downloadedData: Data,

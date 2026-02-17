@@ -21,6 +21,7 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var appUpdateStatus: String = "Unavailable"
     @Published private(set) var engineVersion: String = "system"
     @Published private(set) var engineUpdateStatus: String = "Not checked"
+    @Published private(set) var engineUpdateConfigured: Bool = true
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -36,6 +37,7 @@ final class AppViewModel: ObservableObject {
     private let alertPresenter: @MainActor (String, String) -> Void
     private let nowProvider: () -> Date
     private let automaticEngineChecksEnabled: Bool
+    private let usesDefaultEngineUpdater: Bool
 
     private var toolPaths: ToolPaths?
     private var installProcess: Process?
@@ -95,6 +97,7 @@ final class AppViewModel: ObservableObject {
         self.nowProvider = nowProvider
         self.alertPresenter = alertPresenter
         self.automaticEngineChecksEnabled = enableAutomaticEngineChecks
+        self.usesDefaultEngineUpdater = engineUpdateService == nil
         self.engineUpdateService = engineUpdateService ?? AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
@@ -103,6 +106,7 @@ final class AppViewModel: ObservableObject {
             channel: settingsStore.model.engineChannel,
             installCoordinator: engineInstallCoordinator
         )
+        updateEngineUpdateConfiguration(for: settingsStore.model.engineChannel)
         self.stopQueueAfterCurrent = settingsStore.model.pauseQueueAfterCurrent
         self.isQueuePaused = settingsStore.model.pauseQueueAfterCurrent
         restorePersistedQueue()
@@ -752,10 +756,15 @@ final class AppViewModel: ObservableObject {
 
     private func checkForEngineUpdate() async {
         guard let engineUpdateService else {
+            engineUpdateConfigured = false
             engineUpdateStatus = "Engine updater unavailable"
             return
         }
         let selectedChannel = settingsStore.model.engineChannel
+        updateEngineUpdateConfiguration(for: selectedChannel, resetStatus: false)
+        guard engineUpdateConfigured else {
+            return
+        }
         engineUpdateStatus = "Checking engine updates..."
         do {
             let etag = try jobStore?.fetchEngineETag(channel: selectedChannel)
@@ -777,6 +786,18 @@ final class AppViewModel: ObservableObject {
                 pendingEngineChannel = selectedChannel
                 engineUpdateStatus = "Engine update available (\(selectedChannel.rawValue)): \(descriptor.version)"
             }
+        } catch EngineUpdateError.manifestUnconfigured(let channel) {
+            engineUpdateConfigured = false
+            pendingEngineRelease = nil
+            pendingEngineChannel = nil
+            engineUpdateStatus = "Engine updates are not configured for \(channel.rawValue) in this build."
+        } catch EngineUpdateError.throttled(let retryAfter) {
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
+            if let retryAfter {
+                engineUpdateStatus = "Engine update check throttled. Retry in \(Int(retryAfter.rounded()))s."
+            } else {
+                engineUpdateStatus = "Engine update check throttled"
+            }
         } catch {
             incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
             engineUpdateStatus = "Engine update check failed"
@@ -792,6 +813,10 @@ final class AppViewModel: ObservableObject {
             return
         }
         let selectedChannel = settingsStore.model.engineChannel
+        updateEngineUpdateConfiguration(for: selectedChannel, resetStatus: false)
+        guard engineUpdateConfigured else {
+            return
+        }
         guard pendingChannel == selectedChannel else {
             engineUpdateStatus = "Pending update is for \(pendingChannel.rawValue). Re-check \(selectedChannel.rawValue)."
             return
@@ -808,6 +833,16 @@ final class AppViewModel: ObservableObject {
                 version: release.version,
                 etag: release.etag
             )
+        } catch EngineUpdateError.manifestUnconfigured(let channel) {
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
+            engineUpdateConfigured = false
+            engineUpdateStatus = "Engine updates are not configured for \(channel.rawValue) in this build."
+        } catch EngineUpdateError.verificationFailed {
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
+            engineUpdateStatus = "Engine update rejected (manifest verification failed)"
+        } catch EngineUpdateError.healthCheckFailed {
+            incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
+            engineUpdateStatus = "Engine update failed health checks and was rolled back"
         } catch {
             incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
             engineUpdateStatus = "Engine update failed"
@@ -1023,12 +1058,12 @@ final class AppViewModel: ObservableObject {
                 guard let self else { return }
                 self.pendingEngineRelease = nil
                 self.pendingEngineChannel = nil
-                self.engineUpdateStatus = "Not checked"
                 self.engineVersion = AppViewModel.detectBundledEngineVersion(
                     channel: channel,
                     installCoordinator: self.engineInstallCoordinator
                 )
                 self.toolPaths = nil
+                self.updateEngineUpdateConfiguration(for: channel)
 
                 if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
                     self.triggerEngineUpdateCheck()
@@ -1073,6 +1108,7 @@ final class AppViewModel: ObservableObject {
         guard runner.state == .idle || runner.state == .success || runner.state == .error || runner.state == .canceled else {
             return
         }
+        // Keep queue execution deterministic: only one queue item is active at a time.
         guard activeQueueID == nil else { return }
         guard let nextIndex = queueItems.firstIndex(where: { $0.state == .queued }) else {
             isQueueRunning = false
@@ -1482,29 +1518,8 @@ final class AppViewModel: ObservableObject {
         guard FileManager.default.isExecutableFile(atPath: binaryURL.path) else {
             return "system"
         }
-        let process = Process()
-        process.executableURL = binaryURL
-        process.arguments = ["--version"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        do {
-            try process.run()
-        } catch {
-            return "managed"
-        }
-
-        let deadline = Date().addingTimeInterval(6)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.02)
-        }
-        if process.isRunning {
-            process.terminate()
-        }
-        process.waitUntilExit()
-        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return (output?.isEmpty == false ? output! : "managed")
+        // Avoid synchronous process probing on the main actor.
+        return "managed"
     }
 
     static func sanitizeSensitiveTextForSupport(_ input: String) -> String {
@@ -1530,6 +1545,31 @@ final class AppViewModel: ObservableObject {
 
     private func sanitizeSensitiveText(_ input: String) -> String {
         Self.sanitizeSensitiveTextForSupport(input)
+    }
+
+    private func updateEngineUpdateConfiguration(for channel: EngineChannel, resetStatus: Bool = true) {
+        guard engineUpdateService != nil else {
+            engineUpdateConfigured = false
+            engineUpdateStatus = "Engine updater unavailable"
+            return
+        }
+        if usesDefaultEngineUpdater {
+            if let verifier = Self.loadPreferredEngineManifestVerifier(),
+               verifier.hasConfiguredVersions(for: channel) {
+                engineUpdateConfigured = true
+                if resetStatus {
+                    engineUpdateStatus = "Not checked"
+                }
+            } else {
+                engineUpdateConfigured = false
+                engineUpdateStatus = "Engine updates are not configured for \(channel.rawValue) in this build."
+            }
+            return
+        }
+        engineUpdateConfigured = true
+        if resetStatus {
+            engineUpdateStatus = "Not checked"
+        }
     }
 
 #if DEBUG

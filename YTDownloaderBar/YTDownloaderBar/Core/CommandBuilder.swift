@@ -16,29 +16,39 @@ final class CommandBuilder {
         let process = Process()
         process.executableURL = ytDlp
         process.arguments = ["--help"]
-        let out = Pipe()
-        process.standardOutput = out
-        process.standardError = out
-        do { try process.run() } catch { return false }
-        // Close the parent-side writer so readDataToEndOfFile can observe EOF.
-        out.fileHandleForWriting.closeFile()
-        let deadline = Date().addingTimeInterval(capabilityProbeTimeout)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.01)
+        let outputURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("yt-dlp-help-\(UUID().uuidString)")
+            .appendingPathExtension("log")
+        _ = FileManager.default.createFile(atPath: outputURL.path, contents: nil)
+        guard let outputHandle = try? FileHandle(forWritingTo: outputURL) else { return false }
+        defer {
+            try? FileManager.default.removeItem(at: outputURL)
         }
-        if process.isRunning {
+        process.standardOutput = outputHandle
+        process.standardError = outputHandle
+        let completion = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            completion.signal()
+        }
+        do { try process.run() } catch { return false }
+        let timedOut = completion.wait(timeout: .now() + capabilityProbeTimeout) == .timedOut
+        if timedOut {
             process.terminate()
-            let killDeadline = Date().addingTimeInterval(0.2)
-            while process.isRunning && Date() < killDeadline {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-            if process.isRunning {
+            let terminatedGracefully = completion.wait(timeout: .now() + 0.2) != .timedOut
+            if !terminatedGracefully, process.isRunning {
                 kill(process.processIdentifier, SIGKILL)
             }
-            process.waitUntilExit()
+            if process.isRunning {
+                process.waitUntilExit()
+            }
+            try? outputHandle.close()
+            process.terminationHandler = nil
             return false
         }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
+        process.terminationHandler = nil
+        try? outputHandle.synchronize()
+        try? outputHandle.close()
+        let data = (try? Data(contentsOf: outputURL)) ?? Data()
         guard let text = String(data: data, encoding: .utf8) else { return false }
         return text.contains("concurrent-downloads")
     }

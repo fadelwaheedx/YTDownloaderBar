@@ -57,6 +57,8 @@ Recommended update flow:
 3. Replace `engine-manifest.json` in the app bundle for release builds, or copy it to the runtime override path for hot refresh.
 4. Run manifest/update tests before release.
 
+If a channel has no signed manifest versions, engine update checks for that channel are disabled in-app for that build.
+
 Example local signing command (expects `ENGINE_MANIFEST_PRIVATE_KEY` as base64 raw Ed25519 private key):
 ```
 ENGINE_MANIFEST_PRIVATE_KEY="..." swift -e '
@@ -100,7 +102,7 @@ Then Build & Run in Xcode 15+.
 ## Dependencies
 Install tools:
 - `yt-dlp`
-- `ffmpeg` (recommended for merges/post-processing)
+- `ffmpeg` (required for app startup and post-processing workflows)
 - `aria2c` (optional)
 
 Example (Homebrew):
@@ -214,13 +216,14 @@ Full scenario packs and coverage matrix:
 
 6. Dependencies and onboarding
 - Missing `yt-dlp` shows onboarding/install guidance.
-- Missing `ffmpeg` shows optional-tool advisory (does not block start).
+- Missing `ffmpeg` blocks download startup until installed.
 - Install banner appears only when tools are missing.
 - Install action uses `Install Only Missing Tools` and supports `Open Command…` (pre-typed, not auto-run).
 - "View Install Log" opens `~/Library/Application Support/YTDownloaderBar/install.log`.
 
 7. Runtime behavior
 - Start/Stop menu state changes with job state.
+- Queue execution is deterministic single-active; per-item parallelism is handled by yt-dlp/aria2 settings.
 - Stop cancels single-process runs.
 - Stop cancels multi-process playlist runs.
 - Popover updates state, last line, and progress.

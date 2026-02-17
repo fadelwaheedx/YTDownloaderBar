@@ -47,7 +47,7 @@ struct NetworkTabView: View {
                 TextField("User", text: settings.proxyUser)
                 SecureField("Password", text: settings.proxyPassword)
             }
-            DSHelperText(text: "Proxy fields are stored locally in app settings. Leave blank to disable.")
+            DSHelperText(text: "Proxy host, port, and user are stored locally. Proxy password is kept in-memory for the current run and is not persisted.")
         }
 
         DSSectionCard(title: "Clipboard Domain Filters", subtitle: "Allow/deny monitoring scope") {

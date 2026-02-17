@@ -464,12 +464,14 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         openPanel(app)
         let panel = app.windows["YT Downloader"]
-        let input = panel.textViews["input-urls"]
-        XCTAssertTrue(input.waitForExistence(timeout: 3.0))
-        input.click()
-        input.typeKey("a", modifierFlags: .command)
-        input.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
-        input.typeText("https://www.youtube.com/watch?v=0X-b60JjHU8\nhttps://www.youtube.com/watch?v=0X-b60JjHU8\nnotaurl")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(
+            "https://www.youtube.com/watch?v=0X-b60JjHU8\nhttps://www.youtube.com/watch?v=0X-b60JjHU8\nnotaurl",
+            forType: .string
+        )
+        let pasteButton = panel.buttons["Paste from Clipboard"]
+        XCTAssertTrue(pasteButton.waitForExistence(timeout: 3.0))
+        pasteButton.click()
 
         let readyCounter = panel.staticTexts["links-ready"]
         XCTAssertTrue(readyCounter.waitForExistence(timeout: 2.0))
@@ -493,5 +495,66 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(panel.buttons["apply-preset"].waitForExistence(timeout: 4.0))
         XCTAssertTrue(panel.staticTexts["preset-arg-summary"].waitForExistence(timeout: 4.0))
         XCTAssertTrue(panel.otherElements["queue-list"].exists || panel.buttons["queue-retry-all"].exists)
+    }
+
+    func testSettingsNavigationAcrossCoreTabs() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 4.0))
+
+        let tabs = [
+            "settings-tab-general",
+            "settings-tab-downloads",
+            "settings-tab-network",
+            "settings-tab-shortcuts",
+            "settings-tab-advanced",
+            "settings-tab-about"
+        ]
+
+        for tabID in tabs {
+            let tab = panel.descendants(matching: .any)[tabID]
+            XCTAssertTrue(tab.waitForExistence(timeout: 2.0), "Missing tab \(tabID)")
+            if tab.isHittable {
+                tab.click()
+            }
+        }
+    }
+
+    func testAdvancedTabShowsSeparateAppAndEngineUpdateControls() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        let advancedTab = panel.descendants(matching: .any)["settings-tab-advanced"]
+        XCTAssertTrue(advancedTab.waitForExistence(timeout: 2.0))
+        advancedTab.click()
+
+        XCTAssertTrue(panel.buttons["Check app updates"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["Check engine update"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["Apply pending update"].waitForExistence(timeout: 3.0))
+    }
+
+    func testNetworkTabShowsClipboardDomainFilters() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        prepareForLaunch(app)
+        app.launch()
+
+        openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        let networkTab = panel.descendants(matching: .any)["settings-tab-network"]
+        XCTAssertTrue(networkTab.waitForExistence(timeout: 2.0))
+        networkTab.click()
+
+        XCTAssertTrue(panel.textFields["Allowlist domains (comma-separated)"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.textFields["Denylist domains (comma-separated)"].waitForExistence(timeout: 3.0))
     }
 }

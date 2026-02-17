@@ -114,7 +114,7 @@ struct ClipboardMonitorSettings: Codable, Equatable {
     var dedupeWindowSeconds: Int
 
     static let `default` = ClipboardMonitorSettings(
-        enabled: false,
+        enabled: true,
         allowlist: [],
         denylist: [],
         dedupeWindowSeconds: 20

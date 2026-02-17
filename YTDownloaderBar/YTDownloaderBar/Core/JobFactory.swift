@@ -90,6 +90,10 @@ struct BatteryDetector {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
+        let completion = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in
+            completion.signal()
+        }
         do {
             try process.run()
         } catch {
@@ -99,23 +103,20 @@ struct BatteryDetector {
         // Close the parent writer so readDataToEndOfFile can observe EOF.
         pipe.fileHandleForWriting.closeFile()
 
-        let deadline = Date().addingTimeInterval(probeTimeout)
-        while process.isRunning && Date() < deadline {
-            Thread.sleep(forTimeInterval: 0.01)
-        }
-        if process.isRunning {
+        let timedOut = completion.wait(timeout: .now() + probeTimeout) == .timedOut
+        if timedOut {
             process.terminate()
-            let killDeadline = Date().addingTimeInterval(0.2)
-            while process.isRunning && Date() < killDeadline {
-                Thread.sleep(forTimeInterval: 0.01)
-            }
-            if process.isRunning {
+            let terminatedGracefully = completion.wait(timeout: .now() + 0.2) != .timedOut
+            if !terminatedGracefully, process.isRunning {
                 kill(process.processIdentifier, SIGKILL)
             }
-            process.waitUntilExit()
+            if process.isRunning {
+                process.waitUntilExit()
+            }
             cacheResult(false)
             return false
         }
+        process.terminationHandler = nil
 
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         guard let text = String(data: data, encoding: .utf8) else {

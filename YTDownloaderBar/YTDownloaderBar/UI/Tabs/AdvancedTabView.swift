@@ -64,10 +64,15 @@ struct AdvancedTabView: View {
                         Button("Check engine update") {
                             viewModel.triggerEngineUpdateCheck()
                         }
+                        .disabled(!viewModel.engineUpdateConfigured)
                         Button("Apply pending update") {
                             viewModel.triggerEngineUpdateApply()
                         }
+                        .disabled(!viewModel.engineUpdateConfigured)
                         Spacer()
+                    }
+                    if !viewModel.engineUpdateConfigured {
+                        DSHelperText(text: "This channel has no signed manifest entries in the current build.")
                     }
                 }
 
@@ -132,9 +137,7 @@ struct AdvancedTabView: View {
 
                     Toggle("Show debug tab", isOn: settings.showDebugSettings)
                     Toggle("Check for updates automatically", isOn: settings.checkForUpdatesAutomatically)
-                    Toggle("Disable keychain access", isOn: .constant(false))
-                        .disabled(true)
-                    DSHelperText(text: "Keychain access toggle is a planned enhancement.")
+                    DSHelperText(text: "Cookie and authentication options are configured in Network/Proxy.")
                 }
             }
         }

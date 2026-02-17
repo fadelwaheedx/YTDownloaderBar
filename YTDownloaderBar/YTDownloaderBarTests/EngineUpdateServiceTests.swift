@@ -53,6 +53,31 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertLessThanOrEqual(EngineUpdateService.backoffDelay(for: 20), 600)
     }
 
+    func testCheckLatestReleaseFailsFastWhenManifestChannelIsUnconfigured() async throws {
+        var didHitNetwork = false
+        MockURLProtocol.requestHandler = { request in
+            didHitNetwork = true
+            let url = try XCTUnwrap(request.url)
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, Data())
+        }
+
+        let manifest = EngineManifest(
+            generatedAt: "2026-02-14T00:00:00Z",
+            channels: [EngineChannelManifest(channel: .stable, versions: [])]
+        )
+        let service = try makeService(manifest: manifest)
+        do {
+            _ = try await service.checkLatestRelease(channel: .stable, etag: nil)
+            XCTFail("Expected manifest-unconfigured failure")
+        } catch EngineUpdateError.manifestUnconfigured(let channel) {
+            XCTAssertEqual(channel, .stable)
+            XCTAssertFalse(didHitNetwork)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testCheckLatestReleaseRetriesAfterRateLimitAndSucceeds() async throws {
         var attempt = 0
         MockURLProtocol.requestHandler = { request in

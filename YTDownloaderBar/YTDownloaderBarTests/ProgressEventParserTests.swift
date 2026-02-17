@@ -42,4 +42,26 @@ final class ProgressEventParserTests: XCTestCase {
         XCTAssertEqual(payload.outTimeMS, "5000000")
         XCTAssertEqual(payload.speed, "1.4x")
     }
+
+    func testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "[ffmpeg] out_time_ms=5000000\\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .postProcess(let payload) = events[0] else {
+            return XCTFail("Expected post process payload")
+        }
+        XCTAssertEqual(payload.outTimeMS, "5000000")
+    }
+
+    func testParsesBareFFmpegProgressKeyValueLine() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "progress=end\\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .postProcess(let payload) = events[0] else {
+            return XCTFail("Expected post process payload")
+        }
+        XCTAssertEqual(payload.progress, "end")
+    }
 }
