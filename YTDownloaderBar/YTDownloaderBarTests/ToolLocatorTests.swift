@@ -3,6 +3,7 @@ import XCTest
 
 final class ToolLocatorTests: XCTestCase {
     private let noPreferredPaths: (String, [String]) -> [String] = { _, _ in [] }
+    private let fileManager = FileManager.default
 
     func testLocateThrowsWhenYTDlpMissing() {
         let locator = ToolLocator(scanOverride: {
@@ -63,15 +64,15 @@ final class ToolLocatorTests: XCTestCase {
         XCTAssertNil(locator.locateBrew())
     }
 
-    func testLocateNpmFallsBackToWhichOverride() {
-        let expected = URL(fileURLWithPath: "/tmp/fake/npm")
+    func testLocateDenoFallsBackToWhichOverride() {
+        let expected = URL(fileURLWithPath: "/tmp/fake/deno")
         let locator = ToolLocator(
             whichOverride: { name in
-                name == "npm" ? expected : nil
+                name == "deno" ? expected : nil
             },
             preferredPathsOverride: noPreferredPaths
         )
-        XCTAssertEqual(locator.locateNpm(), expected)
+        XCTAssertEqual(locator.locateDeno(), expected)
     }
 
     func testScanUsesUITestStubWhenUITestArgumentPresent() {
@@ -195,5 +196,106 @@ final class ToolLocatorTests: XCTestCase {
 
     func testJavaScriptRuntimeFallsBackToNilWhenUnavailable() {
         XCTAssertNil(YtDlpDependencyScan.empty.javaScriptRuntime)
+    }
+
+    func testScanPrefersManagedRuntimeDependenciesWhenAvailable() throws {
+        let root = fileManager.temporaryDirectory.appendingPathComponent("tool-locator-runtime-\(UUID().uuidString)", isDirectory: true)
+        let appSupport = root.appendingPathComponent("AppSupport", isDirectory: true)
+        let bundleBin = root.appendingPathComponent("Bundle/bin", isDirectory: true)
+        let managedFFmpeg = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/ffmpeg/current/ffmpeg")
+        let managedAria = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/aria2c/current/aria2c")
+        let systemFFmpeg = root.appendingPathComponent("system/ffmpeg")
+        let systemAria = root.appendingPathComponent("system/aria2c")
+        let systemYtDlp = root.appendingPathComponent("system/yt-dlp")
+        try makeExecutable(at: managedFFmpeg)
+        try makeExecutable(at: managedAria)
+        try makeExecutable(at: systemFFmpeg)
+        try makeExecutable(at: systemAria)
+        try makeExecutable(at: systemYtDlp)
+
+        let runtimeManager = DependencyRuntimeManager(
+            fileManager: fileManager,
+            appName: "YTDownloaderBar",
+            applicationSupportURL: appSupport,
+            bundleBinURL: bundleBin
+        )
+        let systemMap: [String: URL] = [
+            "yt-dlp": systemYtDlp,
+            "ffmpeg": systemFFmpeg,
+            "aria2c": systemAria,
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in systemMap[name] },
+            preferredPathsOverride: noPreferredPaths,
+            runtimeManager: runtimeManager,
+            argumentsProvider: { [] }
+        )
+
+        let scan = locator.scan()
+        XCTAssertEqual(scan.ytDlp, systemYtDlp)
+        XCTAssertEqual(scan.ffmpeg, managedFFmpeg)
+        XCTAssertEqual(scan.aria2c, managedAria)
+    }
+
+    func testRecommendedDependencyScanPrefersManagedDenoWhenAvailable() throws {
+        let root = fileManager.temporaryDirectory.appendingPathComponent("tool-locator-recommended-runtime-\(UUID().uuidString)", isDirectory: true)
+        let appSupport = root.appendingPathComponent("AppSupport", isDirectory: true)
+        let bundleBin = root.appendingPathComponent("Bundle/bin", isDirectory: true)
+        let managedDeno = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/deno/current/deno")
+        let systemDeno = root.appendingPathComponent("system/deno")
+        try makeExecutable(at: managedDeno)
+        try makeExecutable(at: systemDeno)
+
+        let runtimeManager = DependencyRuntimeManager(
+            fileManager: fileManager,
+            appName: "YTDownloaderBar",
+            applicationSupportURL: appSupport,
+            bundleBinURL: bundleBin
+        )
+        let systemMap: [String: URL] = [
+            "deno": systemDeno,
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in systemMap[name] },
+            preferredPathsOverride: noPreferredPaths,
+            runtimeManager: runtimeManager,
+            argumentsProvider: { [] }
+        )
+
+        let scan = locator.scanYtDlpRecommendedDependencies()
+        XCTAssertEqual(scan.deno, managedDeno)
+    }
+
+    func testLocateDenoUsesManagedRuntimeWhenAvailable() throws {
+        let root = fileManager.temporaryDirectory.appendingPathComponent("tool-locator-deno-\(UUID().uuidString)", isDirectory: true)
+        let appSupport = root.appendingPathComponent("AppSupport", isDirectory: true)
+        let bundleBin = root.appendingPathComponent("Bundle/bin", isDirectory: true)
+        let managedDeno = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/deno/current/deno")
+        try makeExecutable(at: managedDeno)
+
+        let runtimeManager = DependencyRuntimeManager(
+            fileManager: fileManager,
+            appName: "YTDownloaderBar",
+            applicationSupportURL: appSupport,
+            bundleBinURL: bundleBin
+        )
+        let locator = ToolLocator(
+            preferredPathsOverride: noPreferredPaths,
+            runtimeManager: runtimeManager,
+            argumentsProvider: { [] }
+        )
+
+        XCTAssertEqual(locator.locateDeno(), managedDeno)
+    }
+
+    private func makeExecutable(at url: URL) throws {
+        try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let contents = "#!/bin/sh\nexit 0\n"
+        guard let data = contents.data(using: .utf8) else {
+            XCTFail("Failed to encode fixture script")
+            return
+        }
+        try data.write(to: url)
+        try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
 }

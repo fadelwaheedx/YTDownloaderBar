@@ -7,7 +7,7 @@ Canonical source plan:
 
 ## Epic E1: Platform, Runtime, and Navigation
 1. Direct-distribution universal app baseline: `AC-001`
-2. Runtime binary model (managed yt-dlp + bundled ffmpeg/ffprobe/node): `AC-002`
+2. Runtime binary model (managed yt-dlp + bundled ffmpeg/ffprobe/deno): `AC-002`
 3. App shell navigation sections: `AC-003`
 4. Casual/Pro mode contract and persistence: `AC-004`
 
@@ -72,14 +72,14 @@ Canonical source plan:
 | AC ID | Feature | Release | UI Location | Module/Class | yt-dlp Flags | Dependencies | Priority |
 |---|---|---|---|---|---|---|---|
 | AC-001 | Direct distribution baseline | V1 Core | Settings > About | AppShellView | N/A | notarization | P0 |
-| AC-002 | Runtime binary model | V1 Core | Diagnostics > Runtime | DependencyRuntimeManager | `--ffmpeg-location`, `--js-runtimes node` | yt-dlp, ffmpeg, ffprobe, node | P0 |
+| AC-002 | Runtime binary model | V1 Core | Diagnostics > Runtime | DependencyRuntimeManager | `--ffmpeg-location`, `--js-runtimes deno` | yt-dlp, ffmpeg, ffprobe, deno | P0 |
 | AC-003 | Navigation shell sections | V1 Core | Sidebar root | AppShellView | N/A | SwiftUI | P0 |
 | AC-004 | Casual/Pro mode contract | V1 Core | Downloads top bar | AppViewModel, UIStateModels | N/A | N/A | P0 |
 | AC-005 | Preflight command + parse | V1 Core | Downloads > Add to Queue | SitePreflightService | `--dump-single-json --skip-download --no-color --no-warnings` | yt-dlp | P0 |
 | AC-006 | Capability fallback policy | V1 Core | Downloads > site card fallback | SiteCapabilityDeriver | N/A | N/A | P0 |
 | AC-007 | Site-aware section gating | V1 Core | Downloads conditional panels | DownloadsTabView | N/A | N/A | P0 |
 | AC-008 | Default profile flags | V1 Core | Downloads > Preset | CommandBuilder | progress templates + prints | yt-dlp | P0 |
-| AC-009 | YouTube/Power profiles | V1.1 Pro | Downloads > Network | CommandBuilder | `--remote-components ejs:github`, aria2 flags | yt-dlp, node, aria2c | P1 |
+| AC-009 | YouTube/Power profiles | V1.1 Pro | Downloads > Network | CommandBuilder | `--remote-components ejs:github`, aria2 flags | yt-dlp, deno, aria2c | P1 |
 | AC-010 | Progress parser | V1 Core | Queue rows | ProgressEventParser | `--progress-template ...` | yt-dlp, ffmpeg | P0 |
 | AC-011 | Metadata print events | V1 Core | Queue details | ProgressEventParser, QueueScheduler | `--print before_dl:*`, `--print after_move:*` | yt-dlp | P0 |
 | AC-012 | Playlist single/full mapping | V1 Core | Downloads > Playlist | PlaylistValidator, CommandBuilder | `--no-playlist`, `--yes-playlist` | yt-dlp | P0 |
@@ -98,7 +98,7 @@ Canonical source plan:
 | AC-025 | Verify/apply/rollback | V1 Core | Settings > Engine update | EngineInstallCoordinator, EngineManifestVerifier | `--version`, `--simulate` | yt-dlp | P0 |
 | AC-026 | Quarantine + exec bit | V1 Core | Engine status details | EngineInstallCoordinator | N/A | xattr/chmod | P0 |
 | AC-027 | Runtime mutation lock | V1 Core | Engine update action | RuntimeMutationLock | N/A | N/A | P0 |
-| AC-028 | EJS fail-closed | V1 Core | Downloads + Diagnostics | EJSComponentPolicy | `--remote-components ejs:github` | yt-dlp,node | P0 |
+| AC-028 | EJS fail-closed | V1 Core | Downloads + Diagnostics | EJSComponentPolicy | `--remote-components ejs:github` | yt-dlp,deno | P0 |
 | AC-029 | Cookie workflows | V1.1 Pro | Downloads > Authentication | CookieManager | `--cookies-from-browser`, `--cookies` | Keychain | P1 |
 | AC-030 | Redaction pipeline | V1 Core | Diagnostics/copy command | LogRedactor | N/A | filesystem | P0 |
 | AC-031 | Diagnostics bundle | V1 Core | Diagnostics tab | DiagnosticsBundler | N/A | filesystem | P0 |
@@ -110,8 +110,8 @@ Canonical source plan:
 | AC-037 | V2 extras separation | V2 Extras | N/A (future features) | SchedulerService, PolicyBundleIO | N/A | filesystem | P2 |
 | AC-038 | Concurrency bounds/defaults | V1 Core | Settings + Queue header | QueueScheduler, SettingsStore | N/A | N/A | P0 |
 | AC-039 | Atomic Ask overwrite | V1 Core | Downloads > Output policy | FileManagerService, QueueScheduler | overwrite flags as selected | filesystem | P0 |
-| AC-040 | EJS trust rotation ops | V1 Core | Settings/Diagnostics trust panel | EJSComponentPolicy, DependencyUpdateService | `--remote-components ejs:github` | yt-dlp,node | P0 |
-| AC-041 | Managed dependency updater verify/rollback | V1 Core | Settings > Updates > Dependencies | DependencyUpdateService, EngineManifestVerifier | N/A | ffmpeg, ffprobe, node, aria2c(opt), AtomicParsley(opt) | P0 |
+| AC-040 | EJS trust rotation ops | V1 Core | Settings/Diagnostics trust panel | EJSComponentPolicy, DependencyUpdateService | `--remote-components ejs:github` | yt-dlp,deno | P0 |
+| AC-041 | Managed dependency updater verify/rollback | V1 Core | Settings > Updates > Dependencies | DependencyUpdateService, EngineManifestVerifier | N/A | ffmpeg, ffprobe, deno, aria2c(opt), AtomicParsley(opt) | P0 |
 | AC-042 | Dependency mutation boundaries and fallback | V1 Core | Diagnostics > Runtime source details | DependencyRuntimeManager, RuntimeMutationLock | N/A | filesystem | P0 |
 
 ---
@@ -131,7 +131,7 @@ Canonical source plan:
 
 ### AC-002
 - Title: Runtime binary resolution contract
-- Preconditions: bundled `ffmpeg`, `ffprobe`, `node` exist; managed yt-dlp path configured.
+- Preconditions: bundled `ffmpeg`, `ffprobe`, `deno` exist; managed yt-dlp path configured.
 - Given: app starts with clean Application Support.
 - When: diagnostics self-check runs.
 - Then: managed yt-dlp path is selected and bundled binaries resolve via absolute paths.
@@ -561,7 +561,7 @@ Canonical source plan:
 ### AC-041
 - Title: Managed dependency updater verification and rollback
 - Preconditions: dependency package downloaded to managed dependency staging path.
-- Given: update requested for ffmpeg/ffprobe/node (and optional tools when enabled).
+- Given: update requested for ffmpeg/ffprobe/deno (and optional tools when enabled).
 - When: verifier checks signed manifest and checksum.
 - Then: update promotes atomically only after verification and health checks; rollback executes on failure.
 - Edge Cases: optional tool package missing does not block required dependency updates.

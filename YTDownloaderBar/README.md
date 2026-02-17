@@ -130,12 +130,12 @@ Dependency lifecycle policy:
 - Dependency maintenance can be run in-app at any time using `Update Dependencies` (or `Open Update Command…`) without updating the app build.
 - App binary updates use Sparkle.
 - Engine/tool updates are handled from the app tooling/update flows so dependency refreshes do not require shipping a new app build.
-- For package-manager installs (Homebrew/npm), most Python-layer dependencies are resolved by upstream packaging and engine updates rather than manual app-bundle updates.
+- For package-manager installs (Homebrew/deno), most Python-layer dependencies are resolved by upstream packaging and engine updates rather than manual app-bundle updates.
 
 Example (Homebrew):
 ```
-brew install yt-dlp ffmpeg aria2 node
-npm install -g yt-dlp-ejs
+brew install yt-dlp ffmpeg aria2 deno
+deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest
 ```
 
 Supported websites are provided by upstream `yt-dlp` extractors and can change or break at any time.

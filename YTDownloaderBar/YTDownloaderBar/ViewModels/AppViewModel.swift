@@ -2980,14 +2980,19 @@ extension AppViewModel {
     }
 
     private func dependencyInstallPlan() -> DependencyInstallPlan {
-        var brewPackages = missingInstallableTools()
+        var brewPackages: [String] = []
+        for toolName in missingInstallableTools() {
+            let packageName = brewPackageName(for: toolName)
+            if !brewPackages.contains(packageName) {
+                brewPackages.append(packageName)
+            }
+        }
         let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
 
         let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
-        let hasJavaScriptRuntime = dependencyScan.javaScriptRuntime != nil
-        let needsNodeForDependencies = needsYtDlpEjs || !hasJavaScriptRuntime
-        if needsNodeForDependencies && dependencyScan.node == nil && !brewPackages.contains("node") {
-            brewPackages.append("node")
+        let needsDenoRuntime = dependencyScan.deno == nil
+        if (needsYtDlpEjs || needsDenoRuntime) && !brewPackages.contains("deno") {
+            brewPackages.append("deno")
         }
 
         return DependencyInstallPlan(
@@ -2996,17 +3001,17 @@ extension AppViewModel {
         )
     }
 
-    private func dependencyUpdatePlan() -> DependencyUpdatePlan {
-        let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
-
-        let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
-        let hasJavaScriptRuntime = dependencyScan.javaScriptRuntime != nil
-        let needsNodeForDependencies = needsYtDlpEjs || !hasJavaScriptRuntime
-
-        var brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2"]
-        if dependencyScan.node != nil || dependencyScan.ytDlpEjs != nil || needsNodeForDependencies {
-            brewPackages.append("node")
+    private func brewPackageName(for toolName: String) -> String {
+        switch toolName {
+        case "aria2c":
+            return "aria2"
+        default:
+            return toolName
         }
+    }
+
+    private func dependencyUpdatePlan() -> DependencyUpdatePlan {
+        let brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2", "deno"]
 
         return DependencyUpdatePlan(
             brewPackages: Array(Set(brewPackages)).sorted(),
@@ -3021,10 +3026,10 @@ extension AppViewModel {
             commands.append("\(brewCommand) install " + plan.brewPackages.joined(separator: " "))
         }
         if plan.installYtDlpEjs {
-            if let npmPath = toolLocator.locateNpm()?.path {
-                commands.append("\(npmPath) install -g yt-dlp-ejs")
+            if let denoPath = toolLocator.locateDeno()?.path {
+                commands.append("\(denoPath) install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
             } else {
-                commands.append("/opt/homebrew/bin/npm install -g yt-dlp-ejs || /usr/local/bin/npm install -g yt-dlp-ejs || npm install -g yt-dlp-ejs")
+                commands.append("/opt/homebrew/bin/deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || /usr/local/bin/deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
             }
         }
         return commands.joined(separator: " && ")
@@ -3042,10 +3047,10 @@ extension AppViewModel {
         }
 
         if plan.manageYtDlpEjs {
-            if let npmPath = toolLocator.locateNpm()?.path {
-                commands.append("\(npmPath) update -g yt-dlp-ejs || \(npmPath) install -g yt-dlp-ejs")
+            if let denoPath = toolLocator.locateDeno()?.path {
+                commands.append("\(denoPath) install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
             } else {
-                commands.append("/opt/homebrew/bin/npm update -g yt-dlp-ejs || /opt/homebrew/bin/npm install -g yt-dlp-ejs || /usr/local/bin/npm update -g yt-dlp-ejs || /usr/local/bin/npm install -g yt-dlp-ejs || npm update -g yt-dlp-ejs || npm install -g yt-dlp-ejs")
+                commands.append("/opt/homebrew/bin/deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || /usr/local/bin/deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
             }
         }
 

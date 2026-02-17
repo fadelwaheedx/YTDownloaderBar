@@ -43,6 +43,7 @@ final class ToolLocator {
     private let whichOverride: ((String) -> URL?)?
     private let preferredPathsOverride: ((String, [String]) -> [String])?
     private let argumentsProvider: () -> [String]
+    private let runtimeManager: DependencyRuntimeManager?
     private var isUITest: Bool {
         argumentsProvider().contains("--uitest")
     }
@@ -60,12 +61,14 @@ final class ToolLocator {
         brewOverride: (() -> URL?)? = nil,
         whichOverride: ((String) -> URL?)? = nil,
         preferredPathsOverride: ((String, [String]) -> [String])? = nil,
+        runtimeManager: DependencyRuntimeManager? = DependencyRuntimeManager(),
         argumentsProvider: @escaping () -> [String] = { ProcessInfo.processInfo.arguments }
     ) {
         self.scanOverride = scanOverride
         self.brewOverride = brewOverride
         self.whichOverride = whichOverride
         self.preferredPathsOverride = preferredPathsOverride
+        self.runtimeManager = runtimeManager
         self.argumentsProvider = argumentsProvider
     }
 
@@ -85,8 +88,10 @@ final class ToolLocator {
             return (ytDlp: stub, ffmpeg: stub, aria2c: stub)
         }
         let ytDlp = locateToolIfExists(named: "yt-dlp", preferred: ["/opt/homebrew/bin/yt-dlp", "/usr/local/bin/yt-dlp"])
-        let ffmpeg = locateToolIfExists(named: "ffmpeg", preferred: ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"])
-        let aria2c = locateToolIfExists(named: "aria2c", preferred: ["/opt/homebrew/bin/aria2c", "/usr/local/bin/aria2c"])
+        let ffmpegSystem = locateToolIfExists(named: "ffmpeg", preferred: ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"])
+        let aria2cSystem = locateToolIfExists(named: "aria2c", preferred: ["/opt/homebrew/bin/aria2c", "/usr/local/bin/aria2c"])
+        let ffmpeg = runtimeManager?.resolveBinary(for: .ffmpeg, systemFallback: ffmpegSystem)?.url ?? ffmpegSystem
+        let aria2c = runtimeManager?.resolveBinary(for: .aria2c, systemFallback: aria2cSystem)?.url ?? aria2cSystem
         return (ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: aria2c)
     }
 
@@ -98,7 +103,19 @@ final class ToolLocator {
     }
 
     func locateNpm() -> URL? {
-        locateToolIfExists(named: "npm", preferred: ["/opt/homebrew/bin/npm", "/usr/local/bin/npm"])
+        let systemNode = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+        if let resolvedNode = runtimeManager?.resolveBinary(for: .node, systemFallback: systemNode)?.url {
+            let bundledNpm = resolvedNode.deletingLastPathComponent().appendingPathComponent("npm")
+            if fileManager.isExecutableFile(atPath: bundledNpm.path) {
+                return bundledNpm
+            }
+        }
+        return locateToolIfExists(named: "npm", preferred: ["/opt/homebrew/bin/npm", "/usr/local/bin/npm"])
+    }
+
+    func locateDeno() -> URL? {
+        let systemDeno = locateToolIfExists(named: "deno", preferred: ["/opt/homebrew/bin/deno", "/usr/local/bin/deno"])
+        return runtimeManager?.resolveBinary(for: .deno, systemFallback: systemDeno)?.url ?? systemDeno
     }
 
     func locate() throws -> ToolPaths {
@@ -153,10 +170,13 @@ final class ToolLocator {
         }
 
         let base = scan()
-        let ffprobe = locateToolIfExists(named: "ffprobe", preferred: ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"])
+        let ffprobeSystem = locateToolIfExists(named: "ffprobe", preferred: ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"])
+        let ffprobe = runtimeManager?.resolveBinary(for: .ffprobe, systemFallback: ffprobeSystem)?.url ?? ffprobeSystem
         let ytDlpEjs = locateToolIfExists(named: "yt-dlp-ejs", preferred: ["/opt/homebrew/bin/yt-dlp-ejs", "/usr/local/bin/yt-dlp-ejs"])
-        let deno = locateToolIfExists(named: "deno", preferred: ["/opt/homebrew/bin/deno", "/usr/local/bin/deno"])
-        let node = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+        let denoSystem = locateToolIfExists(named: "deno", preferred: ["/opt/homebrew/bin/deno", "/usr/local/bin/deno"])
+        let deno = runtimeManager?.resolveBinary(for: .deno, systemFallback: denoSystem)?.url ?? denoSystem
+        let nodeSystem = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+        let node = runtimeManager?.resolveBinary(for: .node, systemFallback: nodeSystem)?.url ?? nodeSystem
         let bun = locateToolIfExists(named: "bun", preferred: ["/opt/homebrew/bin/bun", "/usr/local/bin/bun"])
         let quickJS = locateToolIfExists(named: "qjs", preferred: ["/opt/homebrew/bin/qjs", "/usr/local/bin/qjs"])
 

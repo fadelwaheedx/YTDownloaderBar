@@ -119,7 +119,7 @@ struct AdvancedTabView: View {
                             .font(DS.Typography.mono)
                             .lineLimit(2)
                     }
-                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/npm and write full output to install.log.")
+                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/deno and write full output to install.log.")
                 }
 
                 DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended") {
@@ -142,13 +142,32 @@ struct AdvancedTabView: View {
                         }
                     }
 
-                    Text("brew install yt-dlp ffmpeg aria2 node")
+                    Text("brew install yt-dlp ffmpeg aria2 deno")
                         .font(DS.Typography.mono)
                         .padding(.top, DS.Spacing.xs)
-                    Text("npm install -g yt-dlp-ejs")
+                    Text("deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
                         .font(DS.Typography.mono)
 
-                    DSHelperText(text: "For full yt-dlp coverage, install yt-dlp-ejs plus a JavaScript runtime (deno/node/bun/quickjs). In-app install/update actions manage these dependencies without requiring an app update.")
+                    DSHelperText(text: "For full yt-dlp coverage, install yt-dlp-ejs plus a JavaScript runtime (deno recommended). In-app install/update actions manage these dependencies without requiring an app update.")
+                }
+
+                DSSectionCard(title: "yt-dlp References", subtitle: "Extractor/FAQ/Plugins/EJS docs") {
+                    HStack {
+                        Button("Extractors") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/Extractors")!)
+                        }
+                        Button("FAQ") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ")!)
+                        }
+                        Button("Plugins") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/Plugins")!)
+                        }
+                        Button("EJS") {
+                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/EJS")!)
+                        }
+                        Spacer()
+                    }
+                    DSHelperText(text: "Use these upstream pages when tuning site-specific extractors, resolving failures, and validating EJS runtime behavior.")
                 }
 
                 DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags") {

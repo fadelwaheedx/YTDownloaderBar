@@ -85,6 +85,44 @@ final class AppViewModelInstallStateTests: XCTestCase {
         )
     }
 
+    private func makeViewModel(
+        toolLocator: ToolLocator,
+        recentJobs: RecentJobsStore,
+        configureSettings: ((inout SettingsModel) -> Void)? = nil,
+        engineUpdateService: EngineUpdating? = nil,
+        enableAutomaticEngineChecks: Bool = false,
+        jobStore: DownloadJobStore? = nil,
+        nowProvider: @escaping () -> Date = Date.init
+    ) -> AppViewModel {
+        let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsStore(defaults: defaults)
+        if let configureSettings {
+            var model = settings.model
+            configureSettings(&model)
+            settings.model = model
+        }
+        let startup = StartupService(statusProvider: { false }, setter: { _ in true })
+        let historyStore = DownloadHistoryStore(
+            maxItems: 200,
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("history-tests-\(UUID().uuidString)")
+                .appendingPathExtension("json")
+        )
+        return AppViewModel(
+            settingsStore: settings,
+            recentJobs: recentJobs,
+            toolLocator: toolLocator,
+            startupService: startup,
+            engineUpdateService: engineUpdateService,
+            historyStore: historyStore,
+            enableAutomaticEngineChecks: enableAutomaticEngineChecks,
+            jobStore: jobStore ?? makeIsolatedJobStore(),
+            nowProvider: nowProvider
+        )
+    }
+
     private func makeIsolatedJobStoreWithURL(
         file: StaticString = #filePath,
         line: UInt = #line
@@ -1658,5 +1696,64 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         viewModel.pauseQueueItem(jobID)
         XCTAssertFalse(viewModel.isJobResumable(jobID: jobID))
+    }
+
+    func testInstallCommandPreviewUsesDenoAndAria2FormulaNames() {
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
+            whichOverride: { _ in nil },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let recentJobs = RecentJobsStore(
+            maxItems: 20,
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+        )
+        let viewModel = makeViewModel(toolLocator: locator, recentJobs: recentJobs)
+
+        let command = viewModel.installCommandPreview()
+
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install"))
+        XCTAssertTrue(command.contains("yt-dlp"))
+        XCTAssertTrue(command.contains("ffmpeg"))
+        XCTAssertTrue(command.contains("aria2"))
+        XCTAssertTrue(command.contains("deno"))
+        XCTAssertFalse(command.contains("aria2c"))
+        XCTAssertTrue(command.contains("deno install -g -A -n yt-dlp-ejs"))
+        XCTAssertFalse(command.contains("npm install"))
+    }
+
+    func testUpdateCommandPreviewUsesDeterministicDenoRuntimeInstallCommand() {
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
+            whichOverride: { name in
+                if name == "deno" {
+                    return URL(fileURLWithPath: "/custom/tools/deno")
+                }
+                return nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let recentJobs = RecentJobsStore(
+            maxItems: 20,
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+        )
+        let viewModel = makeViewModel(toolLocator: locator, recentJobs: recentJobs)
+
+        let command = viewModel.updateCommandPreview()
+
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew update"))
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install aria2 deno ffmpeg yt-dlp"))
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew upgrade aria2 deno ffmpeg yt-dlp"))
+        XCTAssertTrue(command.contains("/custom/tools/deno install -g --force -A -n yt-dlp-ejs"))
+        XCTAssertFalse(command.contains("aria2c"))
+        XCTAssertFalse(command.contains("npm install"))
     }
 }

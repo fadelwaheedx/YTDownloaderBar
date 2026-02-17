@@ -12,6 +12,7 @@ App-level mapping:
 - Strongly recommended for stable media workflows: `ffmpeg`, `ffprobe`
 - Strongly recommended for full YouTube support: `yt-dlp-ejs` + JavaScript runtime (`deno`/`node`/`bun`/`quickjs`)
 - Optional performance downloader: `aria2c`
+- Runtime default in this app: `--js-runtimes deno` with `--remote-components ejs:github`
 
 The Advanced tab now includes a dependency readiness panel that scans these dependencies and shows direct install hints.
 
@@ -35,6 +36,20 @@ Refresh command:
 cd "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar"
 ./scripts/sync_supported_websites.sh
 ```
+
+## Next Phase Scope (wiki-aligned)
+
+Reference docs:
+- `https://github.com/yt-dlp/yt-dlp/wiki/Extractors`
+- `https://github.com/yt-dlp/yt-dlp/wiki/FAQ`
+- `https://github.com/yt-dlp/yt-dlp/wiki/Plugins`
+- `https://github.com/yt-dlp/yt-dlp/wiki/EJS`
+
+Planned implementation focus:
+- Extractor-aware troubleshooting in diagnostics (surface extractor key/domain and actionable FAQ hints)
+- Plugin-aware error messaging for missing extractors/postprocessors (Pro mode diagnostics)
+- EJS runtime health checks and explicit fail-closed messaging when EJS components/runtimes are unavailable
+- Per-site recovery guidance mapping (retry/profile/cookies/runtime suggestions)
 
 ## Adult-Site Blocking Policy
 
