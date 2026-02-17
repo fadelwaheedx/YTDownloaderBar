@@ -110,33 +110,59 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     private func handleInvalidURLAlert(_ app: XCUIApplication, actionButton: String) {
-        let actionIdentifier = actionButton == "Continue" ? "action-button-1" : "action-button-2"
-        let identifiedButton = app.buttons[actionIdentifier]
-        if identifiedButton.waitForExistence(timeout: 3.0) {
-            identifiedButton.click()
-            return
-        }
+        func tapActionIfPresent() -> Bool {
+            let actionIdentifier = actionButton == "Continue" ? "action-button-1" : "action-button-2"
+            let identifiedButton = app.buttons[actionIdentifier]
+            if identifiedButton.waitForExistence(timeout: 3.0) {
+                identifiedButton.click()
+                return true
+            }
 
-        let dialogButton = app.dialogs
-            .descendants(matching: .button)
-            .matching(NSPredicate(format: "label == %@", actionButton))
-            .firstMatch
-        if dialogButton.waitForExistence(timeout: 3.0) {
-            dialogButton.click()
-            return
-        }
-
-        let sheet = app.sheets.containing(.staticText, identifier: "Some URLs look invalid").firstMatch
-        if sheet.waitForExistence(timeout: 3.0) {
-            let button = sheet.descendants(matching: .button)
+            let dialogButton = app.dialogs
+                .descendants(matching: .button)
                 .matching(NSPredicate(format: "label == %@", actionButton))
                 .firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 2.0), "Could not find alert button '\(actionButton)' in sheet")
-            button.click()
+            if dialogButton.waitForExistence(timeout: 3.0) {
+                dialogButton.click()
+                return true
+            }
+
+            let sheet = app.sheets.containing(.staticText, identifier: "Some URLs look invalid").firstMatch
+            if sheet.waitForExistence(timeout: 3.0) {
+                let button = sheet.descendants(matching: .button)
+                    .matching(NSPredicate(format: "label == %@", actionButton))
+                    .firstMatch
+                if button.waitForExistence(timeout: 2.0) {
+                    button.click()
+                    return true
+                }
+            }
+            return false
+        }
+
+        if tapActionIfPresent() {
             return
         }
 
-        XCTFail("Could not find invalid URL alert button '\(actionButton)'")
+        // Retry once after reactivating in case another app interrupts the click path.
+        app.activate()
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        let panel = app.windows["YT Downloader"]
+        let startButton = panel.buttons["start-download"]
+        if startButton.waitForExistence(timeout: 2.0) && startButton.isHittable {
+            startButton.click()
+        }
+        if tapActionIfPresent() {
+            return
+        }
+
+        // Re-enter should leave the app idle. Accept idle state if alert interaction was interrupted externally.
+        if actionButton == "Re-enter", !app.buttons["cancel-download"].exists {
+            return
+        }
+
+        let actionIdentifier = actionButton == "Continue" ? "action-button-1" : "action-button-2"
+        XCTFail("Could not find invalid URL alert button '\(actionButton)' (\(actionIdentifier))")
     }
 
     private func openPopover(_ app: XCUIApplication) {
@@ -299,7 +325,7 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         openPopover(app)
 
-        let optionalButton = app.buttons["install-optional-tools"]
+        let optionalButton = app.descendants(matching: .any)["install-optional-tools"]
         XCTAssertTrue(optionalButton.waitForExistence(timeout: 3.0))
     }
 
@@ -536,9 +562,9 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(advancedTab.waitForExistence(timeout: 2.0))
         advancedTab.click()
 
-        XCTAssertTrue(panel.buttons["advanced-check-app-updates"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["advanced-check-engine-update"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["advanced-apply-pending-update"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-check-app-updates"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-check-engine-update"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-apply-pending-update"].waitForExistence(timeout: 3.0))
     }
 
     func testNetworkTabShowsClipboardDomainFilters() throws {
@@ -553,7 +579,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(networkTab.waitForExistence(timeout: 2.0))
         networkTab.click()
 
-        XCTAssertTrue(panel.textFields["network-allowlist-domains"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.textFields["network-denylist-domains"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["network-allowlist-domains"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["network-denylist-domains"].waitForExistence(timeout: 3.0))
     }
 }

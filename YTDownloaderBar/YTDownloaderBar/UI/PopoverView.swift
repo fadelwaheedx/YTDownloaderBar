@@ -422,7 +422,6 @@ struct PopoverView: View {
                         .stroke(color.opacity(0.3), lineWidth: 1)
                 )
         )
-        .accessibilityIdentifier("missing-tools-banner")
     }
 
     private func phaseColor(_ phase: DownloadUIState.Phase) -> Color {

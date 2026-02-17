@@ -3,6 +3,23 @@ import XCTest
 
 @MainActor
 final class StatusBarControllerTests: XCTestCase {
+    private func makeIsolatedJobStore(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> DownloadJobStore {
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("statusbar-store-\(UUID().uuidString).sqlite3")
+        do {
+            return try DownloadJobStore(databaseURL: dbURL)
+        } catch {
+            XCTFail("Failed to create isolated job store: \(error)", file: file, line: line)
+            return try! DownloadJobStore(
+                databaseURL: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("statusbar-store-fallback-\(UUID().uuidString).sqlite3")
+            )
+        }
+    }
+
     private func makeViewModel(clipboardMonitoringEnabled: Bool = true) -> AppViewModel {
         let suite = "StatusBarControllerTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -33,7 +50,8 @@ final class StatusBarControllerTests: XCTestCase {
             recentJobs: recentJobs,
             toolLocator: locator,
             startupService: startup,
-            enableAutomaticEngineChecks: false
+            enableAutomaticEngineChecks: false,
+            jobStore: makeIsolatedJobStore()
         )
     }
 

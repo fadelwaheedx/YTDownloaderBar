@@ -54,6 +54,10 @@ struct SettingsRootView: View {
             List(availableTabs, selection: $selectedTab) { tab in
                 Label(tab.title, systemImage: tab.icon)
                     .tag(Optional(tab))
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        selectedTab = tab
+                    }
                     .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
             }
             .navigationTitle("Settings")
