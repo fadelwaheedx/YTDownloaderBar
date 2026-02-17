@@ -164,6 +164,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         viewInstallLog.target = self
         menu.addItem(viewInstallLog)
 
+        let updateDependencies = NSMenuItem(title: "Update Dependencies", action: #selector(updateDependencies), keyEquivalent: "")
+        updateDependencies.target = self
+        menu.addItem(updateDependencies)
+
         let copyDebugInfo = NSMenuItem(title: "Copy Debug Info", action: #selector(copyDebugInfo), keyEquivalent: "")
         copyDebugInfo.target = self
         menu.addItem(copyDebugInfo)
@@ -426,6 +430,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func viewInstallLog() {
         viewModel.viewInstallLog()
+    }
+
+    @objc private func updateDependencies() {
+        viewModel.updateDependencies(mode: .missingOnly)
     }
 
     @objc private func copyDebugInfo() {

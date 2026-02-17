@@ -82,15 +82,41 @@ struct AdvancedTabView: View {
                             viewModel.installDependencies(mode: .missingOnly)
                         }
                         .accessibilityIdentifier("settings-install-only-missing-tools")
+                        Button("Update Dependencies") {
+                            viewModel.updateDependencies(mode: .missingOnly)
+                        }
+                        .accessibilityIdentifier("settings-update-dependencies")
+                        Spacer()
+                    }
+                    HStack {
                         Button("Open Command…") {
                             viewModel.installDependencies(mode: .prefilledTerminal)
                         }
                         .accessibilityIdentifier("open-install-command")
+                        Button("Open Update Command…") {
+                            viewModel.updateDependencies(mode: .prefilledTerminal)
+                        }
+                        .accessibilityIdentifier("open-update-command")
+                        Spacer()
                         Button("View Install Log") {
                             viewModel.viewInstallLog()
                         }
                     }
-                    DSHelperText(text: "Uses Homebrew to install missing dependencies and writes full output to install.log.")
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        Text("Install command")
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.secondaryText)
+                        Text(viewModel.installCommandPreview())
+                            .font(DS.Typography.mono)
+                            .lineLimit(2)
+                        Text("Update command")
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.secondaryText)
+                        Text(viewModel.updateCommandPreview())
+                            .font(DS.Typography.mono)
+                            .lineLimit(2)
+                    }
+                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/npm and write full output to install.log.")
                 }
 
                 DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended") {
@@ -102,7 +128,7 @@ struct AdvancedTabView: View {
                     } else {
                         dependencyRow(title: "JavaScript runtime (deno/node/bun/quickjs)", path: nil)
                     }
-                    dependencyRow(title: "aria2c (optional performance)", path: dependencyScan.aria2c)
+                    dependencyRow(title: "aria2c (required transfer manager)", path: dependencyScan.aria2c)
 
                     HStack {
                         Button("Refresh dependency scan") {
@@ -113,13 +139,13 @@ struct AdvancedTabView: View {
                         }
                     }
 
-                    Text("brew install ffmpeg aria2 deno")
+                    Text("brew install yt-dlp ffmpeg aria2 node")
                         .font(DS.Typography.mono)
                         .padding(.top, DS.Spacing.xs)
                     Text("npm install -g yt-dlp-ejs")
                         .font(DS.Typography.mono)
 
-                    DSHelperText(text: "For full YouTube support, upstream recommends yt-dlp-ejs plus a JavaScript runtime (deno/node/bun/quickjs). The app supports all yt-dlp extractors, but URL blocking policy still rejects adult domains.")
+                    DSHelperText(text: "For full yt-dlp coverage, install yt-dlp-ejs plus a JavaScript runtime (deno/node/bun/quickjs). In-app install/update actions manage these dependencies without requiring an app update.")
                 }
 
                 DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags") {

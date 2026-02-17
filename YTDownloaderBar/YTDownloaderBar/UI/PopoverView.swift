@@ -338,8 +338,8 @@ struct PopoverView: View {
             )
         case .advisoryOptional(let tools):
             installerBanner(
-                title: "Optional tools missing",
-                message: "Optional tools missing: \(tools.joined(separator: ", ")). Downloads remain available.",
+                title: "Additional tools missing",
+                message: "Additional tools missing: \(tools.joined(separator: ", ")). Some acceleration features may be unavailable.",
                 color: DS.Colors.primaryAccent,
                 actionSet: viewModel.installerActionSet
             )
@@ -389,12 +389,18 @@ struct PopoverView: View {
                     case .blockingRequired:
                         Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("install-only-missing-tools")
+                        Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                            .accessibilityIdentifier("popover-update-dependencies")
                         Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                             .accessibilityIdentifier("open-install-command")
+                        Button("Open Update Command…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
+                            .accessibilityIdentifier("open-update-command")
                         Button("Open brew.sh") { viewModel.openBrewWebsite() }
                     case .advisoryOptional:
                         Button("Install Optional Tools") { viewModel.installDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("install-optional-tools")
+                        Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                            .accessibilityIdentifier("popover-update-dependencies")
                     case .hidden:
                         EmptyView()
                     }

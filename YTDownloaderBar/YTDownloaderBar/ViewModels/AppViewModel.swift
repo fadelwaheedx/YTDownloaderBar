@@ -1597,49 +1597,201 @@ extension AppViewModel {
         missingRequiredTools.isEmpty ? .idle : .partial(missingRequiredTools)
     }
 
+    private struct DependencyInstallPlan {
+        var brewPackages: [String]
+        var installYtDlpEjs: Bool
+
+        var hasWork: Bool {
+            !brewPackages.isEmpty || installYtDlpEjs
+        }
+    }
+
+    private struct DependencyUpdatePlan {
+        var brewPackages: [String]
+        var manageYtDlpEjs: Bool
+
+        var hasWork: Bool {
+            !brewPackages.isEmpty || manageYtDlpEjs
+        }
+    }
+
     func installDependencies(mode: InstallMode) {
         if installState == .running { return }
 
         invalidateToolScanCache()
-        let missing = missingInstallableTools()
+        let installPlan = dependencyInstallPlan()
 
-        guard !missing.isEmpty else {
+        guard installPlan.hasWork else {
             let alert = NSAlert()
-            alert.messageText = "All tools are already installed"
+            alert.messageText = "All dependencies are already installed"
             alert.informativeText = "Nothing to install."
             alert.addButton(withTitle: "OK")
             alert.runModal()
             return
         }
 
-        guard let brew = toolLocator.locateBrew() else {
-            installState = .failed("Homebrew not found")
-            appendInstallDiagnostic(level: .error, message: "Homebrew not found", suggestedAction: "Install Homebrew from brew.sh.")
-            let alert = NSAlert()
-            alert.messageText = "Homebrew not found"
-            alert.informativeText = "Install Homebrew first from brew.sh, then retry installing tools."
-            alert.addButton(withTitle: "Open brew.sh")
-            alert.addButton(withTitle: "Cancel")
-            if alert.runModal() == .alertFirstButtonReturn {
-                NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
+        var brewExecutablePath: String?
+        if !installPlan.brewPackages.isEmpty {
+            guard let brew = toolLocator.locateBrew() else {
+                installState = .failed("Homebrew not found")
+                appendInstallDiagnostic(level: .error, message: "Homebrew not found", suggestedAction: "Install Homebrew from brew.sh.")
+                let alert = NSAlert()
+                alert.messageText = "Homebrew not found"
+                alert.informativeText = "Install Homebrew first from brew.sh, then retry installing dependencies."
+                alert.addButton(withTitle: "Open brew.sh")
+                alert.addButton(withTitle: "Cancel")
+                if alert.runModal() == .alertFirstButtonReturn {
+                    NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
+                }
+                return
             }
-            return
+            brewExecutablePath = brew.path
         }
 
-        let command = "brew install " + missing.joined(separator: " ")
+        let command = dependencyInstallCommand(plan: installPlan, brewExecutablePath: brewExecutablePath)
 
         switch mode {
         case .prefilledTerminal:
             openTerminalPrefilled(command: command)
         case .missingOnly:
-            runBrewInstall(brewURL: brew, args: ["install"] + missing)
+            runDependencyCommand(command, actionName: "Install")
         }
     }
 
-    private func runBrewInstall(brewURL: URL, args: [String]) {
+    func updateDependencies(mode: InstallMode) {
+        if installState == .running { return }
+
+        invalidateToolScanCache()
+        let updatePlan = dependencyUpdatePlan()
+
+        guard updatePlan.hasWork else {
+            let alert = NSAlert()
+            alert.messageText = "No managed dependencies available for update"
+            alert.informativeText = "Install dependencies first, then run update."
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+            return
+        }
+
+        var brewExecutablePath: String?
+        if !updatePlan.brewPackages.isEmpty {
+            guard let brew = toolLocator.locateBrew() else {
+                installState = .failed("Homebrew not found")
+                appendInstallDiagnostic(level: .error, message: "Homebrew not found", suggestedAction: "Install Homebrew from brew.sh.")
+                let alert = NSAlert()
+                alert.messageText = "Homebrew not found"
+                alert.informativeText = "Install Homebrew first from brew.sh, then retry updating dependencies."
+                alert.addButton(withTitle: "Open brew.sh")
+                alert.addButton(withTitle: "Cancel")
+                if alert.runModal() == .alertFirstButtonReturn {
+                    NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
+                }
+                return
+            }
+            brewExecutablePath = brew.path
+        }
+
+        let command = dependencyUpdateCommand(plan: updatePlan, brewExecutablePath: brewExecutablePath)
+
+        switch mode {
+        case .prefilledTerminal:
+            openTerminalPrefilled(command: command)
+        case .missingOnly:
+            runDependencyCommand(command, actionName: "Dependency update")
+        }
+    }
+
+    func installCommandPreview() -> String {
+        let plan = dependencyInstallPlan()
+        guard plan.hasWork else { return "All dependencies are installed" }
+        let brewPath = toolLocator.locateBrew()?.path
+        return dependencyInstallCommand(plan: plan, brewExecutablePath: brewPath)
+    }
+
+    func updateCommandPreview() -> String {
+        let plan = dependencyUpdatePlan()
+        guard plan.hasWork else { return "No managed dependencies available for update" }
+        let brewPath = toolLocator.locateBrew()?.path
+        return dependencyUpdateCommand(plan: plan, brewExecutablePath: brewPath)
+    }
+
+    private func dependencyInstallPlan() -> DependencyInstallPlan {
+        var brewPackages = missingInstallableTools()
+        let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
+
+        let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
+        let hasJavaScriptRuntime = dependencyScan.javaScriptRuntime != nil
+        let needsNodeForDependencies = needsYtDlpEjs || !hasJavaScriptRuntime
+        if needsNodeForDependencies && dependencyScan.node == nil && !brewPackages.contains("node") {
+            brewPackages.append("node")
+        }
+
+        return DependencyInstallPlan(
+            brewPackages: brewPackages,
+            installYtDlpEjs: needsYtDlpEjs
+        )
+    }
+
+    private func dependencyUpdatePlan() -> DependencyUpdatePlan {
+        let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
+
+        let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
+        let hasJavaScriptRuntime = dependencyScan.javaScriptRuntime != nil
+        let needsNodeForDependencies = needsYtDlpEjs || !hasJavaScriptRuntime
+
+        var brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2"]
+        if dependencyScan.node != nil || dependencyScan.ytDlpEjs != nil || needsNodeForDependencies {
+            brewPackages.append("node")
+        }
+
+        return DependencyUpdatePlan(
+            brewPackages: Array(Set(brewPackages)).sorted(),
+            manageYtDlpEjs: true
+        )
+    }
+
+    private func dependencyInstallCommand(plan: DependencyInstallPlan, brewExecutablePath: String?) -> String {
+        var commands: [String] = []
+        if !plan.brewPackages.isEmpty {
+            let brewCommand = brewExecutablePath ?? "brew"
+            commands.append("\(brewCommand) install " + plan.brewPackages.joined(separator: " "))
+        }
+        if plan.installYtDlpEjs {
+            if let npmPath = toolLocator.locateNpm()?.path {
+                commands.append("\(npmPath) install -g yt-dlp-ejs")
+            } else {
+                commands.append("/opt/homebrew/bin/npm install -g yt-dlp-ejs || /usr/local/bin/npm install -g yt-dlp-ejs || npm install -g yt-dlp-ejs")
+            }
+        }
+        return commands.joined(separator: " && ")
+    }
+
+    private func dependencyUpdateCommand(plan: DependencyUpdatePlan, brewExecutablePath: String?) -> String {
+        var commands: [String] = []
+        let brewCommand = brewExecutablePath ?? "brew"
+
+        if !plan.brewPackages.isEmpty {
+            commands.append("\(brewCommand) update")
+            let packageList = plan.brewPackages.joined(separator: " ")
+            commands.append("\(brewCommand) install \(packageList)")
+            commands.append("\(brewCommand) upgrade \(packageList)")
+        }
+
+        if plan.manageYtDlpEjs {
+            if let npmPath = toolLocator.locateNpm()?.path {
+                commands.append("\(npmPath) update -g yt-dlp-ejs || \(npmPath) install -g yt-dlp-ejs")
+            } else {
+                commands.append("/opt/homebrew/bin/npm update -g yt-dlp-ejs || /opt/homebrew/bin/npm install -g yt-dlp-ejs || /usr/local/bin/npm update -g yt-dlp-ejs || /usr/local/bin/npm install -g yt-dlp-ejs || npm update -g yt-dlp-ejs || npm install -g yt-dlp-ejs")
+            }
+        }
+
+        return commands.joined(separator: " && ")
+    }
+
+    private func runDependencyCommand(_ command: String, actionName: String) {
         let process = Process()
-        process.executableURL = brewURL
-        process.arguments = args
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-lc", command]
         let pipe = Pipe()
         let readHandle = pipe.fileHandleForReading
         process.standardOutput = pipe
@@ -1654,7 +1806,7 @@ extension AppViewModel {
         installDiagnosticsService = diagnosticsService
         let header = "===== \(ISO8601DateFormatter().string(from: Date())) ====="
         diagnosticsService.startSession(header: header)
-        appendInstallDiagnostic(level: .info, message: "Running: \(brewURL.path) \(args.joined(separator: " "))", suggestedAction: nil)
+        appendInstallDiagnostic(level: .info, message: "Running \(actionName.lowercased()): \(command)", suggestedAction: nil)
 
         readHandle.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
@@ -1698,17 +1850,24 @@ extension AppViewModel {
                     let scan = self.currentToolScan(forceRefresh: true)
                     let missingRequired = self.missingRequiredTools(from: scan)
                     let missingOptional = self.missingOptionalTools(from: scan)
+                    let recommendedMissing = self.missingYtDlpDependencies()
                     self.installState = AppViewModel.installCompletionState(missingRequiredTools: missingRequired)
-                    if missingRequired.isEmpty && missingOptional.isEmpty {
-                        self.appendInstallDiagnostic(level: .info, message: "Install finished successfully.", suggestedAction: nil)
+                    if missingRequired.isEmpty && missingOptional.isEmpty && recommendedMissing.isEmpty {
+                        self.appendInstallDiagnostic(level: .info, message: "\(actionName) finished successfully.", suggestedAction: nil)
+                    } else if missingRequired.isEmpty && missingOptional.isEmpty {
+                        self.appendInstallDiagnostic(
+                            level: .warning,
+                            message: "\(actionName) finished. Remaining yt-dlp dependencies: \(recommendedMissing.joined(separator: ", "))",
+                            suggestedAction: "Re-run install or install the remaining dependencies manually."
+                        )
                     } else if missingRequired.isEmpty {
-                        self.appendInstallDiagnostic(level: .warning, message: "Install finished. Optional tools still missing: \(missingOptional.joined(separator: ", "))", suggestedAction: "Optional: install missing tools for better throughput.")
+                        self.appendInstallDiagnostic(level: .warning, message: "\(actionName) finished. Additional tools still missing: \(missingOptional.joined(separator: ", "))", suggestedAction: "Install remaining tools for full feature coverage.")
                     } else {
-                        self.appendInstallDiagnostic(level: .warning, message: "Install finished but missing required tools: \(missingRequired.joined(separator: ", "))", suggestedAction: "Retry install missing tools.")
+                        self.appendInstallDiagnostic(level: .warning, message: "\(actionName) finished but missing required tools: \(missingRequired.joined(separator: ", "))", suggestedAction: "Retry install missing tools.")
                     }
                 } else {
-                    self.installState = .failed("brew exited with \(proc.terminationStatus)")
-                    self.appendInstallDiagnostic(level: .error, message: "brew exited with \(proc.terminationStatus)", suggestedAction: "Open install log and retry.")
+                    self.installState = .failed("\(actionName.lowercased()) exited with \(proc.terminationStatus)")
+                    self.appendInstallDiagnostic(level: .error, message: "\(actionName.lowercased()) exited with \(proc.terminationStatus)", suggestedAction: "Open install log and retry.")
                 }
                 self.installProcess = nil
                 self.installDiagnosticsService = nil
@@ -1759,6 +1918,18 @@ extension AppViewModel {
     private func missingInstallableTools() -> [String] {
         let scan = currentToolScan()
         return missingRequiredTools(from: scan) + missingOptionalTools(from: scan)
+    }
+
+    private func missingYtDlpDependencies() -> [String] {
+        let scan = toolLocator.scanYtDlpRecommendedDependencies()
+        var missing: [String] = []
+        if scan.ytDlpEjs == nil {
+            missing.append("yt-dlp-ejs")
+        }
+        if scan.javaScriptRuntime == nil {
+            missing.append("javascript runtime (deno/node/bun/quickjs)")
+        }
+        return missing
     }
 
     func refreshInstallerToolScan() {

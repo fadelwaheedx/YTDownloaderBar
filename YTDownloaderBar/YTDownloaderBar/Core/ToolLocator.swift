@@ -46,8 +46,10 @@ final class ToolLocator {
     private var isUITestMissingTools: Bool {
         ProcessInfo.processInfo.arguments.contains("--uitest-missing-tools")
     }
-    private var isUITestOptionalToolsMissing: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest-optional-tools-missing")
+    private var isUITestAria2Missing: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        // Keep backward compatibility with older test launch arguments.
+        return arguments.contains("--uitest-missing-aria2c") || arguments.contains("--uitest-optional-tools-missing")
     }
 
     init(
@@ -65,7 +67,7 @@ final class ToolLocator {
         if isUITestMissingTools {
             return (ytDlp: nil, ffmpeg: nil, aria2c: nil)
         }
-        if isUITestOptionalToolsMissing {
+        if isUITestAria2Missing {
             let stub = URL(fileURLWithPath: "/usr/bin/true")
             return (ytDlp: stub, ffmpeg: stub, aria2c: nil)
         }
@@ -86,6 +88,10 @@ final class ToolLocator {
         return locateToolIfExists(named: "brew", preferred: ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"])
     }
 
+    func locateNpm() -> URL? {
+        locateToolIfExists(named: "npm", preferred: ["/opt/homebrew/bin/npm", "/usr/local/bin/npm"])
+    }
+
     func locate() throws -> ToolPaths {
         let detected = scan()
         guard let ytDlp = detected.ytDlp else {
@@ -94,7 +100,10 @@ final class ToolLocator {
         guard let ffmpeg = detected.ffmpeg else {
             throw missingToolError(name: "ffmpeg")
         }
-        return ToolPaths(ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: detected.aria2c)
+        guard let aria2c = detected.aria2c else {
+            throw missingToolError(name: "aria2c")
+        }
+        return ToolPaths(ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: aria2c)
     }
 
     func scanYtDlpRecommendedDependencies() -> YtDlpDependencyScan {
@@ -110,7 +119,7 @@ final class ToolLocator {
                 aria2c: nil
             )
         }
-        if isUITestOptionalToolsMissing {
+        if isUITestAria2Missing {
             let stub = URL(fileURLWithPath: "/usr/bin/true")
             return YtDlpDependencyScan(
                 ffmpeg: stub,

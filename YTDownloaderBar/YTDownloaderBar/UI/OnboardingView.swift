@@ -117,36 +117,61 @@ struct OnboardingView: View {
                         required: true
                     )
                 }
-                ForEach(ToolPolicy.optionalTools, id: \.self) { tool in
-                    statusRow(
-                        title: "\(tool.rawValue) (optional)",
-                        path: toolStatus.path(for: tool),
-                        required: false
-                    )
+                if !ToolPolicy.optionalTools.isEmpty {
+                    ForEach(ToolPolicy.optionalTools, id: \.self) { tool in
+                        statusRow(
+                            title: "\(tool.rawValue) (optional)",
+                            path: toolStatus.path(for: tool),
+                            required: false
+                        )
+                    }
                 }
-                DSHelperText(text: "Required tools block first-run downloads. Optional tools improve throughput but do not block use.")
+                DSHelperText(text: "Required tools block first-run downloads.")
                 Button("Refresh status") { refresh() }
             }
 
             DSSectionCard(title: "Install with Homebrew", subtitle: "One-click actions") {
-                Text(commandText)
-                    .font(DS.Typography.mono)
-                    .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: DS.Radius.sm)
-                            .fill(DS.Colors.subtleBackground)
-                    )
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    Text("Install command")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                    Text(commandText)
+                        .font(DS.Typography.mono)
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: DS.Radius.sm)
+                                .fill(DS.Colors.subtleBackground)
+                        )
+                    Text("Update command")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                    Text(updateCommandText)
+                        .font(DS.Typography.mono)
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: DS.Radius.sm)
+                                .fill(DS.Colors.subtleBackground)
+                        )
+                }
 
                 HStack {
                     Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
                         .accessibilityIdentifier("onboarding-install-only-missing-tools")
+                    Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                        .accessibilityIdentifier("onboarding-update-dependencies")
                     Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                         .accessibilityIdentifier("open-install-command")
-                    Button(copied ? "Copied" : "Copy Command") {
+                    Button("Open Update Command…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
+                        .accessibilityIdentifier("open-update-command")
+                    Button(copied ? "Copied" : "Copy Install Command") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(commandText, forType: .string)
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+                    }
+                    Button("Copy Update Command") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(updateCommandText, forType: .string)
                     }
                     Button("Open brew.sh") { viewModel.openBrewWebsite() }
                 }
@@ -159,7 +184,7 @@ struct OnboardingView: View {
                 if !toolStatus.missingRequired.isEmpty {
                     DSHelperText(text: "Missing required tools: \(toolStatus.missingRequired.joined(separator: ", ")).")
                 } else if !toolStatus.missingOptional.isEmpty {
-                    DSHelperText(text: "Required tools are installed. Optional tools still missing: \(toolStatus.missingOptional.joined(separator: ", ")).")
+                    DSHelperText(text: "Required tools are installed. Additional tools still missing: \(toolStatus.missingOptional.joined(separator: ", ")).")
                 }
 
                 if showInstallerOutput {
@@ -174,7 +199,7 @@ struct OnboardingView: View {
             Text("1. Open panel and paste one or more URLs")
             Text("2. Confirm output folder and compatibility preset")
             Text("3. Start download and monitor progress in popover")
-            DSHelperText(text: "If required tools are still missing, install them before first download. Optional tools can be skipped.")
+            DSHelperText(text: "If required tools are still missing, install them before first download.")
 
             HStack {
                 Button("Open Downloads Folder") {
@@ -193,11 +218,11 @@ struct OnboardingView: View {
     }
 
     private var commandText: String {
-        let missing = toolStatus.missingInstallable
-        if missing.isEmpty {
-            return "All tools are installed"
-        }
-        return "brew install " + missing.joined(separator: " ")
+        viewModel.installCommandPreview()
+    }
+
+    private var updateCommandText: String {
+        viewModel.updateCommandPreview()
     }
 
     private func statusRow(title: String, path: URL?, required: Bool) -> some View {

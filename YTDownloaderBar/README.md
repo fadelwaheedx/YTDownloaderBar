@@ -103,7 +103,15 @@ Then Build & Run in Xcode 15+.
 Install tools:
 - `yt-dlp`
 - `ffmpeg` (required for app startup and post-processing workflows)
-- `aria2c` (optional)
+- `aria2c` (required for accelerated and resilient download workflows)
+- `yt-dlp-ejs` + one JavaScript runtime (`deno`, `node`, `bun`, or `quickjs`) for full yt-dlp site compatibility
+
+Dependency lifecycle policy:
+- Core dependencies (`yt-dlp`, `ffmpeg`, `aria2c`) are managed separately from full app updates.
+- yt-dlp runtime dependencies (`yt-dlp-ejs` + JS runtime) are also installable from in-app install actions.
+- Dependency maintenance can be run in-app at any time using `Update Dependencies` (or `Open Update Command…`) without updating the app build.
+- App binary updates use Sparkle.
+- Engine/tool updates are handled from the app tooling/update flows so dependency refreshes do not require shipping a new app build.
 
 Example (Homebrew):
 ```
@@ -217,8 +225,9 @@ Full scenario packs and coverage matrix:
 6. Dependencies and onboarding
 - Missing `yt-dlp` shows onboarding/install guidance.
 - Missing `ffmpeg` blocks download startup until installed.
+- Missing `aria2c` blocks startup for the accelerated profile until installed.
 - Install banner appears only when tools are missing.
-- Install action uses `Install Only Missing Tools` and supports `Open Command…` (pre-typed, not auto-run).
+- Install/update actions are available from the app (`Install Only Missing Tools`, `Update Dependencies`, `Open Command…`, `Open Update Command…`) and are separate from full app updates.
 - "View Install Log" opens `~/Library/Application Support/YTDownloaderBar/install.log`.
 
 7. Runtime behavior

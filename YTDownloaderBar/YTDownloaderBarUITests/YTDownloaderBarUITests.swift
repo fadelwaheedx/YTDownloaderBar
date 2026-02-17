@@ -291,17 +291,16 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Open Command…"].waitForExistence(timeout: 1.5))
     }
 
-    func testOptionalToolsBannerShowsAdvisoryCopyOnly() throws {
+    func testMissingAria2ShowsRequiredInstallCopy() throws {
         let app = XCUIApplication()
-        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-optional-tools-missing"])
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-missing-aria2c"])
         prepareForLaunch(app)
         app.launch()
 
         openPopover(app)
 
-        let advisoryCopy = app.staticTexts["Optional tools missing: aria2c. Downloads remain available."]
-        XCTAssertTrue(advisoryCopy.waitForExistence(timeout: 3.0))
-        XCTAssertFalse(app.staticTexts["Install required tools: yt-dlp"].exists)
+        let requiredCopy = app.staticTexts["Install required tools: aria2c"]
+        XCTAssertTrue(requiredCopy.waitForExistence(timeout: 3.0))
     }
 
     func testInstallLogMenuItemVisible() throws {
