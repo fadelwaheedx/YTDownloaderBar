@@ -2,6 +2,8 @@ import XCTest
 @testable import YT_Downloader
 
 final class ToolLocatorTests: XCTestCase {
+    private let noPreferredPaths: (String, [String]) -> [String] = { _, _ in [] }
+
     func testLocateThrowsWhenYTDlpMissing() {
         let locator = ToolLocator(scanOverride: {
             (ytDlp: nil, ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
@@ -34,5 +36,164 @@ final class ToolLocatorTests: XCTestCase {
         XCTAssertEqual(tools.ytDlp.path, yt.path)
         XCTAssertEqual(tools.ffmpeg?.path, ff.path)
         XCTAssertEqual(tools.aria2c?.path, aria.path)
+    }
+
+    func testLocateBrewUsesInjectedOverride() {
+        let expected = URL(fileURLWithPath: "/opt/homebrew/bin/brew")
+        let locator = ToolLocator(brewOverride: { expected })
+        XCTAssertEqual(locator.locateBrew(), expected)
+    }
+
+    func testLocateBrewFallsBackToWhichOverride() {
+        let expected = URL(fileURLWithPath: "/tmp/fake/brew")
+        let locator = ToolLocator(
+            whichOverride: { name in
+                name == "brew" ? expected : nil
+            },
+            preferredPathsOverride: noPreferredPaths
+        )
+        XCTAssertEqual(locator.locateBrew(), expected)
+    }
+
+    func testLocateBrewReturnsNilWhenOverrideReportsMissing() {
+        let locator = ToolLocator(
+            whichOverride: { _ in nil },
+            preferredPathsOverride: noPreferredPaths
+        )
+        XCTAssertNil(locator.locateBrew())
+    }
+
+    func testLocateNpmFallsBackToWhichOverride() {
+        let expected = URL(fileURLWithPath: "/tmp/fake/npm")
+        let locator = ToolLocator(
+            whichOverride: { name in
+                name == "npm" ? expected : nil
+            },
+            preferredPathsOverride: noPreferredPaths
+        )
+        XCTAssertEqual(locator.locateNpm(), expected)
+    }
+
+    func testScanUsesUITestStubWhenUITestArgumentPresent() {
+        let locator = ToolLocator(argumentsProvider: { ["--uitest"] })
+        let scan = locator.scan()
+
+        XCTAssertEqual(scan.ytDlp?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ffmpeg?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.aria2c?.path, "/usr/bin/true")
+    }
+
+    func testScanReturnsNoToolsWhenUITestMissingToolsArgumentPresent() {
+        let locator = ToolLocator(argumentsProvider: { ["--uitest-missing-tools"] })
+        let scan = locator.scan()
+
+        XCTAssertNil(scan.ytDlp)
+        XCTAssertNil(scan.ffmpeg)
+        XCTAssertNil(scan.aria2c)
+    }
+
+    func testScanReturnsAria2MissingWhenOptionalToolsArgumentPresent() {
+        let locator = ToolLocator(argumentsProvider: { ["--uitest-optional-tools-missing"] })
+        let scan = locator.scan()
+
+        XCTAssertEqual(scan.ytDlp?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ffmpeg?.path, "/usr/bin/true")
+        XCTAssertNil(scan.aria2c)
+    }
+
+    func testScanUsesWhichOverrideForStandardToolDiscovery() {
+        let expected: [String: URL] = [
+            "yt-dlp": URL(fileURLWithPath: "/tmp/fake/yt-dlp"),
+            "ffmpeg": URL(fileURLWithPath: "/tmp/fake/ffmpeg"),
+            "aria2c": URL(fileURLWithPath: "/tmp/fake/aria2c"),
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in expected[name] },
+            preferredPathsOverride: noPreferredPaths,
+            argumentsProvider: { [] }
+        )
+        let scan = locator.scan()
+
+        XCTAssertEqual(scan.ytDlp, expected["yt-dlp"])
+        XCTAssertEqual(scan.ffmpeg, expected["ffmpeg"])
+        XCTAssertEqual(scan.aria2c, expected["aria2c"])
+    }
+
+    func testScanRecommendedDependenciesUsesUITestMissingAriaMode() {
+        let locator = ToolLocator(argumentsProvider: { ["--uitest-missing-aria2c"] })
+        let scan = locator.scanYtDlpRecommendedDependencies()
+
+        XCTAssertEqual(scan.ffmpeg?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ffprobe?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ytDlpEjs?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.node?.path, "/usr/bin/true")
+        XCTAssertNil(scan.aria2c)
+    }
+
+    func testScanRecommendedDependenciesUsesUITestStubWhenUITestArgumentPresent() {
+        let locator = ToolLocator(argumentsProvider: { ["--uitest"] })
+        let scan = locator.scanYtDlpRecommendedDependencies()
+
+        XCTAssertEqual(scan.ffmpeg?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ffprobe?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.ytDlpEjs?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.deno?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.node?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.bun?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.quickJS?.path, "/usr/bin/true")
+        XCTAssertEqual(scan.aria2c?.path, "/usr/bin/true")
+    }
+
+    func testScanRecommendedDependenciesUsesNormalDiscoveryBranch() {
+        let expected: [String: URL] = [
+            "yt-dlp": URL(fileURLWithPath: "/tmp/fake/yt-dlp"),
+            "ffmpeg": URL(fileURLWithPath: "/tmp/fake/ffmpeg"),
+            "aria2c": URL(fileURLWithPath: "/tmp/fake/aria2c"),
+            "ffprobe": URL(fileURLWithPath: "/tmp/fake/ffprobe"),
+            "yt-dlp-ejs": URL(fileURLWithPath: "/tmp/fake/yt-dlp-ejs"),
+            "deno": URL(fileURLWithPath: "/tmp/fake/deno"),
+            "node": URL(fileURLWithPath: "/tmp/fake/node"),
+            "bun": URL(fileURLWithPath: "/tmp/fake/bun"),
+            "qjs": URL(fileURLWithPath: "/tmp/fake/qjs"),
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in expected[name] },
+            preferredPathsOverride: noPreferredPaths,
+            argumentsProvider: { [] }
+        )
+        let scan = locator.scanYtDlpRecommendedDependencies()
+
+        XCTAssertEqual(scan.ffmpeg, expected["ffmpeg"])
+        XCTAssertEqual(scan.ffprobe, expected["ffprobe"])
+        XCTAssertEqual(scan.ytDlpEjs, expected["yt-dlp-ejs"])
+        XCTAssertEqual(scan.deno, expected["deno"])
+        XCTAssertEqual(scan.node, expected["node"])
+        XCTAssertEqual(scan.bun, expected["bun"])
+        XCTAssertEqual(scan.quickJS, expected["qjs"])
+        XCTAssertEqual(scan.aria2c, expected["aria2c"])
+    }
+
+    func testJavaScriptRuntimePreferenceOrder() {
+        let denoURL = URL(fileURLWithPath: "/usr/bin/deno")
+        let nodeURL = URL(fileURLWithPath: "/usr/bin/node")
+        let bunURL = URL(fileURLWithPath: "/usr/bin/bun")
+        let quickJSURL = URL(fileURLWithPath: "/usr/bin/qjs")
+        let scan = YtDlpDependencyScan(
+            ffmpeg: nil,
+            ffprobe: nil,
+            ytDlpEjs: nil,
+            deno: denoURL,
+            node: nodeURL,
+            bun: bunURL,
+            quickJS: quickJSURL,
+            aria2c: nil
+        )
+
+        XCTAssertEqual(scan.javaScriptRuntime?.name, "deno")
+        XCTAssertEqual(scan.javaScriptRuntime?.url, denoURL)
+    }
+
+    func testJavaScriptRuntimeFallsBackToNilWhenUnavailable() {
+        XCTAssertNil(YtDlpDependencyScan.empty.javaScriptRuntime)
     }
 }

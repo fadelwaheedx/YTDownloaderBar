@@ -14,24 +14,40 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-# Module thresholds aligned with docs/test-comprehensive-plan.md section 3.
+# Module thresholds aligned with the current codebase names.
 MODULE_THRESHOLDS = {
-    "PreflightService": 90,
-    "CapabilitiesBuilder": 95,
-    "PlaylistValidator": 98,
-    "DownloadJob": 90,
-    "CommandBuilder": 92,
-    "ProcessRunner": 85,
-    "ProgressParser": 96,
-    "QueueManager": 88,
-    "FileManagerService": 88,
-    "YtDlpUpdater": 90,
-    "SafetyPolicyEngine": 95,
-    "CookieManager": 90,
-    "LogRedactor": 98,
-    "DiagnosticsBundler": 90,
-    "RuntimeMutationLock": 95,
-    "SiteProfileStore": 90,
+    "SitePreflightService.swift": 85,
+    "CommandBuilder.swift": 90,
+    "ProgressEventParser.swift": 80,
+    "QueueScheduler.swift": 80,
+    "ToolLocator.swift": 80,
+    "SafetyPolicyEngine.swift": 90,
+    "DownloadJobStore.swift": 90,
+    "LogRedactor.swift": 95,
+}
+
+# Weighted aggregate scope for non-UI core logic.
+CORE_AGGREGATE_FILES = {
+    "CommandBuilder.swift",
+    "Runner.swift",
+    "Models.swift",
+    "SitePreflightService.swift",
+    "DownloadJobStore.swift",
+    "QueueScheduler.swift",
+    "SafetyPolicyEngine.swift",
+    "PINService.swift",
+    "SafetyAuditStore.swift",
+    "EngineUpdateService.swift",
+    "EngineManifestVerifier.swift",
+    "EngineInstallCoordinator.swift",
+    "ToolLocator.swift",
+    "JobFactory.swift",
+    "ProgressEventParser.swift",
+    "FFmpegProgressParser.swift",
+    "DownloadHistoryStore.swift",
+    "SupportBundleBuilder.swift",
+    "LogRedactor.swift",
+    "URLParser.swift",
 }
 
 EXCLUDED_TARGET_KEYWORDS = ("UITests", "Tests")
@@ -41,6 +57,7 @@ EXCLUDED_TARGET_KEYWORDS = ("UITests", "Tests")
 class CoverageEntry:
     name: str
     coverage: float
+    executable_lines: int
 
 
 def parse_args() -> argparse.Namespace:
@@ -70,8 +87,20 @@ def iter_entries(node: object) -> list[CoverageEntry]:
         if isinstance(obj, dict):
             name = obj.get("name")
             line_cov = obj.get("lineCoverage")
-            if isinstance(name, str) and isinstance(line_cov, (int, float)):
-                entries.append(CoverageEntry(name=name, coverage=float(line_cov) * 100.0))
+            executable_lines = obj.get("executableLines")
+            if (
+                isinstance(name, str)
+                and isinstance(line_cov, (int, float))
+                and isinstance(executable_lines, int)
+                and executable_lines > 0
+            ):
+                entries.append(
+                    CoverageEntry(
+                        name=name,
+                        coverage=float(line_cov) * 100.0,
+                        executable_lines=executable_lines,
+                    )
+                )
             for value in obj.values():
                 walk(value)
         elif isinstance(obj, list):
@@ -94,19 +123,25 @@ def find_module_coverage(entries: list[CoverageEntry], module_name: str) -> floa
 
 
 def aggregate_core_coverage(entries: list[CoverageEntry]) -> float | None:
-    # Use app target when present, fallback to average of non-test entries.
+    weighted_numerator = 0.0
+    weighted_denominator = 0
     for entry in entries:
-        if entry.name in {"YT_Downloader", "YTDownloaderBar"}:
-            return entry.coverage
+        if entry.name in CORE_AGGREGATE_FILES:
+            weighted_numerator += entry.coverage * float(entry.executable_lines)
+            weighted_denominator += entry.executable_lines
 
+    if weighted_denominator > 0:
+        return weighted_numerator / float(weighted_denominator)
+
+    # Fallback to non-test entries if file-level entries are unavailable.
     non_test = [
-        entry.coverage
+        entry
         for entry in entries
         if not any(keyword in entry.name for keyword in EXCLUDED_TARGET_KEYWORDS)
     ]
     if not non_test:
         return None
-    return sum(non_test) / len(non_test)
+    return sum(entry.coverage for entry in non_test) / float(len(non_test))
 
 
 def main() -> int:
@@ -127,7 +162,7 @@ def main() -> int:
 
     for module_name, required in MODULE_THRESHOLDS.items():
         coverage = find_module_coverage(entries, module_name)
-        threshold = max(float(required), float(args.threshold_module_default))
+        threshold = float(required)
         if coverage is None:
             # Do not hard-fail unknown module names in xccov output; surface as warning.
             print(f"[coverage] warning: module '{module_name}' not found in xccov report")

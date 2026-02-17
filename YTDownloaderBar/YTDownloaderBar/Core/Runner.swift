@@ -623,6 +623,15 @@ final class Runner: ObservableObject {
         controlLock.unlock()
     }
 
+    private func appendCancelEscalationTarget(_ process: Process) {
+        controlLock.lock()
+        let targetID = ObjectIdentifier(process)
+        if !cancelEscalationTargets.contains(where: { ObjectIdentifier($0) == targetID }) {
+            cancelEscalationTargets.append(process)
+        }
+        controlLock.unlock()
+    }
+
     private func registerWorkerProcess(_ process: Process) {
         controlLock.lock()
         workerProcesses.append(process)
@@ -714,6 +723,7 @@ final class Runner: ObservableObject {
         case .pause:
             sendCancellationSignal(.interrupt, to: process)
         case .cancel:
+            appendCancelEscalationTarget(process)
             sendCancellationSignal(.interrupt, to: process)
         }
     }

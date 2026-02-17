@@ -40,24 +40,33 @@ final class ToolLocator {
     private let fileManager = FileManager.default
     private let scanOverride: (() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?))?
     private let brewOverride: (() -> URL?)?
+    private let whichOverride: ((String) -> URL?)?
+    private let preferredPathsOverride: ((String, [String]) -> [String])?
+    private let argumentsProvider: () -> [String]
     private var isUITest: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest")
+        argumentsProvider().contains("--uitest")
     }
     private var isUITestMissingTools: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest-missing-tools")
+        argumentsProvider().contains("--uitest-missing-tools")
     }
     private var isUITestAria2Missing: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
+        let arguments = argumentsProvider()
         // Keep backward compatibility with older test launch arguments.
         return arguments.contains("--uitest-missing-aria2c") || arguments.contains("--uitest-optional-tools-missing")
     }
 
     init(
         scanOverride: (() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?))? = nil,
-        brewOverride: (() -> URL?)? = nil
+        brewOverride: (() -> URL?)? = nil,
+        whichOverride: ((String) -> URL?)? = nil,
+        preferredPathsOverride: ((String, [String]) -> [String])? = nil,
+        argumentsProvider: @escaping () -> [String] = { ProcessInfo.processInfo.arguments }
     ) {
         self.scanOverride = scanOverride
         self.brewOverride = brewOverride
+        self.whichOverride = whichOverride
+        self.preferredPathsOverride = preferredPathsOverride
+        self.argumentsProvider = argumentsProvider
     }
 
     func scan() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?) {
@@ -171,29 +180,21 @@ final class ToolLocator {
         )
     }
 
-    private func locateTool(named name: String, preferred: [String]) throws -> URL {
-        for path in preferred {
-            if fileManager.isExecutableFile(atPath: path) {
-                return URL(fileURLWithPath: path)
-            }
-        }
-        if let fromPath = which(name: name) {
-            return fromPath
-        }
-        throw NSError(domain: "ToolLocator", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing tool: \(name)"])
-    }
-
     private func locateToolIfExists(named name: String, preferred: [String]) -> URL? {
-        for path in preferred where fileManager.isExecutableFile(atPath: path) {
+        let resolvedPreferred = preferredPathsOverride?(name, preferred) ?? preferred
+        for path in resolvedPreferred where fileManager.isExecutableFile(atPath: path) {
             return URL(fileURLWithPath: path)
         }
-        if let fromPath = which(name: name) {
+        if let fromPath = runWhich(name: name) {
             return fromPath
         }
         return nil
     }
 
-    private func which(name: String) -> URL? {
+    private func runWhich(name: String) -> URL? {
+        if let whichOverride {
+            return whichOverride(name)
+        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/which")
         process.arguments = [name]

@@ -442,4 +442,101 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.useMultiProcess)
         XCTAssertLessThan(elapsed, 5.0)
     }
+
+    func testAndroidWorkaroundAddsAndroidExtractorArgsWithoutCookies() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=test123"])
+        job.compatibility = .androidWorkaround
+        job.authMode = .none
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let extractorArgIndex = plan.args.firstIndex(of: "--extractor-args"),
+              plan.args.indices.contains(extractorArgIndex + 1) else {
+            XCTFail("Expected extractor args for android workaround")
+            return
+        }
+        XCTAssertEqual(plan.args[extractorArgIndex + 1], "youtube:player_client=android")
+    }
+
+    func testCookiesFileAuthAddsCookiesFlag() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=test123"])
+        job.authMode = .cookiesFile
+        job.cookiesFilePath = "/tmp/cookies.txt"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let cookiesIndex = plan.args.firstIndex(of: "--cookies"),
+              plan.args.indices.contains(cookiesIndex + 1) else {
+            XCTFail("Expected --cookies argument")
+            return
+        }
+        XCTAssertEqual(plan.args[cookiesIndex + 1], "/tmp/cookies.txt")
+    }
+
+    func testAutoRenameWithoutExtTemplateAppendsSuffixAtEnd() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=test123"])
+        job.outputConflictPolicy = .autoRename
+        job.outputTemplate = "%(title)s"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let outputIndex = plan.args.firstIndex(of: "-o"),
+              plan.args.indices.contains(outputIndex + 1) else {
+            XCTFail("Expected output template argument")
+            return
+        }
+        let output = plan.args[outputIndex + 1]
+        XCTAssertTrue(output.contains("%(title)s ["))
+        XCTAssertFalse(output.contains(".%(ext)s"))
+    }
+
+    func testProxyWithExistingSchemeIsPassedThroughWithoutModification() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=test123"])
+        job.proxyType = .http
+        job.proxyAddress = "socks5://proxy.example:5555"
+        job.proxyPort = 9999
+        job.proxyUser = "ignored"
+        job.proxyPassword = "ignored"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let proxyIndex = plan.args.firstIndex(of: "--proxy"),
+              plan.args.indices.contains(proxyIndex + 1) else {
+            XCTFail("Expected proxy argument")
+            return
+        }
+        XCTAssertEqual(plan.args[proxyIndex + 1], "socks5://proxy.example:5555")
+    }
+
+    func testSubtitleAllAddsWriteSubsAndAllSubsFlags() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=test123"])
+        job.subtitleMode = .all
+        job.embedSubtitles = true
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertTrue(plan.args.contains("--write-subs"))
+        XCTAssertTrue(plan.args.contains("--all-subs"))
+        XCTAssertTrue(plan.args.contains("--embed-subs"))
+    }
 }

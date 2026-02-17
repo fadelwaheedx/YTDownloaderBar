@@ -92,7 +92,9 @@ struct BatteryDetector {
 
     static func isOnBattery() -> Bool {
         // Keep profile behavior deterministic inside XCTest runs.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+            ProcessInfo.processInfo.environment["XCTestBundlePath"] != nil ||
+            NSClassFromString("XCTestCase") != nil {
             return false
         }
 
