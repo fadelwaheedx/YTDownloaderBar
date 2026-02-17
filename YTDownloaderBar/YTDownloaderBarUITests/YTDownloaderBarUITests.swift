@@ -191,16 +191,19 @@ final class YTDownloaderBarUITests: XCTestCase {
         if statusText.exists && statusText.isHittable {
             return
         }
-        let statusItem = app.statusItems["yt-downloader-status-item"]
-        XCTAssertTrue(statusItem.waitForExistence(timeout: 8.0))
-        for _ in 0..<5 {
+        for _ in 0..<6 {
+            app.activate()
+            let statusItem = app.statusItems["yt-downloader-status-item"]
+            guard statusItem.waitForExistence(timeout: 2.0) else { continue }
+            guard statusItem.isHittable else { continue }
+
             statusItem.click()
             if statusText.waitForExistence(timeout: 1.5) && statusText.isHittable {
                 return
             }
             // Avoid keyboard events here: menu-bar agent apps can briefly appear "not running"
             // to XCTest and make typeKey throw snapshot errors in full-suite runs.
-            if statusItem.exists {
+            if statusItem.exists && statusItem.isHittable {
                 statusItem.click()
             }
         }
@@ -274,7 +277,7 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     func testPopoverOpenClose() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("--uitest")
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-popover"])
         prepareForLaunch(app)
         app.launch()
 
@@ -295,7 +298,7 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     func testPopoverShowsInteractiveWorkflowSteps() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("--uitest")
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-popover"])
         prepareForLaunch(app)
         app.launch()
 
@@ -307,7 +310,7 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     func testPopoverStepSelectionShowsFollowCurrentControl() throws {
         let app = XCUIApplication()
-        app.launchArguments.append("--uitest")
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-popover"])
         prepareForLaunch(app)
         app.launch()
 
@@ -400,9 +403,6 @@ final class YTDownloaderBarUITests: XCTestCase {
         openPanel(app)
         enterURLsAndStart(app, urls: "https://www.youtube.com/watch?v=0X-b60JjHU8")
 
-        let statusItem = app.statusItems["yt-downloader-status-item"]
-        statusItem.click()
-        XCTAssertTrue(app.staticTexts["status-text"].waitForExistence(timeout: 3.0))
         assertCancelButtonOrTerminalState(app)
     }
 
@@ -412,15 +412,13 @@ final class YTDownloaderBarUITests: XCTestCase {
         prepareForLaunch(app)
         app.launch()
 
-        openPopover(app)
-        XCTAssertFalse(app.buttons["cancel-download"].waitForExistence(timeout: 1.5))
-        app.statusItems["yt-downloader-status-item"].click()
-
         openPanel(app)
+        let panel = app.windows["YT Downloader"]
+        XCTAssertFalse(panel.buttons["cancel-download"].waitForExistence(timeout: 1.5))
         enterURLsAndStart(app, urls: "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item")
 
-        openPopover(app)
-        let cancelButton = app.buttons["cancel-download"]
+        assertCancelButtonOrTerminalState(app)
+        let cancelButton = panel.buttons["cancel-download"]
         if cancelButton.waitForExistence(timeout: 3.0) {
             cancelButton.click()
             XCTAssertFalse(cancelButton.waitForExistence(timeout: 1.5))

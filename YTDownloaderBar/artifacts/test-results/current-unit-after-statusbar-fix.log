@@ -1,0 +1,763 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project YTDownloaderBar.xcodeproj -scheme YTDownloaderBar -destination platform=macOS "-only-testing:YTDownloaderBarTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Sparkle: https://github.com/sparkle-project/Sparkle.git @ 2.8.1
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (4 targets)
+    Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'Sparkle' in project 'Sparkle'
+    Target 'Sparkle' in project 'Sparkle' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app/Contents/MacOS/YT Downloader.debug.dylib: replacing existing signature
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/__preview.dylib (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/__preview.dylib
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app/Contents/MacOS/__preview.dylib: replacing existing signature
+
+CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/YT\ Downloader.app.xcent --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app
+/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT Downloader.app: replacing existing signature
+
+Validate /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-validationUtility /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+RegisterWithLaunchServices /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app
+
+Test Suite 'All tests' started at 2026-02-18 00:06:54.321.
+Test Suite 'YTDownloaderBarTests.xctest' started at 2026-02-18 00:06:54.322.
+Test Suite 'AppInteractionPresenterTests' started at 2026-02-18 00:06:54.322.
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testMissingDependencyEventInvokesAlertHandler]' started.
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testMissingDependencyEventInvokesAlertHandler]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testOpenExternalURLEventInvokesOpenURLHandler]' started.
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testOpenExternalURLEventInvokesOpenURLHandler]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testOpenOnboardingEventInvokesOnboardingHandler]' started.
+Test Case '-[YTDownloaderBarTests.AppInteractionPresenterTests testOpenOnboardingEventInvokesOnboardingHandler]' passed (0.000 seconds).
+Test Suite 'AppInteractionPresenterTests' passed at 2026-02-18 00:06:54.329.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+Test Suite 'AppUpdateServiceTests' started at 2026-02-18 00:06:54.329.
+Test Case '-[YTDownloaderBarTests.AppUpdateServiceTests testHTTPFeedURLIsRejected]' started.
+Test Case '-[YTDownloaderBarTests.AppUpdateServiceTests testHTTPFeedURLIsRejected]' passed (0.007 seconds).
+Test Case '-[YTDownloaderBarTests.AppUpdateServiceTests testHTTPSFeedURLWithValidKeyEnablesChecks]' started.
+Test Case '-[YTDownloaderBarTests.AppUpdateServiceTests testHTTPSFeedURLWithValidKeyEnablesChecks]' passed (0.010 seconds).
+Test Suite 'AppUpdateServiceTests' passed at 2026-02-18 00:06:54.346.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.017 (0.018) seconds
+Test Suite 'AppViewModelInstallStateTests' started at 2026-02-18 00:06:54.346.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAdvisoryOptionalStateUsesOptionalActionSet]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAdvisoryOptionalStateUsesOptionalActionSet]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplyDetailsConnectionsAndOptionsClampAndPersist]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplyDetailsConnectionsAndOptionsClampAndPersist]' passed (0.019 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplyLocalRecommendationUpdatesPresetAndOutputFolder]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplyLocalRecommendationUpdatesPresetAndOutputFolder]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetAudioOnly]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testApplySmartPresetFast]' passed (0.012 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAuthErrorActionTitleMatchesHelpAction]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAuthErrorActionTitleMatchesHelpAction]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAutoEnginePolicyChecksOnLaunchAndWhenChannelChanges]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testAutoEnginePolicyChecksOnLaunchAndWhenChannelChanges]' passed (0.112 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelDoesNotSetFailureErrorState]' passed (0.889 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelStopsQueueAfterCurrentItem]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCancelStopsQueueAfterCurrentItem]' passed (0.894 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testChangingEngineChannelClearsCachedToolPaths]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testChangingEngineChannelClearsCachedToolPaths]' passed (0.279 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testChangingEngineChannelClearsPendingUpdateAndBlocksApplyUntilRecheck]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testChangingEngineChannelClearsPendingUpdateAndBlocksApplyUntilRecheck]' passed (0.475 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCompletedQueueItemPrunesQueuedPayload]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testCompletedQueueItemPrunesQueuedPayload]' passed (0.715 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testDependencyUpdateQueuesUntilIdleWhenDownloadIsActive]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testDependencyUpdateQueuesUntilIdleWhenDownloadIsActive]' passed (0.640 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testDownloadDetailsTitleTracksRunningAndPausedStates]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testDownloadDetailsTitleTracksRunningAndPausedStates]' passed (0.019 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateApplyQueuesUntilIdleWhenDownloadIsActive]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateApplyQueuesUntilIdleWhenDownloadIsActive]' passed (1.553 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateCheckQueuesUntilIdleWhenDownloadIsActive]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateCheckQueuesUntilIdleWhenDownloadIsActive]' passed (0.534 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateFailureTelemetryCounterHonorsOptIn]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testEngineUpdateFailureTelemetryCounterHonorsOptIn]' passed (0.147 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testExportSupportBundleIncludesExpectedFilesAndRedactsSensitiveDiagnostics]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testExportSupportBundleIncludesExpectedFilesAndRedactsSensitiveDiagnostics]' passed (0.027 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testExportSupportBundleRedactsCopiedLogsWhenHidePersonalInformationEnabled]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testExportSupportBundleRedactsCopiedLogsWhenHidePersonalInformationEnabled]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testFailedQueueItemCleansUpTemporaryArtifacts]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testFailedQueueItemCleansUpTemporaryArtifacts]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testHistoryEntryRecordedAfterFailedRun]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testHistoryEntryRecordedAfterFailedRun]' passed (0.526 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testHistoryEntryRecordedAfterSuccessfulRun]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testHistoryEntryRecordedAfterSuccessfulRun]' passed (0.908 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCommandPreviewUsesNodeAndAria2FormulaNames]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCommandPreviewUsesNodeAndAria2FormulaNames]' passed (0.015 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsIdleWhenNothingMissing]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsIdleWhenNothingMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsPartialWhenAnyMissing]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallCompletionStateReturnsPartialWhenAnyMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerStateReadsReuseCachedToolScan]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerStateReadsReuseCachedToolScan]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleAdvisoryWhenOnlyOptionalToolsAbsent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleAdvisoryWhenOnlyOptionalToolsAbsent]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleHiddenWhenToolsPresent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleHiddenWhenToolsPresent]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleMissingWhenRequiredToolsAbsent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateIdleMissingWhenRequiredToolsAbsent]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsFailedToFailed]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsFailedToFailed]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsPartialToPartial]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsPartialToPartial]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsRunningToInstalling]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateMapsRunningToInstalling]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateTreatsMissingFFmpegAsRequired]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testInstallerUIStateTreatsMissingFFmpegAsRequired]' passed (0.008 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryBalancedProfileUsesNormalAdaptiveDefaults]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryBalancedProfileUsesNormalAdaptiveDefaults]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryCustomProfileUsesExplicitClassicManagerOverrides]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryCustomProfileUsesExplicitClassicManagerOverrides]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryHighThroughputProfileUsesFastLANDefaults]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testJobFactoryHighThroughputProfileUsesFastLANDefaults]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationFavorsAudioOnlyWhenRecentJobsAreAudioHeavy]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationFavorsAudioOnlyWhenRecentJobsAreAudioHeavy]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPrefersMatchingTimeAndDayHabit]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPrefersMatchingTimeAndDayHabit]' passed (0.012 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPrefersWeekendContextOverWeekdayHistory]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPrefersWeekendContextOverWeekdayHistory]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPresetTieBreakPrefersBalanced]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationPresetTieBreakPrefersBalanced]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationUsesMorningBucketAtBoundaryFromFiveAM]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationUsesMorningBucketAtBoundaryFromFiveAM]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationUsesNightBucketAtBoundaryBeforeFiveAM]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testLocalRecommendationUsesNightBucketAtBoundaryBeforeFiveAM]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testManualEnginePolicySkipsAutomaticChecksOnChannelChanges]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testManualEnginePolicySkipsAutomaticChecksOnChannelChanges]' passed (0.412 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceErrorCategoryTakesPriorityOverFailedCount]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceErrorCategoryTakesPriorityOverFailedCount]' passed (0.023 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceNeedsAttentionForErrorCategoryAndRecoveryAppliesAction]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceNeedsAttentionForErrorCategoryAndRecoveryAppliesAction]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceNeedsAttentionForFailedQueueItemsAndRecoveryRetries]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceNeedsAttentionForFailedQueueItemsAndRecoveryRetries]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceShowsPausedQueueStateAndRecoveryResumes]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarGlanceShowsPausedQueueStateAndRecoveryResumes]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarRecoveryAppliesErrorActionBeforeRetryWhenBothExist]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testMenuBarRecoveryAppliesErrorActionBeforeRetryWhenBothExist]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testNetworkErrorActionReducesParallelism]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testNetworkErrorActionReducesParallelism]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testOutputFolderCreationFailureMarksQueueItemFailedImmediately]' started.
+2026-02-18 00:07:02.843651+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.844553+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845349+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845401+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845490+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845529+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845613+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+2026-02-18 00:07:02.845654+0200 YT Downloader[22019:1798389] [FileIDMap] FileIDTreeGetVRefNumForDevice(2127924266) returned -36
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testOutputFolderCreationFailureMarksQueueItemFailedImmediately]' passed (0.016 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPauseAfterCurrentClearsPersistedFlagWhenQueueDrains]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPauseAfterCurrentClearsPersistedFlagWhenQueueDrains]' passed (2.419 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPauseAfterCurrentStopsQueueAdvanceUntilResume]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPauseAfterCurrentStopsQueueAdvanceUntilResume]' passed (2.548 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPausedJobWithoutPartialFileIsNotResumable]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPausedJobWithoutPartialFileIsNotResumable]' passed (0.026 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPausedJobWithPartialFileIsResumableInProMode]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testPausedJobWithPartialFileIsResumableInProMode]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueuePersistsPostProcessingLifecycleEvent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueuePersistsPostProcessingLifecycleEvent]' passed (2.262 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueueTreatsCaseSensitiveQueryValuesAsDistinct]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testQueueTreatsCaseSensitiveQueryValuesAsDistinct]' passed (0.033 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRemoveQueueItemDropsItFromList]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRemoveQueueItemDropsItFromList]' passed (0.012 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingInFlightStateRequeuesInsteadOfLeavingRunning]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingInFlightStateRequeuesInsteadOfLeavingRunning]' passed (0.015 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingLegacyRedactedPayloadMarksFailedAndSkipsResume]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingLegacyRedactedPayloadMarksFailedAndSkipsResume]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingQueueAutoResumesWhenToolsAreAvailable]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingQueueAutoResumesWhenToolsAreAvailable]' passed (1.079 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingRedactedSecretsPayloadMarksFailedAndSkipsResume]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRestorePendingRedactedSecretsPayloadMarksFailedAndSkipsResume]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryAllFailedMovesFailedItemsToQueued]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryAllFailedMovesFailedItemsToQueued]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryCanceledItemRunsAgainAndCompletes]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testRetryCanceledItemRunsAgainAndCompletes]' passed (2.568 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testSanitizeSensitiveTextRedactsMixedSensitiveContent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testSanitizeSensitiveTextRedactsMixedSensitiveContent]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testThrottlingFailureRetriesOnceWithReducedConnections]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testThrottlingFailureRetriesOnceWithReducedConnections]' passed (0.592 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateCommandPreviewUsesDeterministicNodeRuntimeInstallCommand]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateCommandPreviewUsesDeterministicNodeRuntimeInstallCommand]' passed (0.012 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateStartAtLoginFailurePresentsAlertMessage]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateStartAtLoginFailurePresentsAlertMessage]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateStartAtLoginSuccessDoesNotPresentAlert]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testUpdateStartAtLoginSuccessDoesNotPresentAlert]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testURLInputAnalysisMarksAdultURLsAsBlocked]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInstallStateTests testURLInputAnalysisMarksAdultURLsAsBlocked]' passed (0.008 seconds).
+Test Suite 'AppViewModelInstallStateTests' passed at 2026-02-18 00:07:14.497.
+	 Executed 70 tests, with 0 failures (0 unexpected) in 20.112 (20.151) seconds
+Test Suite 'AppViewModelInteractionEventTests' started at 2026-02-18 00:07:14.497.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testAddingBlockedDomainToAllowlistUnblocksInputAnalysis]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testAddingBlockedDomainToAllowlistUnblocksInputAnalysis]' passed (0.019 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testAddingBlockedDomainToAllowlistWritesAuditEvent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testAddingBlockedDomainToAllowlistWritesAuditEvent]' passed (0.010 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testBalancedOverrideAllowsSingleBlockedStartThenResets]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testBalancedOverrideAllowsSingleBlockedStartThenResets]' passed (0.035 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testBlockedStrictStartAuditsSpecificReasonCode]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testBlockedStrictStartAuditsSpecificReasonCode]' passed (0.023 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testInvalidURLMixEmitsDecisionEvent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testInvalidURLMixEmitsDecisionEvent]' passed (0.018 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testManualStartPolicyQueuesWithoutAutoRun]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testManualStartPolicyQueuesWithoutAutoRun]' passed (0.046 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testMissingToolEmitsOpenOnboardingEvent]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testMissingToolEmitsOpenOnboardingEvent]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPlaylistPreflightDefaultsModeToFullAndRequiresLargeConfirmation]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPlaylistPreflightDefaultsModeToFullAndRequiresLargeConfirmation]' passed (0.121 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPreflightAgeLimitBlocksBalancedStart]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPreflightAgeLimitBlocksBalancedStart]' passed (0.232 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPreflightMetadataKeywordsAreUsedBySafetyPolicy]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testPreflightMetadataKeywordsAreUsedBySafetyPolicy]' passed (0.288 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testSafetyModeOffAllowsBlockedURL]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testSafetyModeOffAllowsBlockedURL]' passed (0.041 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictModeAllowsAllowlistedDomain]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictModeAllowsAllowlistedDomain]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictModeBlocksWhenAllowlistNotConfigured]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictModeBlocksWhenAllowlistNotConfigured]' passed (0.017 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideLocksAfterFiveInvalidAttempts]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideLocksAfterFiveInvalidAttempts]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideWithInvalidPINShowsRemainingAttempts]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideWithInvalidPINShowsRemainingAttempts]' passed (0.011 seconds).
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideWithPINAllowsSingleStart]' started.
+Test Case '-[YTDownloaderBarTests.AppViewModelInteractionEventTests testStrictOverrideWithPINAllowsSingleStart]' passed (0.020 seconds).
+Test Suite 'AppViewModelInteractionEventTests' passed at 2026-02-18 00:07:15.428.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.922 (0.930) seconds
+Test Suite 'ClipboardDedupeStateTests' started at 2026-02-18 00:07:15.428.
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testAllowsRepeatedHashAfterWindowExpires]' started.
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testAllowsRepeatedHashAfterWindowExpires]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testResetClearsPreviousObservation]' started.
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testResetClearsPreviousObservation]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testSkipsRepeatedHashInsideWindow]' started.
+Test Case '-[YTDownloaderBarTests.ClipboardDedupeStateTests testSkipsRepeatedHashInsideWindow]' passed (0.001 seconds).
+Test Suite 'ClipboardDedupeStateTests' passed at 2026-02-18 00:07:15.430.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'CommandBuilderTests' started at 2026-02-18 00:07:15.431.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAndroidWorkaroundAddsAndroidExtractorArgsWithoutCookies]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAndroidWorkaroundAddsAndroidExtractorArgsWithoutCookies]' passed (0.486 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAudioArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAudioArgs]' passed (0.493 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAutoRenameWithoutExtTemplateAppendsSuffixAtEnd]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testAutoRenameWithoutExtTemplateAppendsSuffixAtEnd]' passed (0.465 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testChaptersSubtitleAndLiveFlagsMapToExpectedArguments]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testChaptersSubtitleAndLiveFlagsMapToExpectedArguments]' passed (0.804 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesDisableYoutubeClientOverride]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesDisableYoutubeClientOverride]' passed (0.598 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesFileAuthAddsCookiesFlag]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testCookiesFileAuthAddsCookiesFlag]' passed (0.486 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testExtraYTDlpArgumentsAreTokenizedAndApplied]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testExtraYTDlpArgumentsAreTokenizedAndApplied]' passed (0.512 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testForceH264AddsRecodeVideo]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testForceH264AddsRecodeVideo]' passed (0.470 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMetadataAndThumbnailFlagsRespectJobToggles]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMetadataAndThumbnailFlagsRespectJobToggles]' passed (0.491 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMultiProcessFallbackWithoutConcurrentDownloads]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testMultiProcessFallbackWithoutConcurrentDownloads]' passed (0.618 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictAutoRenameAppendsUniqueTemplateSuffix]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictAutoRenameAppendsUniqueTemplateSuffix]' passed (0.574 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictOverwriteAddsForceOverwrite]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictOverwriteAddsForceOverwrite]' passed (0.536 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictSkipAddsNoOverwriteFlags]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testOutputConflictSkipAddsNoOverwriteFlags]' passed (0.496 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsDeterministicTempPathForJob]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsDeterministicTempPathForJob]' passed (0.699 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsFFmpegProgressArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsFFmpegProgressArgs]' passed (0.517 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsNodeAndRemoteEJSFlags]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsNodeAndRemoteEJSFlags]' passed (0.466 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsProgressTemplateAsNDJSON]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlanAddsProgressTemplateAsNDJSON]' passed (0.476 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistJobsIncludeDownloadArchive]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistJobsIncludeDownloadArchive]' passed (0.496 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeArgs]' passed (0.844 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeWithoutEndFallsBackToSingleItemRange]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistRangeWithoutEndFallsBackToSingleItemRange]' passed (0.477 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistSingleAndFullEmitExpectedFlags]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testPlaylistSingleAndFullEmitExpectedFlags]' passed (0.527 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxySettingsEmitProxyArgument]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxySettingsEmitProxyArgument]' passed (0.499 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxyWithExistingSchemeIsPassedThroughWithoutModification]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxyWithExistingSchemeIsPassedThroughWithoutModification]' passed (0.471 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxyWithoutAddressIsIgnored]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testProxyWithoutAddressIsIgnored]' passed (1.100 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAllAddsWriteSubsAndAllSubsFlags]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAllAddsWriteSubsAndAllSubsFlags]' passed (0.465 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAndRateAndAria2Args]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSubtitleAndRateAndAria2Args]' passed (0.463 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSupportsConcurrentDownloadsTimesOutForHungHelpProbe]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testSupportsConcurrentDownloadsTimesOutForHungHelpProbe]' passed (2.008 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testUnstableAria2ProfileUsesLargerSegmentsAndHigherRetryBudget]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testUnstableAria2ProfileUsesLargerSegmentsAndHigherRetryBudget]' passed (0.512 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideo1080QualityAddsHeightConstraint]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideo1080QualityAddsHeightConstraint]' passed (0.501 seconds).
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideoArgs]' started.
+Test Case '-[YTDownloaderBarTests.CommandBuilderTests testVideoArgs]' passed (0.505 seconds).
+Test Suite 'CommandBuilderTests' passed at 2026-02-18 00:07:33.507.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 18.056 (18.076) seconds
+Test Suite 'DependencyRuntimeManagerTests' started at 2026-02-18 00:07:33.507.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testAtomicParsleyUsesExpectedManagedAndBundledName]' started.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testAtomicParsleyUsesExpectedManagedAndBundledName]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testManagedBinarySupportsLatestAndRootFallbackLocations]' started.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testManagedBinarySupportsLatestAndRootFallbackLocations]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolveFallsBackToBundledWhenManagedMissing]' started.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolveFallsBackToBundledWhenManagedMissing]' passed (0.005 seconds).
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolveFallsBackToSystemWhenManagedAndBundledMissing]' started.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolveFallsBackToSystemWhenManagedAndBundledMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolvePrefersManagedOverBundledAndSystem]' started.
+Test Case '-[YTDownloaderBarTests.DependencyRuntimeManagerTests testResolvePrefersManagedOverBundledAndSystem]' passed (0.002 seconds).
+Test Suite 'DependencyRuntimeManagerTests' passed at 2026-02-18 00:07:33.525.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.015 (0.018) seconds
+Test Suite 'DownloadHistoryStoreTests' started at 2026-02-18 00:07:33.525.
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testAppendAndLoadKeepsMostRecentFirst]' started.
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testAppendAndLoadKeepsMostRecentFirst]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testAppendDeduplicatesByJobID]' started.
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testAppendDeduplicatesByJobID]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testClearRemovesAllEntries]' started.
+Test Case '-[YTDownloaderBarTests.DownloadHistoryStoreTests testClearRemovesAllEntries]' passed (0.001 seconds).
+Test Suite 'DownloadHistoryStoreTests' passed at 2026-02-18 00:07:33.529.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'DownloadJobStoreTests' started at 2026-02-18 00:07:33.530.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testCompletedJobsAreNotPending]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testCompletedJobsAreNotPending]' passed (0.007 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueueAndFetchPendingJobs]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueueAndFetchPendingJobs]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueuePreservesProxyPasswordWhenRedactionDisabled]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueuePreservesProxyPasswordWhenRedactionDisabled]' passed (0.005 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueueSanitizesSensitivePayloadWhenHidePersonalInformationEnabled]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testEnqueueSanitizesSensitivePayloadWhenHidePersonalInformationEnabled]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testInvalidTransitionIsRejected]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testInvalidTransitionIsRejected]' passed (0.006 seconds).
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testTelemetryCounterIncrements]' started.
+Test Case '-[YTDownloaderBarTests.DownloadJobStoreTests testTelemetryCounterIncrements]' passed (0.003 seconds).
+Test Suite 'DownloadJobStoreTests' passed at 2026-02-18 00:07:33.559.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.028 (0.029) seconds
+Test Suite 'DownloaderIntentsTests' started at 2026-02-18 00:07:33.559.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testApplyLocalRecommendationIntentInvokesAction]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testApplyLocalRecommendationIntentInvokesAction]' passed (0.014 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testCopyDebugInfoIntentDispatches]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testCopyDebugInfoIntentDispatches]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testDownloadFromClipboardIntentDispatches]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testDownloadFromClipboardIntentDispatches]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testGetDownloaderStatusIntentReadsStatus]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testGetDownloaderStatusIntentReadsStatus]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testGetLocalRecommendationIntentReadsSummary]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testGetLocalRecommendationIntentReadsSummary]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testInstallMissingToolsIntentDispatches]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testInstallMissingToolsIntentDispatches]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testOpenPanelIntentDispatches]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testOpenPanelIntentDispatches]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testRecoverDownloaderIntentInvokesRecoveryAndStatusRead]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testRecoverDownloaderIntentInvokesRecoveryAndStatusRead]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testStartDownloadIntentRejectsInvalidURL]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testStartDownloadIntentRejectsInvalidURL]' passed (0.006 seconds).
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testStartDownloadIntentValidatesAndDispatchesURL]' started.
+Test Case '-[YTDownloaderBarTests.DownloaderIntentsTests testStartDownloadIntentValidatesAndDispatchesURL]' passed (0.001 seconds).
+Test Suite 'DownloaderIntentsTests' passed at 2026-02-18 00:07:33.590.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.029 (0.031) seconds
+Test Suite 'EngineInstallCoordinatorTests' started at 2026-02-18 00:07:33.590.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testHealthCheckFailsWhenVersionProbeFails]' started.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testHealthCheckFailsWhenVersionProbeFails]' passed (0.589 seconds).
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testHealthCheckFallsBackToLocalCapabilityProbeWhenSmokeURLFails]' started.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testHealthCheckFallsBackToLocalCapabilityProbeWhenSmokeURLFails]' passed (0.656 seconds).
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testInstallFailsClosedWhenQuarantineRemovalFails]' started.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testInstallFailsClosedWhenQuarantineRemovalFails]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testInstallPromotesBinaryAndPreservesRollbackCopy]' started.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testInstallPromotesBinaryAndPreservesRollbackCopy]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testManagedEnginePathUsesToolsDirectoryContract]' started.
+Test Case '-[YTDownloaderBarTests.EngineInstallCoordinatorTests testManagedEnginePathUsesToolsDirectoryContract]' passed (0.001 seconds).
+Test Suite 'EngineInstallCoordinatorTests' passed at 2026-02-18 00:07:34.842.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 1.250 (1.252) seconds
+Test Suite 'EngineManifestVerifierTests' started at 2026-02-18 00:07:34.842.
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testUnsignedManifestRejectedWhenPinnedPublicKeyIsRequired]' started.
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testUnsignedManifestRejectedWhenPinnedPublicKeyIsRequired]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifySignedManifestPassesWithPinnedPublicKey]' started.
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifySignedManifestPassesWithPinnedPublicKey]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifyThrowsForChecksumMismatch]' started.
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifyThrowsForChecksumMismatch]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifyThrowsForInvalidSignature]' started.
+Test Case '-[YTDownloaderBarTests.EngineManifestVerifierTests testVerifyThrowsForInvalidSignature]' passed (0.001 seconds).
+Test Suite 'EngineManifestVerifierTests' passed at 2026-02-18 00:07:34.848.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
+Test Suite 'EngineUpdateServiceTests' started at 2026-02-18 00:07:34.849.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testApplyUpdateRemovesBrokenBinaryWhenNoRollbackCandidateExists]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testApplyUpdateRemovesBrokenBinaryWhenNoRollbackCandidateExists]' passed (0.033 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testApplyUpdateVerificationFailureDoesNotInstallBinary]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testApplyUpdateVerificationFailureDoesNotInstallBinary]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testBackoffDelayIncreasesWithAttempts]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testBackoffDelayIncreasesWithAttempts]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testBuildReleaseRequestSetsIfNoneMatch]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testBuildReleaseRequestSetsIfNoneMatch]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseFailsFastWhenManifestChannelIsUnconfigured]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseFailsFastWhenManifestChannelIsUnconfigured]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseReloadsManifestVerifierWhenCurrentManifestIsStale]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseReloadsManifestVerifierWhenCurrentManifestIsStale]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseRetriesAfterRateLimitAndSucceeds]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseRetriesAfterRateLimitAndSucceeds]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseRetriesTransientServerError]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseRetriesTransientServerError]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseThrowsVerificationFailureWhenManifestURLDoesNotMatchAsset]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseThrowsVerificationFailureWhenManifestURLDoesNotMatchAsset]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseThrowsVerificationFailureWhenVersionMissingFromManifest]' started.
+Test Case '-[YTDownloaderBarTests.EngineUpdateServiceTests testCheckLatestReleaseThrowsVerificationFailureWhenVersionMissingFromManifest]' passed (0.001 seconds).
+Test Suite 'EngineUpdateServiceTests' passed at 2026-02-18 00:07:34.898.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.047 (0.049) seconds
+Test Suite 'LaunchPerformanceTrackerTests' started at 2026-02-18 00:07:34.898.
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testFirstMarkWinsForColdLaunchMetric]' started.
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testFirstMarkWinsForColdLaunchMetric]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testSnapshotComputesMillisecondsAndRespectsThreshold]' started.
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testSnapshotComputesMillisecondsAndRespectsThreshold]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testSnapshotIsPendingBeforeMarkReady]' started.
+Test Case '-[YTDownloaderBarTests.LaunchPerformanceTrackerTests testSnapshotIsPendingBeforeMarkReady]' passed (0.000 seconds).
+Test Suite 'LaunchPerformanceTrackerTests' passed at 2026-02-18 00:07:34.900.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'LogRedactorTests' started at 2026-02-18 00:07:34.900.
+Test Case '-[YTDownloaderBarTests.LogRedactorTests testRedactLeavesNonSensitiveContent]' started.
+Test Case '-[YTDownloaderBarTests.LogRedactorTests testRedactLeavesNonSensitiveContent]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.LogRedactorTests testRedactRemovesSensitiveTokensAndPaths]' started.
+Test Case '-[YTDownloaderBarTests.LogRedactorTests testRedactRemovesSensitiveTokensAndPaths]' passed (0.001 seconds).
+Test Suite 'LogRedactorTests' passed at 2026-02-18 00:07:34.902.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'ModelsDefaultsTests' started at 2026-02-18 00:07:34.902.
+Test Case '-[YTDownloaderBarTests.ModelsDefaultsTests testAppModeAndStartPolicyDefaults]' started.
+Test Case '-[YTDownloaderBarTests.ModelsDefaultsTests testAppModeAndStartPolicyDefaults]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ModelsDefaultsTests testClipboardMonitorDefaultIsEnabled]' started.
+Test Case '-[YTDownloaderBarTests.ModelsDefaultsTests testClipboardMonitorDefaultIsEnabled]' passed (0.001 seconds).
+Test Suite 'ModelsDefaultsTests' passed at 2026-02-18 00:07:34.908.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.006) seconds
+Test Suite 'PINServiceTests' started at 2026-02-18 00:07:34.908.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testLockoutExpiresAndAllowsValidPIN]' started.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testLockoutExpiresAndAllowsValidPIN]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.PINServiceTests testSetPinRequiresAtLeastFourDigits]' started.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testSetPinRequiresAtLeastFourDigits]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifyInvalidEventuallyLocksOut]' started.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifyInvalidEventuallyLocksOut]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifySuccessEnablesOverrideTTL]' started.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifySuccessEnablesOverrideTTL]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifyWithoutConfiguredPinReturnsNotConfigured]' started.
+Test Case '-[YTDownloaderBarTests.PINServiceTests testVerifyWithoutConfiguredPinReturnsNotConfigured]' passed (0.001 seconds).
+Test Suite 'PINServiceTests' passed at 2026-02-18 00:07:34.921.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'PanelVisibilityTests' started at 2026-02-18 00:07:34.921.
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testLiveAndAuthVisibilityFollowCapabilitiesAndAdvancedState]' started.
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testLiveAndAuthVisibilityFollowCapabilitiesAndAdvancedState]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testProModeShowsCapabilityDrivenPanels]' started.
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testProModeShowsCapabilityDrivenPanels]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testSimpleModeHidesAdvancedPanels]' started.
+Test Case '-[YTDownloaderBarTests.PanelVisibilityTests testSimpleModeHidesAdvancedPanels]' passed (0.000 seconds).
+Test Suite 'PanelVisibilityTests' passed at 2026-02-18 00:07:34.924.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.003) seconds
+Test Suite 'ProgressEventParserTests' started at 2026-02-18 00:07:34.924.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testHandlesPartialChunks]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testHandlesPartialChunks]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesBareFFmpegProgressKeyValueLine]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesBareFFmpegProgressKeyValueLine]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesDownloadProgressJSONLine]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesDownloadProgressJSONLine]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesDownloadProgressKeyValueTemplateLine]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesDownloadProgressKeyValueTemplateLine]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesFFmpegProgressEvent]' started.
+Test Case '-[YTDownloaderBarTests.ProgressEventParserTests testParsesFFmpegProgressEvent]' passed (0.001 seconds).
+Test Suite 'ProgressEventParserTests' passed at 2026-02-18 00:07:34.931.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+Test Suite 'QueueSchedulerTests' started at 2026-02-18 00:07:34.932.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testBlockedAndCanceledTransitionsDoNotLeavePendingJobs]' started.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testBlockedAndCanceledTransitionsDoNotLeavePendingJobs]' passed (0.007 seconds).
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testMarkingLifecycleToCompletedRemovesJobFromPendingQueue]' started.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testMarkingLifecycleToCompletedRemovesJobFromPendingQueue]' passed (0.006 seconds).
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testNextRunnableJobReturnsFirstPendingByCreationOrder]' started.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testNextRunnableJobReturnsFirstPendingByCreationOrder]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testRestorePendingQueueItemsMapsInFlightStatesToQueued]' started.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testRestorePendingQueueItemsMapsInFlightStatesToQueued]' passed (0.009 seconds).
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testRetryFlowIncrementsAttemptAndClearsLastErrorWhenRequeued]' started.
+Test Case '-[YTDownloaderBarTests.QueueSchedulerTests testRetryFlowIncrementsAttemptAndClearsLastErrorWhenRequeued]' passed (0.005 seconds).
+Test Suite 'QueueSchedulerTests' passed at 2026-02-18 00:07:34.963.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.030 (0.031) seconds
+Test Suite 'RecentJobsStoreTests' started at 2026-02-18 00:07:34.963.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testAppendAndLoad]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testAppendAndLoad]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testHidePersonalInformationRedactsPersistedRecentJobs]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testHidePersonalInformationRedactsPersistedRecentJobs]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testMaxItemsEnforced]' started.
+Test Case '-[YTDownloaderBarTests.RecentJobsStoreTests testMaxItemsEnforced]' passed (0.001 seconds).
+Test Suite 'RecentJobsStoreTests' passed at 2026-02-18 00:07:34.968.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'RunnerIntegrationTests' started at 2026-02-18 00:07:34.969.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeMultiProcessLogRemainsReadable]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeMultiProcessLogRemainsReadable]' passed (2.178 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeSuppressesLiveProgress]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerBackgroundModeSuppressesLiveProgress]' passed (0.557 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelEscalatesInterruptTerminateKillInOrder]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelEscalatesInterruptTerminateKillInOrder]' passed (0.623 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelSingleProcess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerCancelSingleProcess]' passed (0.505 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerFailure]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerFailure]' passed (0.580 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessCancel]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessCancel]' passed (0.806 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessFailure]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessFailure]' passed (0.578 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessIgnoresPlaylistStderrNoise]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessIgnoresPlaylistStderrNoise]' passed (0.561 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessStopsSchedulingWhenFailureRateIsHigh]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessStopsSchedulingWhenFailureRateIsHigh]' passed (1.515 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessSuccess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerMultiProcessSuccess]' passed (2.364 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerPauseSingleProcess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerPauseSingleProcess]' passed (0.882 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSingleProcessFlushesTailOutputAtEOF]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSingleProcessFlushesTailOutputAtEOF]' passed (1.181 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSuccess]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerSuccess]' passed (0.576 seconds).
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerTransitionsToCancelingBeforeCanceled]' started.
+Test Case '-[YTDownloaderBarTests.RunnerIntegrationTests testRunnerTransitionsToCancelingBeforeCanceled]' passed (0.468 seconds).
+Test Suite 'RunnerIntegrationTests' passed at 2026-02-18 00:07:48.352.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 13.373 (13.383) seconds
+Test Suite 'SafetyAuditStoreTests' started at 2026-02-18 00:07:48.352.
+Test Case '-[YTDownloaderBarTests.SafetyAuditStoreTests testAppendAndRecentRespectMaxEntries]' started.
+Test Case '-[YTDownloaderBarTests.SafetyAuditStoreTests testAppendAndRecentRespectMaxEntries]' passed (0.010 seconds).
+Test Suite 'SafetyAuditStoreTests' passed at 2026-02-18 00:07:48.363.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'SafetyPolicyEngineTests' started at 2026-02-18 00:07:48.363.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testAgeRestrictedContentIsBlockedInBalancedMode]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testAgeRestrictedContentIsBlockedInBalancedMode]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksAdultHeuristic]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksAdultHeuristic]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksExplicitDenylistDomain]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksExplicitDenylistDomain]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksExplicitExtractorDenylist]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksExplicitExtractorDenylist]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksKeywordFilter]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testBalancedBlocksKeywordFilter]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testOffModeAllowsBlockedAdultURL]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testOffModeAllowsBlockedAdultURL]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testResolvedDomainIsUsedForRedirectBlocking]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testResolvedDomainIsUsedForRedirectBlocking]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictAllowlistMatchesSubdomains]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictAllowlistMatchesSubdomains]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictAllowsAllowlistedDomain]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictAllowsAllowlistedDomain]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictBlocksGenericExtractorWhenConfigured]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictBlocksGenericExtractorWhenConfigured]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictBlocksWhenAllowlistIsEmpty]' started.
+Test Case '-[YTDownloaderBarTests.SafetyPolicyEngineTests testStrictBlocksWhenAllowlistIsEmpty]' passed (0.001 seconds).
+Test Suite 'SafetyPolicyEngineTests' passed at 2026-02-18 00:07:48.378.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.010 (0.015) seconds
+Test Suite 'SettingsStoreTests' started at 2026-02-18 00:07:48.378.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testClassicManagerOptionsPersist]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testClassicManagerOptionsPersist]' passed (0.007 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testExtraYTDlpArgumentsPersist]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testExtraYTDlpArgumentsPersist]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOnboardingPersistence]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOnboardingPersistence]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOutputConflictPolicyPersists]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testOutputConflictPolicyPersists]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testPersistSettings]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testPersistSettings]' passed (0.003 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testProxyPasswordIsNotPersistedInUserDefaults]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testProxyPasswordIsNotPersistedInUserDefaults]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testRunOptionTogglesPersist]' started.
+Test Case '-[YTDownloaderBarTests.SettingsStoreTests testRunOptionTogglesPersist]' passed (0.003 seconds).
+Test Suite 'SettingsStoreTests' passed at 2026-02-18 00:07:48.405.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.024 (0.027) seconds
+Test Suite 'ShortcutServiceTests' started at 2026-02-18 00:07:48.406.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testAssignShortcutNormalizesAndReturnsUpdatedPair]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testAssignShortcutNormalizesAndReturnsUpdatedPair]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testAssignShortcutRejectsReservedCombination]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testAssignShortcutRejectsReservedCombination]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testConfigureAndClearGlobalShortcuts]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testConfigureAndClearGlobalShortcuts]' passed (0.027 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateAcceptsUniqueShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateAcceptsUniqueShortcut]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateConfiguredShortcutsReportsConflict]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateConfiguredShortcutsReportsConflict]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcut]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcutCaseInsensitive]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsDuplicateShortcutCaseInsensitive]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsReservedShortcut]' started.
+Test Case '-[YTDownloaderBarTests.ShortcutServiceTests testValidateRejectsReservedShortcut]' passed (0.000 seconds).
+Test Suite 'ShortcutServiceTests' passed at 2026-02-18 00:07:48.439.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.031 (0.033) seconds
+Test Suite 'SitePreflightServiceTests' started at 2026-02-18 00:07:48.439.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testHeuristicProbeDetectsLiveFromPath]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testHeuristicProbeDetectsLiveFromPath]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testHeuristicProbeDetectsPlaylistFromListQuery]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testHeuristicProbeDetectsPlaylistFromListQuery]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeDerivesDomainAndPlaylistCountFromFallbackFields]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeDerivesDomainAndPlaylistCountFromFallbackFields]' passed (0.580 seconds).
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeFallsBackToHeuristicAfterTimeout]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeFallsBackToHeuristicAfterTimeout]' passed (0.054 seconds).
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeFallsBackToHeuristicWhenJSONIsInvalid]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeFallsBackToHeuristicWhenJSONIsInvalid]' passed (1.172 seconds).
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeParsesStructuredSnapshotFromJSONOutput]' started.
+Test Case '-[YTDownloaderBarTests.SitePreflightServiceTests testProbeParsesStructuredSnapshotFromJSONOutput]' passed (0.594 seconds).
+Test Suite 'SitePreflightServiceTests' passed at 2026-02-18 00:07:50.844.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.402 (2.405) seconds
+Test Suite 'StartupServiceTests' started at 2026-02-18 00:07:50.844.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testIsEnabledUsesInjectedStatusProvider]' started.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testIsEnabledUsesInjectedStatusProvider]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testSetEnabledUsesInjectedSetter]' started.
+Test Case '-[YTDownloaderBarTests.StartupServiceTests testSetEnabledUsesInjectedSetter]' passed (0.001 seconds).
+Test Suite 'StartupServiceTests' passed at 2026-02-18 00:07:50.848.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'StatusBarControllerTests' started at 2026-02-18 00:07:50.848.
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testAccessibilityLabelTracksCurrentGlanceStatus]' started.
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testAccessibilityLabelTracksCurrentGlanceStatus]' passed (0.656 seconds).
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testClipboardMonitoringMenuTitleDefaultsToOffWhenDisabled]' started.
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testClipboardMonitoringMenuTitleDefaultsToOffWhenDisabled]' passed (0.234 seconds).
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testClipboardMonitoringMenuTitleTracksSettingsChanges]' started.
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testClipboardMonitoringMenuTitleTracksSettingsChanges]' passed (1.065 seconds).
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testUnitTestHostDisablesStatusItemCreation]' started.
+Test Case '-[YTDownloaderBarTests.StatusBarControllerTests testUnitTestHostDisablesStatusItemCreation]' passed (0.214 seconds).
+Test Suite 'StatusBarControllerTests' passed at 2026-02-18 00:07:53.018.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 2.168 (2.170) seconds
+Test Suite 'SupportBundleBuilderTests' started at 2026-02-18 00:07:53.018.
+Test Case '-[YTDownloaderBarTests.SupportBundleBuilderTests testExportBundleCreatesRedactedArtifacts]' started.
+Test Case '-[YTDownloaderBarTests.SupportBundleBuilderTests testExportBundleCreatesRedactedArtifacts]' passed (0.004 seconds).
+Test Case '-[YTDownloaderBarTests.SupportBundleBuilderTests testExportBundleTruncatesLargeFiles]' started.
+Test Case '-[YTDownloaderBarTests.SupportBundleBuilderTests testExportBundleTruncatesLargeFiles]' passed (0.023 seconds).
+Test Suite 'SupportBundleBuilderTests' passed at 2026-02-18 00:07:53.045.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.027 (0.027) seconds
+Test Suite 'ToolLocatorTests' started at 2026-02-18 00:07:53.045.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testJavaScriptRuntimeFallsBackToNilWhenUnavailable]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testJavaScriptRuntimeFallsBackToNilWhenUnavailable]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testJavaScriptRuntimePreferenceOrder]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testJavaScriptRuntimePreferenceOrder]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewFallsBackToWhichOverride]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewFallsBackToWhichOverride]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewReturnsNilWhenOverrideReportsMissing]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewReturnsNilWhenOverrideReportsMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewUsesInjectedOverride]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateBrewUsesInjectedOverride]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateDenoFallsBackToWhichOverride]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateDenoFallsBackToWhichOverride]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateDenoUsesManagedRuntimeWhenAvailable]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateDenoUsesManagedRuntimeWhenAvailable]' passed (0.013 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateReturnsRequiredAndOptionalToolsWhenPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateReturnsRequiredAndOptionalToolsWhenPresent]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenFFmpegMissing]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenFFmpegMissing]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenYTDlpMissing]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testLocateThrowsWhenYTDlpMissing]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testRecommendedDependencyScanPrefersManagedDenoWhenAvailable]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testRecommendedDependencyScanPrefersManagedDenoWhenAvailable]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanPrefersManagedRuntimeDependenciesWhenAvailable]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanPrefersManagedRuntimeDependenciesWhenAvailable]' passed (0.002 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesNormalDiscoveryBranch]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesNormalDiscoveryBranch]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesUITestMissingAriaMode]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesUITestMissingAriaMode]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesUITestStubWhenUITestArgumentPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanRecommendedDependenciesUsesUITestStubWhenUITestArgumentPresent]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanReturnsAria2MissingWhenOptionalToolsArgumentPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanReturnsAria2MissingWhenOptionalToolsArgumentPresent]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanReturnsNoToolsWhenUITestMissingToolsArgumentPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanReturnsNoToolsWhenUITestMissingToolsArgumentPresent]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanUsesUITestStubWhenUITestArgumentPresent]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanUsesUITestStubWhenUITestArgumentPresent]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanUsesWhichOverrideForStandardToolDiscovery]' started.
+Test Case '-[YTDownloaderBarTests.ToolLocatorTests testScanUsesWhichOverrideForStandardToolDiscovery]' passed (0.001 seconds).
+Test Suite 'ToolLocatorTests' passed at 2026-02-18 00:07:53.076.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.026 (0.031) seconds
+Test Suite 'URLParserPerformanceTests' started at 2026-02-18 00:07:53.077.
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' started.
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests/URLParserPerformanceTests.swift:9: Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' measured [Time, seconds] average: 0.006, relative standard deviation: 44.305%, values: [0.013716, 0.005771, 0.004900, 0.005037, 0.004921, 0.004957, 0.004971, 0.005010, 0.004923, 0.004838], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testSplitLargeInputPerformance]' passed (0.657 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' started.
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarTests/URLParserPerformanceTests.swift:17: Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' measured [Time, seconds] average: 0.264, relative standard deviation: 5.476%, values: [0.263200, 0.253096, 0.255209, 0.258416, 0.258948, 0.294983, 0.286980, 0.268558, 0.248855, 0.253897], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[YTDownloaderBarTests.URLParserPerformanceTests testValidateLargeInputPerformance]' passed (2.898 seconds).
+Test Suite 'URLParserPerformanceTests' passed at 2026-02-18 00:07:56.633.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 3.555 (3.556) seconds
+Test Suite 'URLParserTests' started at 2026-02-18 00:07:56.633.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeClassifiesBlockedLinks]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeClassifiesBlockedLinks]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeDedupesDuplicatesAndClassifiesRows]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeDedupesDuplicatesAndClassifiesRows]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeKeepsCaseSensitivePathAndQueryDistinct]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testAnalyzeKeepsCaseSensitivePathAndQueryDistinct]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testClassifySeparatesValidAndInvalidTokens]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testClassifySeparatesValidAndInvalidTokens]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplit]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplit]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplitEmptyInput]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testSplitEmptyInput]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidate]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidate]' passed (0.000 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsBlockedAdultURLs]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsBlockedAdultURLs]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsExplicitAdultDomainSetAndAllowsControls]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsExplicitAdultDomainSetAndAllowsControls]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsNonHTTPAndOptionLikeTokens]' started.
+Test Case '-[YTDownloaderBarTests.URLParserTests testValidateRejectsNonHTTPAndOptionLikeTokens]' passed (0.000 seconds).
+Test Suite 'URLParserTests' passed at 2026-02-18 00:07:56.642.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.007 (0.009) seconds
+Test Suite 'WorkflowTimelineMapperTests' started at 2026-02-18 00:07:56.650.
+Test Case '-[YTDownloaderBarTests.WorkflowTimelineMapperTests testMapsActivePhasesInOrder]' started.
+Test Case '-[YTDownloaderBarTests.WorkflowTimelineMapperTests testMapsActivePhasesInOrder]' passed (0.001 seconds).
+Test Case '-[YTDownloaderBarTests.WorkflowTimelineMapperTests testMapsTerminalErrorAndCanceledToDoneStep]' started.
+Test Case '-[YTDownloaderBarTests.WorkflowTimelineMapperTests testMapsTerminalErrorAndCanceledToDoneStep]' passed (0.000 seconds).
+Test Suite 'WorkflowTimelineMapperTests' passed at 2026-02-18 00:07:56.652.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'YTDownloaderBarTests.xctest' passed at 2026-02-18 00:07:56.652.
+	 Executed 284 tests, with 0 failures (0 unexpected) in 62.184 (62.330) seconds
+Test Suite 'All tests' passed at 2026-02-18 00:07:56.652.
+	 Executed 284 tests, with 0 failures (0 unexpected) in 62.184 (62.331) seconds
+
+Test session results, code coverage, and logs:
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.18_00-06-40-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

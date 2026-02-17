@@ -51,14 +51,6 @@ ProcessProductPackagingDER /Users/fadelwaheed/Library/Developer/Xcode/DerivedDat
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     /usr/bin/derq query -f xml -i /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/YT\ Downloader.app.xcent -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/YT\ Downloader.app.xcent.der --raw
 
-ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
-    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
-    builtin-infoPlistUtility /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PkgInfo -expandbuildsettings -platform macosx -scanforprivacyfile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks/Sparkle.framework -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist
-
-CopySwiftLibs /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
-    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
-    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PlugIns --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Library/SystemExtensions --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.48.0.RjlCfF/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
-
 ProcessProductPackaging "" /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     
@@ -91,9 +83,21 @@ ProcessProductPackaging "" /Users/fadelwaheed/Library/Developer/Xcode/DerivedDat
     
     builtin-productPackagingUtility -entitlements -format xml -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent
 
+ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-infoPlistUtility /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar/Resources/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PkgInfo -expandbuildsettings -platform macosx -scanforprivacyfile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks/Sparkle.framework -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Info.plist
+
+CopySwiftLibs /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app (in target 'YTDownloaderBar' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/MacOS/YT\ Downloader.debug.dylib --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PlugIns --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Library/SystemExtensions --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.48.0.RjlCfF/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
 ProcessProductPackagingDER /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent.der (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     /usr/bin/derq query -f xml -i /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent.der --raw
+
+SwiftDriver YTDownloaderBarUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name YTDownloaderBarUITests -Onone -enforce-exclusivity\=checked @/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache -output-file-map /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-generated-files.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-own-target-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-project-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/include -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-Swift.h -working-directory /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar -experimental-emit-module-separately -disable-cmo
 
 ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app/Contents/PlugIns/YTDownloaderBarTests.xctest/Contents/Info.plist /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarTests.build/empty-YTDownloaderBarTests.plist (in target 'YTDownloaderBarTests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
@@ -119,13 +123,59 @@ RegisterWithLaunchServices /Users/fadelwaheed/Library/Developer/Xcode/DerivedDat
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YT\ Downloader.app
 
+SwiftCompile normal arm64 Compiling\ YTDownloaderBarUITests.swift /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+
+SwiftCompile normal arm64 /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ YTDownloaderBarUITests (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+
+SwiftCompile normal arm64 /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for YTDownloaderBarUITests (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+
+SwiftDriver\ Compilation\ Requirements YTDownloaderBarUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name YTDownloaderBarUITests -Onone -enforce-exclusivity\=checked @/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache -output-file-map /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-generated-files.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-own-target-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-project-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/include -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-Swift.h -working-directory /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar -experimental-emit-module-separately -disable-cmo
+
+Copy /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftsourceinfo (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftsourceinfo /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/arm64-apple-macos.swiftmodule /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/arm64-apple-macos.abi.json /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.abi.json (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.abi.json /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests.swiftmodule/arm64-apple-macos.abi.json
+
+SwiftDriverJobDiscovery normal arm64 Compiling YTDownloaderBarUITests.swift (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+
+SwiftDriver\ Compilation YTDownloaderBarUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name YTDownloaderBarUITests -Onone -enforce-exclusivity\=checked @/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -profile-coverage-mapping -profile-generate -enable-testing -index-store-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -Isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -parse-as-library -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C57-3885c01c3e6b6a337905948deab2002e00fa09913b459cbbc988d1f6730289ae.sdkstatcache -output-file-map /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -sdk-module-cache-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-generated-files.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-own-target-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests-project-headers.hmap -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/include -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources/arm64 -Xcc -I/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-Swift.h -working-directory /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar -experimental-emit-module-separately -disable-cmo
+
 ProcessInfoPlistFile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Info.plist /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/empty-YTDownloaderBarUITests.plist (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     builtin-infoPlistUtility /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/empty-YTDownloaderBarUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -platform macosx -additionalcontentfile /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Info.plist
 
+Ld /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/MacOS/YTDownloaderBarUITests normal (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos14.0 -bundle -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -O0 -L/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -L/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib -F/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/../Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -object_path_lto -Xlinker /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -debug_variant -Xlinker -dependency_info -Xlinker /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_dependency_info.dat -fobjc-link-runtime -fprofile-instr-generate -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftmodule @/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-linker-args.resp -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -no_adhoc_codesign -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/MacOS/YTDownloaderBarUITests
+
 CopySwiftLibs /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
     builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/MacOS/YTDownloaderBarUITests --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Frameworks --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/PlugIns --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Library/SystemExtensions --scan-folder /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Extensions --platform macosx --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.48.0.RjlCfF/Metal.xctoolchain --toolchain /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Frameworks --strip-bitcode --scan-executable /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+ExtractAppIntentsMetadata (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.48.0.RjlCfF/Metal.xctoolchain --module-name YTDownloaderBarUITests --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk --xcode-version 17C52 --platform-family macOS --deployment-target 14.0 --bundle-identifier com.fadelwaheed.yt-downloader --output /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/Resources --target-triple arm64-apple-macos14.0 --binary-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest/Contents/MacOS/YTDownloaderBarUITests --dependency-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests_dependency_info.dat --stringsdata-file /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.SwiftFileList --metadata-file-list /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.DependencyMetadataFileList --static-metadata-file-list /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-02-18 00:03:25.296 appintentsmetadataprocessor[21192:1793543] Starting appintentsmetadataprocessor export
+2026-02-18 00:03:25.311 appintentsmetadataprocessor[21192:1793543] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
 
 CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
@@ -133,7 +183,6 @@ CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-
     Signing Identity:     "Sign to Run Locally"
     
     /usr/bin/codesign --force --sign - --entitlements /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest
-/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app/Contents/PlugIns/YTDownloaderBarUITests.xctest: replacing existing signature
 
 CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app (in target 'YTDownloaderBarUITests' from project 'YTDownloaderBar')
     cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar
@@ -143,192 +192,188 @@ CodeSign /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-
     /usr/bin/codesign --force --sign - --entitlements /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/YTDownloaderBarUITests.xctest.xcent --timestamp\=none --generate-entitlement-der /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app
 /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Build/Products/Debug/YTDownloaderBarUITests-Runner.app: replacing existing signature
 
-2026-02-17 23:58:32.028846+0200 YTDownloaderBarUITests-Runner[19625:1773427] [Default] Running tests...
-Test Suite 'Selected tests' started at 2026-02-17 23:58:45.990.
-Test Suite 'YTDownloaderBarUITests.xctest' started at 2026-02-17 23:58:45.995.
-Test Suite 'YTDownloaderBarUITests' started at 2026-02-17 23:58:45.996.
+2026-02-18 00:03:35.069273+0200 YTDownloaderBarUITests-Runner[21229:1793757] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-02-18 00:03:36.110.
+Test Suite 'YTDownloaderBarUITests.xctest' started at 2026-02-18 00:03:36.110.
+Test Suite 'YTDownloaderBarUITests' started at 2026-02-18 00:03:36.110.
 Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' started.
-    t =     0.00s Start Test at 2026-02-17 23:58:45.998
-    t =     5.93s Set Up
-    t =     6.51s Open com.fadelwaheed.yt-downloader
-    t =     6.51s     Launch com.fadelwaheed.yt-downloader
-    t =    10.72s         Wait for accessibility to load
-    t =    10.83s         Setting up automation session
-    t =    10.86s         Wait for com.fadelwaheed.yt-downloader to idle
-    t =    10.87s Waiting 6.0s for "YT Downloader" Window to exist
-    t =    11.97s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
-    t =    11.97s         Checking existence of `"YT Downloader" Window`
-    t =    12.65s Waiting 3.0s for "Paste from Clipboard" Button to exist
-    t =    13.68s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
-    t =    13.68s         Checking existence of `"Paste from Clipboard" Button`
-    t =    13.98s Click "Paste from Clipboard" Button
-    t =    13.98s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    14.00s     Find the "Paste from Clipboard" Button
-    t =    14.15s     Check for interrupting elements affecting "Paste from Clipboard" Button
-    t =    14.21s     Synthesize event
-    t =    14.81s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    14.81s Waiting 3.0s for "start-download" Button to exist
-    t =    15.84s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
-    t =    15.84s         Checking existence of `"start-download" Button`
-    t =    15.98s Click "start-download" Button
-    t =    15.98s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    15.99s     Find the "start-download" Button
-    t =    16.09s     Check for interrupting elements affecting "start-download" Button
-    t =    16.11s     Synthesize event
-    t =    16.65s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    16.68s Waiting 3.0s for "action-button-1" Button to exist
-    t =    17.70s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-1" Button`
-    t =    17.71s         Checking existence of `"action-button-1" Button`
-    t =    17.87s Click "action-button-1" Button
-    t =    17.87s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    17.87s     Find the "action-button-1" Button
-    t =    20.01s     Check for interrupting elements affecting "action-button-1" Button
-    t =    20.03s     Synthesize event
-    t =    20.47s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    20.51s Checking existence of `"status-text" StaticText`
-    t =    21.42s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
-    t =    22.44s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
-    t =    22.45s         Checking existence of `"yt-downloader-status-item" StatusItem`
-    t =    22.92s Click "yt-downloader-status-item" StatusItem
-    t =    22.92s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    22.98s     Find the "yt-downloader-status-item" StatusItem
-    t =    23.19s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
-    t =    23.19s     Open com.fadelwaheed.yt-downloader
-    t =    23.19s         Activate com.fadelwaheed.yt-downloader
-    t =    23.33s             Wait for com.fadelwaheed.yt-downloader to idle
-    t =    23.46s     Synthesize event
-    t =    24.08s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    24.08s Waiting 1.5s for "status-text" StaticText to exist
-    t =    25.10s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
-    t =    25.10s         Checking existence of `"status-text" StaticText`
-    t =    25.33s Find the "status-text" StaticText
-    t =    25.45s Waiting 3.0s for "cancel-download" Button to exist
-    t =    26.48s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
-    t =    26.48s         Checking existence of `"cancel-download" Button`
-    t =    26.60s         Capturing element debug description
-    t =    27.53s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
-    t =    27.53s         Checking existence of `"cancel-download" Button`
-    t =    27.65s         Capturing element debug description
-    t =    28.46s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
-    t =    28.47s         Checking existence of `"cancel-download" Button`
-    t =    28.67s         Capturing element debug description
-    t =    28.67s     Checking existence of `"cancel-download" Button`
-    t =    28.81s Collecting debug information to assist test failure triage
-    t =    28.81s     Requesting snapshot of accessibility hierarchy for app with pid 19819
-    t =    29.76s Waiting 2.0s for "status-text" StaticText to exist
-    t =    30.83s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
-    t =    30.83s         Checking existence of `"status-text" StaticText`
-    t =    32.05s         Capturing element debug description
-    t =    32.05s     Checking existence of `"status-text" StaticText`
-    t =    32.57s Collecting debug information to assist test failure triage
-    t =    32.57s     Requesting snapshot of accessibility hierarchy for app with pid 19842
-/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift:448: error: -[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun] : XCTAssertTrue failed
-    t =    34.61s Tear Down
-    t =    38.76s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
-Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' failed (58.787 seconds).
+    t =     0.00s Start Test at 2026-02-18 00:03:36.111
+    t =     3.73s Set Up
+    t =     3.97s Open com.fadelwaheed.yt-downloader
+    t =     3.97s     Launch com.fadelwaheed.yt-downloader
+    t =    10.57s         Wait for accessibility to load
+    t =    10.72s         Setting up automation session
+    t =    10.84s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.28s Waiting 6.0s for "YT Downloader" Window to exist
+    t =    12.34s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =    12.34s         Checking existence of `"YT Downloader" Window`
+    t =    13.15s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =    14.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =    14.19s         Checking existence of `"Paste from Clipboard" Button`
+    t =    14.74s Click "Paste from Clipboard" Button
+    t =    14.74s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.74s     Find the "Paste from Clipboard" Button
+    t =    14.86s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =    14.92s     Synthesize event
+    t =    15.46s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    15.48s Waiting 3.0s for "start-download" Button to exist
+    t =    16.51s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =    16.52s         Checking existence of `"start-download" Button`
+    t =    16.64s Click "start-download" Button
+    t =    16.64s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    16.64s     Find the "start-download" Button
+    t =    16.85s     Check for interrupting elements affecting "start-download" Button
+    t =    16.99s     Synthesize event
+    t =    17.67s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    17.68s Waiting 3.0s for "action-button-1" Button to exist
+    t =    18.71s     Checking `Expect predicate `existsNoRetry == 1` for object "action-button-1" Button`
+    t =    18.71s         Checking existence of `"action-button-1" Button`
+    t =    18.85s Click "action-button-1" Button
+    t =    18.85s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    18.85s     Find the "action-button-1" Button
+    t =    19.07s     Check for interrupting elements affecting "action-button-1" Button
+    t =    19.08s     Synthesize event
+    t =    19.51s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    19.53s Checking existence of `"status-text" StaticText`
+    t =    19.64s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =    20.67s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =    20.68s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =    20.82s Click "yt-downloader-status-item" StatusItem
+    t =    20.82s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    20.82s     Find the "yt-downloader-status-item" StatusItem
+    t =    20.97s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =    20.98s     Open com.fadelwaheed.yt-downloader
+    t =    20.99s         Activate com.fadelwaheed.yt-downloader
+    t =    21.00s             Wait for com.fadelwaheed.yt-downloader to idle
+    t =    21.22s     Synthesize event
+    t =    21.82s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    21.83s Waiting 1.5s for "status-text" StaticText to exist
+    t =    22.85s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    22.85s         Checking existence of `"status-text" StaticText`
+    t =    23.20s Find the "status-text" StaticText
+    t =    23.36s Waiting 3.0s for "cancel-download" Button to exist
+    t =    24.39s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    24.39s         Checking existence of `"cancel-download" Button`
+    t =    24.56s         Capturing element debug description
+    t =    25.39s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    25.39s         Checking existence of `"cancel-download" Button`
+    t =    25.51s         Capturing element debug description
+    t =    26.36s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    26.36s         Checking existence of `"cancel-download" Button`
+    t =    26.49s         Capturing element debug description
+    t =    26.49s     Checking existence of `"cancel-download" Button`
+    t =    26.60s Collecting debug information to assist test failure triage
+    t =    26.60s     Requesting snapshot of accessibility hierarchy for app with pid 21246
+    t =    28.08s Waiting 2.0s for "status-text" StaticText to exist
+    t =    29.11s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    29.12s         Checking existence of `"status-text" StaticText`
+    t =    29.25s Find the "status-text" StaticText
+    t =    29.36s Tear Down
+    t =    34.52s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testInvalidURLContinueStartsRun]' passed (54.599 seconds).
 Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' started.
-    t =     0.00s Start Test at 2026-02-17 23:59:44.787
-    t =     2.13s Set Up
-    t =     2.32s Open com.fadelwaheed.yt-downloader
-    t =     2.33s     Launch com.fadelwaheed.yt-downloader
-    t =     3.37s         Wait for accessibility to load
-    t =     3.60s         Setting up automation session
-    t =     3.69s         Wait for com.fadelwaheed.yt-downloader to idle
-    t =     3.95s Waiting 6.0s for "YT Downloader" Window to exist
-    t =     5.01s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
-    t =     5.02s         Checking existence of `"YT Downloader" Window`
-    t =     5.96s Waiting 3.0s for "Paste from Clipboard" Button to exist
-    t =     6.98s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
-    t =     6.98s         Checking existence of `"Paste from Clipboard" Button`
-    t =     7.18s Click "Paste from Clipboard" Button
-    t =     7.18s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =     7.18s     Find the "Paste from Clipboard" Button
-    t =     7.28s     Check for interrupting elements affecting "Paste from Clipboard" Button
-    t =     7.40s     Synthesize event
-    t =     8.04s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =     8.05s Click "start-download" Button
-    t =     8.05s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =     8.11s     Find the "start-download" Button
-    t =     8.31s     Check for interrupting elements affecting "start-download" Button
-    t =     8.33s     Synthesize event
-    t =     8.88s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =     8.89s Checking existence of `"status-text" StaticText`
-    t =     9.03s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
-    t =    10.05s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
-    t =    10.05s         Checking existence of `"yt-downloader-status-item" StatusItem`
-    t =    10.18s Click "yt-downloader-status-item" StatusItem
-    t =    10.18s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    10.18s     Find the "yt-downloader-status-item" StatusItem
-    t =    10.30s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
-    t =    10.30s     Synthesize event
-    t =    11.04s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    11.05s Waiting 1.5s for "status-text" StaticText to exist
-    t =    12.07s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
-    t =    12.07s         Checking existence of `"status-text" StaticText`
-    t =    12.23s Find the "status-text" StaticText
-    t =    12.35s Waiting 3.0s for "cancel-download" Button to exist
-    t =    13.38s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
-    t =    13.38s         Checking existence of `"cancel-download" Button`
-    t =    13.51s Tear Down
-    t =    17.03s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
-Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' passed (37.059 seconds).
+    t =     0.02s Start Test at 2026-02-18 00:04:30.738
+    t =     1.26s Set Up
+    t =     1.67s Open com.fadelwaheed.yt-downloader
+    t =     1.67s     Launch com.fadelwaheed.yt-downloader
+    t =     3.24s         Wait for accessibility to load
+    t =     3.33s         Setting up automation session
+    t =     3.40s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.41s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     4.41s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     4.41s         Checking existence of `"YT Downloader" Window`
+    t =     5.18s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     6.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     6.20s         Checking existence of `"Paste from Clipboard" Button`
+    t =     6.41s Click "Paste from Clipboard" Button
+    t =     6.41s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.42s     Find the "Paste from Clipboard" Button
+    t =     6.51s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     6.55s     Synthesize event
+    t =     7.09s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.13s Click "start-download" Button
+    t =     7.13s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.15s     Find the "start-download" Button
+    t =     7.29s     Check for interrupting elements affecting "start-download" Button
+    t =     7.32s     Synthesize event
+    t =     7.75s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.02s Checking existence of `"status-text" StaticText`
+    t =     8.24s Waiting 8.0s for "yt-downloader-status-item" StatusItem to exist
+    t =     9.26s     Checking `Expect predicate `existsNoRetry == 1` for object "yt-downloader-status-item" StatusItem`
+    t =     9.26s         Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     9.38s Click "yt-downloader-status-item" StatusItem
+    t =     9.38s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.38s     Find the "yt-downloader-status-item" StatusItem
+    t =     9.48s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     9.48s     Synthesize event
+    t =     9.99s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.00s Waiting 1.5s for "status-text" StaticText to exist
+    t =    11.03s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    11.03s         Checking existence of `"status-text" StaticText`
+    t =    11.17s Find the "status-text" StaticText
+    t =    11.28s Waiting 3.0s for "cancel-download" Button to exist
+    t =    12.31s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    12.31s         Checking existence of `"cancel-download" Button`
+    t =    12.44s Tear Down
+    t =    13.67s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' passed (33.921 seconds).
 Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' started.
-    t =     0.01s Start Test at 2026-02-18 00:00:21.858
-    t =     4.08s Set Up
-    t =     4.27s Open com.fadelwaheed.yt-downloader
-    t =     4.27s     Launch com.fadelwaheed.yt-downloader
-    t =     7.68s         Wait for accessibility to load
-    t =     7.85s         Setting up automation session
-    t =     7.95s         Wait for com.fadelwaheed.yt-downloader to idle
-    t =     8.39s Waiting 6.0s for "YT Downloader" Window to exist
-    t =     9.39s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
-    t =     9.39s         Checking existence of `"YT Downloader" Window`
-    t =    10.19s Waiting 3.0s for "Paste from Clipboard" Button to exist
-    t =    11.22s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
-    t =    11.22s         Checking existence of `"Paste from Clipboard" Button`
-    t =    11.41s Click "Paste from Clipboard" Button
-    t =    11.41s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    11.41s     Find the "Paste from Clipboard" Button
-    t =    11.51s     Check for interrupting elements affecting "Paste from Clipboard" Button
-    t =    11.59s     Synthesize event
-    t =    12.27s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    12.27s Waiting 3.0s for "start-download" Button to exist
-    t =    13.30s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
-    t =    13.30s         Checking existence of `"start-download" Button`
-    t =    13.43s Click "start-download" Button
-    t =    13.43s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    13.43s     Find the "start-download" Button
-    t =    13.55s     Check for interrupting elements affecting "start-download" Button
-    t =    13.57s     Synthesize event
-    t =    13.92s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    13.93s Click "yt-downloader-status-item" StatusItem
-    t =    13.93s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    13.96s     Find the "yt-downloader-status-item" StatusItem
-    t =    14.07s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
-    t =    14.07s     Synthesize event
-    t =    14.65s     Wait for com.fadelwaheed.yt-downloader to idle
-    t =    14.65s Waiting 3.0s for "status-text" StaticText to exist
-    t =    15.70s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
-    t =    15.70s         Checking existence of `"status-text" StaticText`
-    t =    15.93s Waiting 3.0s for "cancel-download" Button to exist
-    t =    16.96s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
-    t =    16.97s         Checking existence of `"cancel-download" Button`
-    t =    18.67s Tear Down
-    t =    25.00s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
-Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' passed (45.020 seconds).
-Test Suite 'YTDownloaderBarUITests' failed at 2026-02-18 00:01:06.894.
-	 Executed 3 tests, with 1 failure (0 unexpected) in 140.866 (140.898) seconds
-Test Suite 'YTDownloaderBarUITests.xctest' failed at 2026-02-18 00:01:06.900.
-	 Executed 3 tests, with 1 failure (0 unexpected) in 140.866 (140.905) seconds
-Test Suite 'Selected tests' failed at 2026-02-18 00:01:06.902.
-	 Executed 3 tests, with 1 failure (0 unexpected) in 140.866 (140.912) seconds
-2026-02-18 00:01:20.905 xcodebuild[19500:1772556] [MT] IDETestOperationsObserverDebug: 176.811 elapsed -- Testing started completed.
-2026-02-18 00:01:20.910 xcodebuild[19500:1772556] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-2026-02-18 00:01:20.910 xcodebuild[19500:1772556] [MT] IDETestOperationsObserverDebug: 176.814 sec, +176.814 sec -- end
+    t =     0.01s Start Test at 2026-02-18 00:05:04.674
+    t =     0.51s Set Up
+    t =     0.68s Open com.fadelwaheed.yt-downloader
+    t =     0.68s     Launch com.fadelwaheed.yt-downloader
+    t =     2.66s         Wait for accessibility to load
+    t =     2.79s         Setting up automation session
+    t =     2.88s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.26s Waiting 6.0s for "YT Downloader" Window to exist
+    t =     4.26s     Checking `Expect predicate `existsNoRetry == 1` for object "YT Downloader" Window`
+    t =     4.26s         Checking existence of `"YT Downloader" Window`
+    t =     4.81s Waiting 3.0s for "Paste from Clipboard" Button to exist
+    t =     5.83s     Checking `Expect predicate `existsNoRetry == 1` for object "Paste from Clipboard" Button`
+    t =     5.83s         Checking existence of `"Paste from Clipboard" Button`
+    t =     6.06s Click "Paste from Clipboard" Button
+    t =     6.06s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.06s     Find the "Paste from Clipboard" Button
+    t =     6.18s     Check for interrupting elements affecting "Paste from Clipboard" Button
+    t =     6.20s     Synthesize event
+    t =     6.70s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.72s Waiting 3.0s for "start-download" Button to exist
+    t =     7.74s     Checking `Expect predicate `existsNoRetry == 1` for object "start-download" Button`
+    t =     7.74s         Checking existence of `"start-download" Button`
+    t =     7.86s Click "start-download" Button
+    t =     7.86s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.86s     Find the "start-download" Button
+    t =     7.97s     Check for interrupting elements affecting "start-download" Button
+    t =     7.99s     Synthesize event
+    t =     8.42s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.45s Click "yt-downloader-status-item" StatusItem
+    t =     8.45s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.46s     Find the "yt-downloader-status-item" StatusItem
+    t =     8.56s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     8.56s     Synthesize event
+    t =     8.97s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.97s Waiting 3.0s for "status-text" StaticText to exist
+    t =    10.01s     Checking `Expect predicate `existsNoRetry == 1` for object "status-text" StaticText`
+    t =    10.01s         Checking existence of `"status-text" StaticText`
+    t =    10.16s Waiting 3.0s for "cancel-download" Button to exist
+    t =    11.19s     Checking `Expect predicate `existsNoRetry == 1` for object "cancel-download" Button`
+    t =    11.19s         Checking existence of `"cancel-download" Button`
+    t =    11.31s Tear Down
+    t =    13.48s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRunCancelWorkflow]' passed (33.503 seconds).
+Test Suite 'YTDownloaderBarUITests' passed at 2026-02-18 00:05:38.172.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 122.023 (122.062) seconds
+Test Suite 'YTDownloaderBarUITests.xctest' passed at 2026-02-18 00:05:38.175.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 122.023 (122.065) seconds
+Test Suite 'Selected tests' passed at 2026-02-18 00:05:38.176.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 122.023 (122.067) seconds
+2026-02-18 00:05:38.937 xcodebuild[21165:1793140] [MT] IDETestOperationsObserverDebug: 133.471 elapsed -- Testing started completed.
+2026-02-18 00:05:38.938 xcodebuild[21165:1793140] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-18 00:05:38.938 xcodebuild[21165:1793140] [MT] IDETestOperationsObserverDebug: 133.471 sec, +133.471 sec -- end
 
 Test session results, code coverage, and logs:
-	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.17_23-58-15-+0200.xcresult
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.18_00-03-13-+0200.xcresult
 
-** TEST FAILED **
+** TEST SUCCEEDED **
 
 Testing started

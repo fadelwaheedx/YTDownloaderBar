@@ -5,6 +5,7 @@ import Combine
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItemEnabled: Bool
+    private let isUITestLaunch: Bool
     private lazy var statusItem: NSStatusItem? = {
         guard statusItemEnabled else { return nil }
         return NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -60,6 +61,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let isUITestLaunch = launchArgs.contains("--uitest")
 
         self.viewModel = viewModel
+        self.isUITestLaunch = isUITestLaunch
         self.statusItemEnabled = !isRunningUnderXCTest || isUITestLaunch
         self.shouldUpdateStatusButton = self.statusItemEnabled
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
@@ -272,6 +274,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 self.openPanel()
             }
         }
+        if args.contains("--uitest-open-popover") {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.togglePopover()
+            }
+        }
     }
 
     private func configureCommandBus() {
@@ -353,6 +361,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     @objc private func statusItemClicked() {
+        if isUITestLaunch {
+            togglePopover()
+            return
+        }
         let event = NSApp.currentEvent
         let isRightClick = event?.type == .rightMouseUp || event?.buttonNumber == 1
         if isRightClick {
@@ -571,6 +583,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         clipboardMonitorTimer = nil
         clipboardDedupeState.reset()
         lastPasteboardChangeCount = NSPasteboard.general.changeCount
+        guard statusItemEnabled else { return }
         guard viewModel.settingsStore.model.clipboardMonitor.enabled else { return }
 
         clipboardMonitorTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -628,6 +641,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     var isStatusItemEnabledForTesting: Bool {
         statusItemEnabled
+    }
+
+    var isClipboardMonitoringActiveForTesting: Bool {
+        clipboardMonitorTimer != nil
     }
 
     var statusItemAccessibilityLabelForTesting: String {

@@ -89,6 +89,7 @@ final class StatusBarControllerTests: XCTestCase {
         var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
 
         XCTAssertEqual(controller?.isStatusItemEnabledForTesting, false)
+        XCTAssertEqual(controller?.isClipboardMonitoringActiveForTesting, false)
 
         controller = nil
     }
