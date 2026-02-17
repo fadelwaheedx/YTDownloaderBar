@@ -90,13 +90,11 @@ final class CommandBuilderTests: XCTestCase {
 
         let plan = CommandBuilder().build(job: job, tools: tools)
         XCTAssertTrue(plan.args.contains("--yes-playlist"))
-        XCTAssertTrue(plan.args.contains("--playlist-start"))
-        XCTAssertTrue(plan.args.contains("300"))
-        XCTAssertTrue(plan.args.contains("--playlist-end"))
-        XCTAssertTrue(plan.args.contains("350"))
+        XCTAssertTrue(plan.args.contains("--playlist-items"))
+        XCTAssertTrue(plan.args.contains("300-350"))
     }
 
-    func testPlaylistRangeWithoutEndOmitsPlaylistEndArg() {
+    func testPlaylistRangeWithoutEndFallsBackToSingleItemRange() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
             ffmpeg: nil,
@@ -108,8 +106,8 @@ final class CommandBuilderTests: XCTestCase {
         job.playlistEnd = nil
 
         let plan = CommandBuilder().build(job: job, tools: tools)
-        XCTAssertTrue(plan.args.contains("--playlist-start"))
-        XCTAssertFalse(plan.args.contains("--playlist-end"))
+        XCTAssertTrue(plan.args.contains("--playlist-items"))
+        XCTAssertTrue(plan.args.contains("1-1"))
     }
 
     func testCookiesDisableYoutubeClientOverride() {
@@ -250,7 +248,36 @@ final class CommandBuilderTests: XCTestCase {
         let plan = CommandBuilder().build(job: job, tools: tools)
 
         XCTAssertTrue(plan.args.contains("--progress-template"))
-        XCTAssertTrue(plan.args.contains("download:%(progress)j\\n"))
+        XCTAssertTrue(plan.args.contains("download:dl=%(progress.downloaded_bytes)s:tot=%(progress.total_bytes)s:eta=%(progress.eta)s:spd=%(progress.speed)s:pc=%(progress._percent_str)s"))
+    }
+
+    func testPlanAddsNodeAndRemoteEJSFlags() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        let job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+
+        XCTAssertTrue(plan.args.contains("--js-runtimes"))
+        XCTAssertTrue(plan.args.contains("node"))
+        XCTAssertTrue(plan.args.contains("--remote-components"))
+        XCTAssertTrue(plan.args.contains("ejs:github"))
+    }
+
+    func testPlaylistJobsIncludeDownloadArchive() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://www.youtube.com/playlist?list=UU_x5XG1OV2P6uZZ5FSM9Ttw"])
+        job.playlistMode = .full
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        XCTAssertTrue(plan.args.contains("--download-archive"))
     }
 
     func testPlanAddsFFmpegProgressArgs() {

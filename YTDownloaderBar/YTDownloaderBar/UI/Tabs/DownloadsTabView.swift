@@ -4,30 +4,45 @@ import AppKit
 struct DownloadsTabView: View {
     @ObservedObject var viewModel: AppViewModel
     @Binding var urlText: String
+    @State private var showAdvancedOptions = false
+    @State private var showAuthAdvanced = false
+    @State private var forcePlaylistUI = false
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
         let inputAnalysis = viewModel.urlInputAnalysis(raw: urlText)
+        let visibility = viewModel.panelVisibility(
+            showAdvanced: showAdvancedOptions,
+            showAuthAdvanced: showAuthAdvanced,
+            forcePlaylistUI: forcePlaylistUI
+        )
 
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             sectionHeader(title: "Input", subtitle: "Paste links and trigger quick runs")
-            quickRunCard(inputAnalysis: inputAnalysis)
+            quickRunCard(inputAnalysis: inputAnalysis, settings: settings)
+            siteCapabilityCard(settings: settings, visibility: visibility)
             smartPresetsCard
 
             sectionHeader(title: "Live Queue", subtitle: "Current work and retries")
             queueCard
 
             sectionHeader(title: "Diagnostics & Actions", subtitle: "Blocked links, recovery, and output controls")
-            blockedLaneCard(inputAnalysis: inputAnalysis)
+            blockedLaneCard(inputAnalysis: inputAnalysis, settings: settings)
 
             if let category = viewModel.lastErrorCategory, let message = viewModel.lastErrorMessage {
                 lastErrorCard(category: category, message: message)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
-            mediaCard(settings: settings)
-            playlistAndSubtitlesCard(settings: settings)
-            performanceCard(settings: settings)
+            if visibility.showFormatPanel {
+                mediaCard(settings: settings)
+            }
+            if visibility.showPlaylistPanel || visibility.showSubtitlesPanel {
+                playlistAndSubtitlesCard(settings: settings, visibility: visibility)
+            }
+            if visibility.showNetworkPanel {
+                performanceCard(settings: settings, visibility: visibility)
+            }
             outputCard(settings: settings)
         }
         .onAppear {
@@ -51,8 +66,22 @@ struct DownloadsTabView: View {
         }
     }
 
-    private func quickRunCard(inputAnalysis: URLInputAnalysis) -> some View {
+    private func quickRunCard(inputAnalysis: URLInputAnalysis, settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Quick Run", subtitle: "Muscle-memory lane: input, verify, run, cancel") {
+            Picker("Mode", selection: settings.appMode) {
+                Text("Simple").tag(AppMode.casual)
+                Text("Pro").tag(AppMode.pro)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("downloads-mode-picker")
+
+            Picker("Start behavior", selection: settings.jobStartPolicy) {
+                Text("Auto-start").tag(JobStartPolicy.autoAfterValidation)
+                Text("Manual queue").tag(JobStartPolicy.manual)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("start-policy-picker")
+
             TextEditor(text: $urlText)
                 .font(DS.Typography.body)
                 .frame(minHeight: 90)
@@ -114,11 +143,11 @@ struct DownloadsTabView: View {
                     urlText = NSPasteboard.general.string(forType: .string) ?? ""
                     viewModel.syncInputAnalysis(raw: urlText)
                 }
-                Button("Start Download") {
+                Button(settings.jobStartPolicy.wrappedValue == .manual ? "Add to Queue" : "Start Download") {
                     let urls = URLParser.split(raw: urlText)
                     viewModel.startDownload(urls: urls)
                 }
-                .disabled(inputAnalysis.readyLinks.isEmpty)
+                .disabled(inputAnalysis.readyLinks.isEmpty || viewModel.largePlaylistConfirmationRequired)
                 .accessibilityIdentifier("start-download")
                 Spacer()
                 if viewModel.downloadUIState.phase == .canceling {
@@ -190,6 +219,93 @@ struct DownloadsTabView: View {
                 .font(DS.Typography.caption)
                 .foregroundStyle(DS.Colors.secondaryText)
                 .accessibilityIdentifier("preset-arg-summary")
+        }
+    }
+
+    private func siteCapabilityCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
+        let cap = viewModel.siteCapabilities
+        return DSSectionCard(title: "Site & Flow", subtitle: "Detected capabilities and what will happen") {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text("Detected site: \(cap.siteName ?? "Unknown")")
+                        .font(DS.Typography.sectionTitle)
+                    Text("Domain: \(cap.domain ?? "Unknown")")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                }
+                Spacer()
+                if viewModel.preflightInProgress {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    DSBadge(
+                        text: cap.confidence.rawValue.capitalized,
+                        color: cap.confidence == .high ? DS.Colors.success : DS.Colors.warning
+                    )
+                }
+            }
+            .accessibilityIdentifier("site-card")
+
+            capabilityChipsRow(capabilities: cap)
+
+            Text("What will happen: \(viewModel.whatWillHappenSummary)")
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+                .accessibilityIdentifier("what-will-happen")
+
+            if let warning = viewModel.largePlaylistWarningText {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    DSBadge(text: warning, color: DS.Colors.warning)
+                        .accessibilityIdentifier("large-playlist-warning")
+                    HStack {
+                        Button("Download All") {
+                            viewModel.confirmLargePlaylistDownload()
+                        }
+                        .accessibilityIdentifier("confirm-large-playlist")
+                        Button("Use Range") {
+                            settings.playlistMode.wrappedValue = .range
+                            settings.playlistStart.wrappedValue = settings.playlistStart.wrappedValue ?? 1
+                        }
+                        .accessibilityIdentifier("large-playlist-use-range")
+                        Spacer()
+                    }
+                }
+            }
+
+            if visibility.showAdvancedDrawer {
+                Toggle("Show advanced options", isOn: $showAdvancedOptions)
+                    .accessibilityIdentifier("show-advanced-options")
+                if showAdvancedOptions {
+                    Toggle("Force playlist panel", isOn: $forcePlaylistUI)
+                        .accessibilityIdentifier("force-playlist-ui")
+                    Toggle("Show authentication panel", isOn: $showAuthAdvanced)
+                        .accessibilityIdentifier("show-auth-advanced")
+                }
+            }
+        }
+    }
+
+    private func capabilityChipsRow(capabilities: SiteCapabilitySnapshot) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DS.Spacing.xs) {
+                if capabilities.hasFormats { DSBadge(text: "Formats", color: DS.Colors.primaryAccent) }
+                if capabilities.hasSubtitles || capabilities.hasAutoCaptions { DSBadge(text: "Subtitles", color: DS.Colors.primaryAccent) }
+                if capabilities.hasChapters { DSBadge(text: "Chapters", color: DS.Colors.primaryAccent) }
+                if capabilities.hasThumbnails { DSBadge(text: "Thumbnails", color: DS.Colors.primaryAccent) }
+                if capabilities.isPlaylistDetected { DSBadge(text: "Playlist", color: DS.Colors.primaryAccent) }
+                if capabilities.isLive { DSBadge(text: "Live", color: DS.Colors.warning) }
+                if capabilities.authLikelyRequired { DSBadge(text: "Login", color: DS.Colors.warning) }
+                if !capabilities.hasFormats &&
+                    !capabilities.hasSubtitles &&
+                    !capabilities.hasAutoCaptions &&
+                    !capabilities.hasChapters &&
+                    !capabilities.hasThumbnails &&
+                    !capabilities.isPlaylistDetected &&
+                    !capabilities.isLive &&
+                    !capabilities.authLikelyRequired {
+                    DSBadge(text: "No capabilities detected yet", color: DS.Colors.secondaryText)
+                }
+            }
         }
     }
 
@@ -271,17 +387,27 @@ struct DownloadsTabView: View {
         }
     }
 
-    private func blockedLaneCard(inputAnalysis: URLInputAnalysis) -> some View {
+    private func blockedLaneCard(inputAnalysis: URLInputAnalysis, settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Blocked", subtitle: "Adult-content guardrail lane") {
+            Picker("Safety Mode", selection: settings.safetyMode) {
+                Text("Off").tag(SafetyMode.off)
+                Text("Balanced").tag(SafetyMode.balanced)
+                Text("Strict").tag(SafetyMode.strictAllowlistOnly)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("safety-mode-picker")
+
             HStack(spacing: DS.Spacing.sm) {
-                DSBadge(text: "\(inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
-                Text("Reason: Adult domain/content policy")
+                DSBadge(text: "\(settings.safetyMode.wrappedValue == .off ? 0 : inputAnalysis.blockedLinks.count) blocked", color: DS.Colors.danger)
+                Text("Reason: Domain/content policy")
                     .font(DS.Typography.caption)
                     .foregroundStyle(DS.Colors.secondaryText)
                 Spacer()
             }
 
-            if inputAnalysis.blockedLinks.isEmpty {
+            if settings.safetyMode.wrappedValue == .off {
+                DSHelperText(text: "Safety mode is off. Blocked entries are allowed.")
+            } else if inputAnalysis.blockedLinks.isEmpty {
                 DSHelperText(text: "No adult URLs are currently blocked in the input lane.")
             } else {
                 ScrollView {
@@ -331,6 +457,13 @@ struct DownloadsTabView: View {
                             urlText = ""
                         }
                         viewModel.syncInputAnalysis(raw: urlText)
+                    }
+
+                    if settings.safetyMode.wrappedValue == .balanced {
+                        Button("Request Override") {
+                            viewModel.requestBalancedOverrideOnce()
+                        }
+                        .accessibilityIdentifier("request-balanced-override")
                     }
 
                     Spacer()
@@ -390,43 +523,48 @@ struct DownloadsTabView: View {
         }
     }
 
-    private func playlistAndSubtitlesCard(settings: Binding<SettingsModel>) -> some View {
-        DSSectionCard(title: "Playlist and Subtitles", subtitle: "Scope and caption options") {
-            Picker("Playlist Mode", selection: settings.playlistMode) {
-                Text("Single").tag(PlaylistMode.single)
-                Text("Full Playlist").tag(PlaylistMode.full)
-                Text("Range").tag(PlaylistMode.range)
-            }
-            .pickerStyle(.segmented)
+    private func playlistAndSubtitlesCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
+        DSSectionCard(title: "Playlist & Captions", subtitle: "Scope and subtitle controls") {
+            if visibility.showPlaylistPanel {
+                Picker("Playlist Mode", selection: settings.playlistMode) {
+                    Text("Single").tag(PlaylistMode.single)
+                    Text("Full Playlist").tag(PlaylistMode.full)
+                    Text("Range").tag(PlaylistMode.range)
+                }
+                .pickerStyle(.segmented)
 
-            if settings.playlistMode.wrappedValue == .range {
-                Stepper("Start: \(settings.playlistStart.wrappedValue ?? 1)", value: Binding(
-                    get: { settings.playlistStart.wrappedValue ?? 1 },
-                    set: { settings.playlistStart.wrappedValue = $0 }
-                ), in: 1...10000)
-                TextField("End (optional)", text: Binding(
-                    get: { settings.playlistEnd.wrappedValue.map(String.init) ?? "" },
-                    set: { settings.playlistEnd.wrappedValue = Int($0) }
-                ))
+                if settings.playlistMode.wrappedValue == .range {
+                    Stepper("Start: \(settings.playlistStart.wrappedValue ?? 1)", value: Binding(
+                        get: { settings.playlistStart.wrappedValue ?? 1 },
+                        set: { settings.playlistStart.wrappedValue = $0 }
+                    ), in: 1...10000)
+                    TextField("End (optional)", text: Binding(
+                        get: { settings.playlistEnd.wrappedValue.map(String.init) ?? "" },
+                        set: { settings.playlistEnd.wrappedValue = Int($0) }
+                    ))
+                }
             }
 
-            Picker("Subtitle Mode", selection: settings.subtitleMode) {
-                Text("None").tag(SubtitleMode.none)
-                Text("Auto").tag(SubtitleMode.auto)
-                Text("All").tag(SubtitleMode.all)
-            }
-            .pickerStyle(.segmented)
+            if visibility.showSubtitlesPanel {
+                Divider()
+                Picker("Subtitle Mode", selection: settings.subtitleMode) {
+                    Text("None").tag(SubtitleMode.none)
+                    Text("Auto").tag(SubtitleMode.auto)
+                    Text("All").tag(SubtitleMode.all)
+                }
+                .pickerStyle(.segmented)
 
-            if settings.subtitleMode.wrappedValue == .auto {
-                TextField("Subtitle language code", text: Binding(
-                    get: { settings.subtitleLanguage.wrappedValue ?? "en" },
-                    set: { settings.subtitleLanguage.wrappedValue = $0 }
-                ))
+                if settings.subtitleMode.wrappedValue == .auto {
+                    TextField("Subtitle language code", text: Binding(
+                        get: { settings.subtitleLanguage.wrappedValue ?? "en" },
+                        set: { settings.subtitleLanguage.wrappedValue = $0 }
+                    ))
+                }
             }
         }
     }
 
-    private func performanceCard(settings: Binding<SettingsModel>) -> some View {
+    private func performanceCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
         DSSectionCard(title: "Performance", subtitle: "Parallelism and limits") {
             Picker("Profile", selection: settings.performanceProfile) {
                 Text("Balanced").tag(PerformanceProfile.balanced)
@@ -438,7 +576,9 @@ struct DownloadsTabView: View {
             if settings.performanceProfile.wrappedValue == .custom {
                 Stepper("Fragments: \(settings.fragments.wrappedValue)", value: settings.fragments, in: 1...32)
                 Stepper("Parallel downloads: \(settings.concurrentDownloads.wrappedValue)", value: settings.concurrentDownloads, in: 1...12)
-                Stepper("aria2c connections: \(settings.aria2cConnections.wrappedValue)", value: settings.aria2cConnections, in: 1...16)
+                if visibility.showAria2Toggle {
+                    Stepper("aria2c connections: \(settings.aria2cConnections.wrappedValue)", value: settings.aria2cConnections, in: 1...16)
+                }
                 TextField("Rate limit (e.g. 1M or 500K)", text: Binding(
                     get: { settings.rateLimit.wrappedValue ?? "" },
                     set: { settings.rateLimit.wrappedValue = $0.isEmpty ? nil : $0 }

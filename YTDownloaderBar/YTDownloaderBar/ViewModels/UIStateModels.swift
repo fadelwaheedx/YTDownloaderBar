@@ -88,3 +88,44 @@ struct LocalRecommendation: Equatable {
     let reason: String
     let sampleSize: Int
 }
+
+struct PanelVisibilityInput: Equatable {
+    var mode: AppMode
+    var capabilities: SiteCapabilitySnapshot
+    var showAdvanced: Bool
+    var showAuthAdvanced: Bool
+    var forcePlaylistUI: Bool
+    var hasAria2c: Bool
+}
+
+struct PanelVisibility: Equatable {
+    let showSiteCard: Bool
+    let showPlaylistPanel: Bool
+    let showAdvancedDrawer: Bool
+    let showFormatPanel: Bool
+    let showSubtitlesPanel: Bool
+    let showChaptersPanel: Bool
+    let showMetadataPanel: Bool
+    let showLivePanel: Bool
+    let showAuthPanel: Bool
+    let showNetworkPanel: Bool
+    let showAria2Toggle: Bool
+
+    init(input: PanelVisibilityInput) {
+        let cap = input.capabilities
+        let isPro = input.mode == .pro
+        let advancedEnabled = isPro && input.showAdvanced
+
+        showSiteCard = true
+        showPlaylistPanel = cap.isPlaylistDetected || (isPro && input.forcePlaylistUI)
+        showAdvancedDrawer = isPro
+        showFormatPanel = advancedEnabled && cap.hasFormats
+        showSubtitlesPanel = advancedEnabled && (cap.hasSubtitles || cap.hasAutoCaptions)
+        showChaptersPanel = advancedEnabled && cap.hasChapters
+        showMetadataPanel = (isPro && advancedEnabled && (cap.hasThumbnails || cap.hasMetadataFields)) || (!isPro && (cap.hasThumbnails || cap.hasMetadataFields))
+        showLivePanel = cap.isLive
+        showAuthPanel = isPro && (cap.authLikelyRequired || input.showAuthAdvanced)
+        showNetworkPanel = advancedEnabled
+        showAria2Toggle = advancedEnabled && input.hasAria2c
+    }
+}

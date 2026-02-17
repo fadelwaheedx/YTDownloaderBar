@@ -33,6 +33,10 @@ final class QueueScheduler {
         try store.updateState(jobID: jobID, state: .preparing, lastError: nil)
     }
 
+    func markFetchingInfo(jobID: UUID) throws {
+        try store.updateState(jobID: jobID, state: .fetchingInfo, lastError: nil)
+    }
+
     func markDownloading(jobID: UUID) throws {
         try store.updateState(jobID: jobID, state: .downloading, lastError: nil)
     }
@@ -57,6 +61,10 @@ final class QueueScheduler {
         try store.updateState(jobID: jobID, state: .canceled, lastError: nil)
     }
 
+    func markBlocked(jobID: UUID, message: String) throws {
+        try store.updateState(jobID: jobID, state: .blocked, lastError: message)
+    }
+
     func incrementAttempt(jobID: UUID) throws {
         try store.incrementAttempt(jobID: jobID)
     }
@@ -65,7 +73,7 @@ final class QueueScheduler {
         switch state {
         case .queued:
             return .queued
-        case .preparing, .downloading, .postprocessing:
+        case .fetchingInfo, .preparing, .downloading, .postprocessing:
             // In-progress persisted states are resumed as queued on next launch.
             return .queued
         case .completed:
@@ -74,6 +82,8 @@ final class QueueScheduler {
             return .failed
         case .canceled:
             return .canceled
+        case .blocked:
+            return .failed
         }
     }
 }

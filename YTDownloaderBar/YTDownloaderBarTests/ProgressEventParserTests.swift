@@ -43,6 +43,19 @@ final class ProgressEventParserTests: XCTestCase {
         XCTAssertEqual(payload.speed, "1.4x")
     }
 
+    func testParsesDownloadProgressKeyValueTemplateLine() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "download:dl=123:tot=456:eta=7:spd=1024:pc=12.5%\\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .download(let payload) = events[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 12.5)
+        XCTAssertEqual(payload.speed, "1024")
+        XCTAssertEqual(payload.eta, "7")
+    }
+
     func testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix() {
         let parser = ProgressEventParser()
         let events = parser.append(chunk: "[ffmpeg] out_time_ms=5000000\\n")

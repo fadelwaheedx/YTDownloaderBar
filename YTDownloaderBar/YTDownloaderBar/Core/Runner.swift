@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Darwin
 
 final class Runner: ObservableObject {
     enum ActivityPhase: String {
@@ -54,8 +55,21 @@ final class Runner: ObservableObject {
             }
             return
         }
-        allTrackedProcesses().forEach { proc in
-            if proc.isRunning { proc.terminate() }
+        let tracked = allTrackedProcesses()
+        tracked.forEach { proc in
+            if proc.isRunning { proc.interrupt() }
+        }
+        executionQueue.asyncAfter(deadline: .now() + 1.2) {
+            tracked.forEach { proc in
+                if proc.isRunning { proc.terminate() }
+            }
+        }
+        executionQueue.asyncAfter(deadline: .now() + 2.2) {
+            tracked.forEach { proc in
+                if proc.isRunning {
+                    kill(proc.processIdentifier, SIGKILL)
+                }
+            }
         }
     }
 
@@ -109,6 +123,7 @@ final class Runner: ObservableObject {
         let process = Process()
         process.executableURL = tools.ytDlp
         process.arguments = args
+        process.environment = processEnvironment(for: tools)
         let pipe = Pipe()
         let readHandle = pipe.fileHandleForReading
         let sourceID = ObjectIdentifier(readHandle)
@@ -183,6 +198,7 @@ final class Runner: ObservableObject {
         let fetch = Process()
         fetch.executableURL = tools.ytDlp
         fetch.arguments = plan.flatPlaylistArgs + ["--"] + job.urls
+        fetch.environment = processEnvironment(for: tools)
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
         fetch.standardOutput = stdoutPipe
@@ -328,6 +344,7 @@ final class Runner: ObservableObject {
         let proc = Process()
         proc.executableURL = tools.ytDlp
         proc.arguments = args
+        proc.environment = processEnvironment(for: tools)
         let pipe = Pipe()
         proc.standardOutput = pipe
         proc.standardError = pipe
@@ -547,6 +564,22 @@ final class Runner: ObservableObject {
         let workers = workerProcesses
         controlLock.unlock()
         return [current, fetch].compactMap { $0 } + workers
+    }
+
+    private func processEnvironment(for tools: ToolPaths) -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        var pathSegments = [String]()
+        pathSegments.append(tools.ytDlp.deletingLastPathComponent().path)
+        if let ffmpeg = tools.ffmpeg {
+            pathSegments.append(ffmpeg.deletingLastPathComponent().path)
+        }
+        if let aria2c = tools.aria2c {
+            pathSegments.append(aria2c.deletingLastPathComponent().path)
+        }
+        let uniqueSegments = Array(NSOrderedSet(array: pathSegments.compactMap { $0.isEmpty ? nil : $0 })) as? [String] ?? []
+        let existingPATH = env["PATH"] ?? ""
+        env["PATH"] = (uniqueSegments + [existingPATH]).joined(separator: ":")
+        return env
     }
 
     private func looksLikePostProcessing(_ line: String) -> Bool {

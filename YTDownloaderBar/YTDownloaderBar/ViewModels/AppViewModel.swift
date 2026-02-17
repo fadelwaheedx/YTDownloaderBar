@@ -22,6 +22,9 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var engineVersion: String = "system"
     @Published private(set) var engineUpdateStatus: String = "Not checked"
     @Published private(set) var engineUpdateConfigured: Bool = true
+    @Published private(set) var siteCapabilities: SiteCapabilitySnapshot = .unknown
+    @Published private(set) var preflightInProgress: Bool = false
+    @Published private(set) var largePlaylistConfirmationRequired: Bool = false
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -38,6 +41,7 @@ final class AppViewModel: ObservableObject {
     private let nowProvider: () -> Date
     private let automaticEngineChecksEnabled: Bool
     private let usesDefaultEngineUpdater: Bool
+    private let preflightService: SitePreflighting
 
     private var toolPaths: ToolPaths?
     private var installProcess: Process?
@@ -48,6 +52,10 @@ final class AppViewModel: ObservableObject {
     private var pendingEngineRelease: EngineReleaseDescriptor?
     private var pendingEngineChannel: EngineChannel?
     private var activeQueueID: UUID?
+    private var preflightTask: Task<Void, Never>?
+    private var preflightURLToken: String?
+    private var hasConfirmedLargePlaylistStart = false
+    private var allowBalancedOverrideForNextStart = false
     private var stopQueueAfterCurrent = false
     private var cancellables = Set<AnyCancellable>()
     private var hasPersistedPostProcessingForActiveJob = false
@@ -72,6 +80,7 @@ final class AppViewModel: ObservableObject {
         shortcutService: ShortcutService = ShortcutService(),
         appUpdateService: AppUpdateService? = nil,
         engineUpdateService: EngineUpdating? = nil,
+        preflightService: SitePreflighting = SitePreflightService(),
         enableAutomaticEngineChecks: Bool = true,
         jobStore: DownloadJobStore? = nil,
         nowProvider: @escaping () -> Date = Date.init,
@@ -99,6 +108,7 @@ final class AppViewModel: ObservableObject {
         self.automaticEngineChecksEnabled = enableAutomaticEngineChecks
         self.usesDefaultEngineUpdater = engineUpdateService == nil
         self.engineUpdateService = engineUpdateService ?? AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
+        self.preflightService = preflightService
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
         self.appUpdateStatus = resolvedAppUpdateService.availabilityDescription
@@ -128,6 +138,10 @@ final class AppViewModel: ObservableObject {
            self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
             triggerEngineUpdateCheck()
         }
+    }
+
+    deinit {
+        preflightTask?.cancel()
     }
 
     var installerUIState: InstallerUIState {
@@ -270,7 +284,7 @@ final class AppViewModel: ObservableObject {
             )
         }
 
-        let blockedCount = latestInputAnalysis.blockedLinks.count
+        let blockedCount = settingsStore.model.safetyMode == .off ? 0 : latestInputAnalysis.blockedLinks.count
         if blockedCount > 0 {
             let suffix = blockedCount == 1 ? "URL" : "URLs"
             let canRecover = !latestInputAnalysis.readyLinks.isEmpty
@@ -300,6 +314,57 @@ final class AppViewModel: ObservableObject {
             return "No local recommendation available."
         }
         return "Suggested \(localRecommendation.preset.title), \(localRecommendation.mediaType == .audioOnly ? "audio-only" : "video+audio"), based on \(localRecommendation.sampleSize) local jobs."
+    }
+
+    var whatWillHappenSummary: String {
+        if preflightInProgress {
+            return "Inspecting URL capabilities..."
+        }
+        if siteCapabilities.isLive {
+            return "Live stream"
+        }
+        if siteCapabilities.isPlaylistDetected {
+            let countPart: String
+            if let count = siteCapabilities.playlistCount {
+                countPart = "\(count) items"
+            } else {
+                countPart = "unknown size"
+            }
+            switch settingsStore.model.playlistMode {
+            case .single:
+                return "Playlist detected (\(countPart)) - Single item"
+            case .full:
+                return "Playlist detected (\(countPart)) - Full playlist"
+            case .range:
+                let start = max(1, settingsStore.model.playlistStart ?? 1)
+                let end = max(start, settingsStore.model.playlistEnd ?? start)
+                return "Playlist detected (\(countPart)) - Range \(start)-\(end)"
+            }
+        }
+        return "Single video"
+    }
+
+    var largePlaylistWarningText: String? {
+        guard siteCapabilities.isPlaylistDetected, settingsStore.model.playlistMode == .full, let count = siteCapabilities.playlistCount else {
+            return nil
+        }
+        if count > 200 {
+            return "Very large playlist (\(count) items). Confirm before starting."
+        }
+        if count > 50 {
+            return "Large playlist (\(count) items). Consider using range mode."
+        }
+        return nil
+    }
+
+    func confirmLargePlaylistDownload() {
+        hasConfirmedLargePlaylistStart = true
+        updateLargePlaylistRequirement()
+    }
+
+    func requestBalancedOverrideOnce() {
+        guard settingsStore.model.safetyMode == .balanced else { return }
+        allowBalancedOverrideForNextStart = true
     }
 
     @discardableResult
@@ -345,7 +410,57 @@ final class AppViewModel: ObservableObject {
     }
 
     func syncInputAnalysis(raw: String) {
-        latestInputAnalysis = URLParser.analyze(raw: raw)
+        let analysis = URLParser.analyze(raw: raw)
+        if analysis.readyLinks.first != preflightURLToken {
+            hasConfirmedLargePlaylistStart = false
+        }
+        latestInputAnalysis = analysis
+        triggerPreflightIfNeeded(for: analysis)
+        updateLargePlaylistRequirement()
+    }
+
+    private func triggerPreflightIfNeeded(for analysis: URLInputAnalysis) {
+        guard let firstURL = analysis.readyLinks.first else {
+            preflightTask?.cancel()
+            preflightTask = nil
+            preflightURLToken = nil
+            preflightInProgress = false
+            siteCapabilities = .unknown
+            largePlaylistConfirmationRequired = false
+            return
+        }
+        guard firstURL != preflightURLToken || siteCapabilities.confidence == .unknown else {
+            return
+        }
+        preflightTask?.cancel()
+        preflightURLToken = firstURL
+        preflightInProgress = true
+
+        let scanned = toolLocator.scan()
+        let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+        let ytDlpURL = FileManager.default.isExecutableFile(atPath: managedURL.path) ? managedURL : scanned.ytDlp
+        preflightTask = Task { [weak self] in
+            guard let self else { return }
+            let snapshot = await preflightService.probe(url: firstURL, ytDlpURL: ytDlpURL)
+            await MainActor.run {
+                guard self.preflightURLToken == firstURL else { return }
+                self.siteCapabilities = snapshot
+                self.preflightInProgress = false
+                if snapshot.isPlaylistDetected, self.settingsStore.model.playlistMode == .single {
+                    self.settingsStore.model.playlistMode = .full
+                }
+                self.updateLargePlaylistRequirement()
+            }
+        }
+    }
+
+    private func updateLargePlaylistRequirement() {
+        let playlistCount = siteCapabilities.playlistCount ?? 0
+        largePlaylistConfirmationRequired =
+            siteCapabilities.isPlaylistDetected &&
+            settingsStore.model.playlistMode == .full &&
+            playlistCount > 50 &&
+            !hasConfirmedLargePlaylistStart
     }
 
     func startDownload(urls: [String]) {
@@ -359,12 +474,18 @@ final class AppViewModel: ObservableObject {
 
         let analysis = URLParser.analyze(tokens: urls)
         latestInputAnalysis = analysis
-        guard !analysis.readyLinks.isEmpty else {
-            if !analysis.blockedLinks.isEmpty && analysis.invalidLinks.isEmpty {
+        triggerPreflightIfNeeded(for: analysis)
+        updateLargePlaylistRequirement()
+        let bypassBlocked = settingsStore.model.safetyMode == .off || allowBalancedOverrideForNextStart
+        let effectiveBlockedLinks = bypassBlocked ? [] : analysis.blockedLinks
+        let effectiveReadyLinks = analysis.readyLinks + (bypassBlocked ? analysis.blockedLinks : [])
+
+        guard !effectiveReadyLinks.isEmpty else {
+            if !effectiveBlockedLinks.isEmpty && analysis.invalidLinks.isEmpty {
                 pendingInteractionEvent = .showMissingDependency(
                     message: "All URLs are blocked. Adult-content websites are blocked in this app. Enter non-adult http(s) URLs."
                 )
-            } else if analysis.blockedLinks.isEmpty {
+            } else if effectiveBlockedLinks.isEmpty {
                 pendingInteractionEvent = .showMissingDependency(
                     message: "No valid URLs found. Enter at least one valid http(s) URL."
                 )
@@ -376,15 +497,23 @@ final class AppViewModel: ObservableObject {
             return
         }
 
-        if !analysis.invalidLinks.isEmpty || !analysis.blockedLinks.isEmpty {
+        if !analysis.invalidLinks.isEmpty || !effectiveBlockedLinks.isEmpty {
             pendingInteractionEvent = .confirmInvalidURLs
+            return
+        }
+        if largePlaylistConfirmationRequired {
+            pendingInteractionEvent = .showMissingDependency(
+                message: largePlaylistWarningText ?? "Large playlist confirmation is required before starting."
+            )
             return
         }
         do {
             let tools = try toolLocator.locate()
             let preferredTools = applyManagedEnginePreference(tools: tools)
             self.toolPaths = preferredTools
-            enqueue(urls: analysis.readyLinks, tools: preferredTools)
+            let autoStart = settingsStore.model.jobStartPolicy == .autoAfterValidation
+            enqueue(urls: effectiveReadyLinks, tools: preferredTools, autoStart: autoStart)
+            allowBalancedOverrideForNextStart = false
         } catch {
             lastErrorMessage = error.localizedDescription
             lastErrorCategory = .missingTool
@@ -926,7 +1055,7 @@ final class AppViewModel: ObservableObject {
         switch state {
         case .queued:
             return .queued
-        case .preparing, .downloading, .postprocessing:
+        case .fetchingInfo, .preparing, .downloading, .postprocessing:
             // Persisted in-flight jobs are retried from queued on launch.
             return .queued
         case .completed:
@@ -935,6 +1064,8 @@ final class AppViewModel: ObservableObject {
             return .failed
         case .canceled:
             return .canceled
+        case .blocked:
+            return .failed
         }
     }
 
@@ -982,7 +1113,7 @@ final class AppViewModel: ObservableObject {
         return dir.appendingPathComponent("install.log")
     }
 
-    private func enqueue(urls: [String], tools: ToolPaths) {
+    private func enqueue(urls: [String], tools: ToolPaths, autoStart: Bool) {
         var queuedAny = false
         for url in urls {
             let incomingKey = URLParser.duplicateKey(for: url)
@@ -992,6 +1123,9 @@ final class AppViewModel: ObservableObject {
             }
             if alreadyQueued {
                 continue
+            }
+            if siteCapabilities.isPlaylistDetected && settingsStore.model.playlistMode == .single {
+                settingsStore.model.playlistMode = .full
             }
             let job = JobFactory.makeJob(urls: [url], settings: settingsStore.model)
             do {
@@ -1031,10 +1165,20 @@ final class AppViewModel: ObservableObject {
             queuedAny = true
         }
         if queuedAny {
-            stopQueueAfterCurrent = false
-            isQueuePaused = false
-            isQueueRunning = true
-            startNextQueuedJobIfNeeded()
+            if autoStart {
+                stopQueueAfterCurrent = false
+                isQueuePaused = false
+                settingsStore.model.pauseQueueAfterCurrent = false
+                isQueueRunning = true
+                startNextQueuedJobIfNeeded()
+            } else {
+                stopQueueAfterCurrent = true
+                isQueuePaused = true
+                settingsStore.model.pauseQueueAfterCurrent = true
+                if activeQueueID == nil {
+                    isQueueRunning = false
+                }
+            }
         }
     }
 
@@ -1068,6 +1212,15 @@ final class AppViewModel: ObservableObject {
                 if self.automaticEngineChecksEnabled, self.settingsStore.model.engineUpdatePolicy == .autoCheckPromptApply {
                     self.triggerEngineUpdateCheck()
                 }
+            }
+            .store(in: &cancellables)
+
+        settingsStore.$model
+            .map(\.playlistMode)
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.updateLargePlaylistRequirement()
             }
             .store(in: &cancellables)
     }
@@ -1134,6 +1287,7 @@ final class AppViewModel: ObservableObject {
             return
         }
         try? queueScheduler?.incrementAttempt(jobID: queueItemID)
+        try? queueScheduler?.markFetchingInfo(jobID: queueItemID)
         try? queueScheduler?.markPreparing(jobID: queueItemID)
         try? queueScheduler?.markDownloading(jobID: queueItemID)
 
@@ -1913,6 +2067,20 @@ extension AppViewModel {
         if let url = URL(string: "https://brew.sh") {
             NSWorkspace.shared.open(url)
         }
+    }
+
+    func panelVisibility(showAdvanced: Bool, showAuthAdvanced: Bool, forcePlaylistUI: Bool) -> PanelVisibility {
+        let scan = currentToolScan()
+        return PanelVisibility(
+            input: PanelVisibilityInput(
+                mode: settingsStore.model.appMode,
+                capabilities: siteCapabilities,
+                showAdvanced: showAdvanced,
+                showAuthAdvanced: showAuthAdvanced,
+                forcePlaylistUI: forcePlaylistUI,
+                hasAria2c: scan.aria2c != nil
+            )
+        )
     }
 
     private func missingInstallableTools() -> [String] {

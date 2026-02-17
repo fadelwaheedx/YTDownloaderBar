@@ -6,4 +6,11 @@ final class ModelsDefaultsTests: XCTestCase {
         XCTAssertTrue(ClipboardMonitorSettings.default.enabled)
         XCTAssertTrue(SettingsModel.default().clipboardMonitor.enabled)
     }
+
+    func testAppModeAndStartPolicyDefaults() {
+        let model = SettingsModel.default()
+        XCTAssertEqual(model.appMode, .casual)
+        XCTAssertEqual(model.jobStartPolicy, .autoAfterValidation)
+        XCTAssertEqual(model.safetyMode, .balanced)
+    }
 }

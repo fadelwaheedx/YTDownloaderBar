@@ -62,7 +62,26 @@ final class ProgressEventParser {
     func parse(line: String) -> ProgressEvent? {
         if line.hasPrefix("download:") {
             let raw = String(line.dropFirst("download:".count))
-            return .download(parseDownloadJSON(raw: raw, rawLine: line))
+            return .download(parseDownloadPayload(raw: raw, rawLine: line))
+        }
+        if line.hasPrefix("postprocess:") {
+            let raw = String(line.dropFirst("postprocess:".count))
+            let fields = parseColonSeparatedKeyValues(raw)
+            return .postProcess(
+                PostProcessProgressPayload(
+                    frame: nil,
+                    outTimeMS: nil,
+                    speed: nil,
+                    progress: fields["pc"] ?? fields["pp"],
+                    raw: line
+                )
+            )
+        }
+        if line.hasPrefix("retry:") {
+            return .metadata(line)
+        }
+        if line.hasPrefix("before_dl:") || line.hasPrefix("after_move:") {
+            return .metadata(line)
         }
         if line.hasPrefix("ffmpeg:") {
             let payload = FFmpegProgressParser.parse(line: String(line.dropFirst("ffmpeg:".count)))
@@ -81,6 +100,13 @@ final class ProgressEventParser {
             return .metadata(String(line.dropFirst("meta:".count)))
         }
         return .raw(line)
+    }
+
+    private func parseDownloadPayload(raw: String, rawLine: String) -> DownloadProgressPayload {
+        if raw.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
+            return parseDownloadJSON(raw: raw, rawLine: rawLine)
+        }
+        return parseDownloadKeyValue(raw: raw, rawLine: rawLine)
     }
 
     private func parseDownloadJSON(raw: String, rawLine: String) -> DownloadProgressPayload {
@@ -118,5 +144,40 @@ final class ProgressEventParser {
             fragmentCount: fragmentCount,
             rawLine: rawLine
         )
+    }
+
+    private func parseDownloadKeyValue(raw: String, rawLine: String) -> DownloadProgressPayload {
+        let fields = parseColonSeparatedKeyValues(raw)
+        let percent: Double?
+        if let rawPercent = fields["pc"] {
+            let trimmed = rawPercent
+                .replacingOccurrences(of: "%", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            percent = Double(trimmed)
+        } else {
+            percent = nil
+        }
+
+        return DownloadProgressPayload(
+            percent: percent,
+            speed: fields["spd"],
+            eta: fields["eta"],
+            fragmentIndex: nil,
+            fragmentCount: nil,
+            rawLine: rawLine
+        )
+    }
+
+    private func parseColonSeparatedKeyValues(_ raw: String) -> [String: String] {
+        var output: [String: String] = [:]
+        for token in raw.split(separator: ":") {
+            guard let equals = token.firstIndex(of: "=") else { continue }
+            let key = String(token[..<equals])
+            let value = String(token[token.index(after: equals)...])
+            if !key.isEmpty {
+                output[key] = value
+            }
+        }
+        return output
     }
 }

@@ -30,6 +30,11 @@ struct GeneralTabView: View {
             Toggle("Share minimal telemetry (opt-in)", isOn: settings.telemetryOptIn)
             DSHelperText(text: "Stores local-only counters for engine-update failures and diagnostics.")
 
+            Picker("Default start behavior", selection: settings.jobStartPolicy) {
+                Text("Auto-start downloads").tag(JobStartPolicy.autoAfterValidation)
+                Text("Manual queue start").tag(JobStartPolicy.manual)
+            }
+
             Toggle("Show onboarding on next launch", isOn: Binding(
                 get: { !viewModel.settingsStore.didCompleteOnboarding },
                 set: { viewModel.settingsStore.didCompleteOnboarding = !$0 }

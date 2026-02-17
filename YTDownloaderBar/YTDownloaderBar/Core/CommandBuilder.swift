@@ -57,13 +57,33 @@ final class CommandBuilder {
         var base = [String]()
         let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
+            "--js-runtimes", "node",
+            "--remote-components", "ejs:github",
+            "--newline",
+            "--progress",
+            "--no-color",
             "--add-metadata",
+            "--continue",
             "--concurrent-fragments", String(job.fragments),
-            "--progress-template", "download:%(progress)j\\n",
+            "--progress-template", "download:dl=%(progress.downloaded_bytes)s:tot=%(progress.total_bytes)s:eta=%(progress.eta)s:spd=%(progress.speed)s:pc=%(progress._percent_str)s",
+            "--progress-template", "postprocess:pp=%(progress.status)s:pc=%(progress._percent_str)s",
+            "--progress-template", "retry:rt=%(progress.status)s",
+            "--print", "before_dl:ID=%(id)s",
+            "--print", "before_dl:TITLE=%(title)s",
+            "--print", "after_move:FILE=%(filepath)s",
             "--print-json",
             "--postprocessor-args", "ffmpeg:-progress pipe:1 -nostats",
+            "--retries", "10",
+            "--fragment-retries", "10",
+            "--retry-sleep", "1:5:2",
+            "--socket-timeout", "20",
+            "--windows-filenames",
+            "--no-mtime",
             "-P", "temp:\(tempPath)"
         ])
+        if let ffmpegLocation = ffmpegLocation(for: tools) {
+            base.append(contentsOf: ["--ffmpeg-location", ffmpegLocation])
+        }
         applyOutputConflictPolicy(job: job, base: &base)
 
         if let rate = job.rateLimit, !rate.isEmpty {
@@ -127,8 +147,12 @@ final class CommandBuilder {
         case .full:
             playlistArgs.append("--yes-playlist")
         case .range:
-            playlistArgs.append(contentsOf: ["--yes-playlist", "--playlist-start", String(job.playlistStart ?? 1)])
-            if let end = job.playlistEnd { playlistArgs.append(contentsOf: ["--playlist-end", String(end)]) }
+            let start = max(1, job.playlistStart ?? 1)
+            let end = max(start, job.playlistEnd ?? start)
+            playlistArgs.append(contentsOf: ["--yes-playlist", "--playlist-items", "\(start)-\(end)"])
+        }
+        if job.playlistMode != .single {
+            playlistArgs.append(contentsOf: ["--download-archive", downloadArchivePath()])
         }
 
         let customArgs = tokenizeArguments(job.extraYtDlpArguments)
@@ -167,11 +191,11 @@ final class CommandBuilder {
     private func applyOutputConflictPolicy(job: DownloadJob, base: inout [String]) {
         switch job.outputConflictPolicy {
         case .skip:
-            base.append(contentsOf: ["--no-overwrites", "--continue"])
+            base.append(contentsOf: ["--no-overwrites"])
         case .overwrite:
             base.append("--force-overwrites")
         case .autoRename:
-            base.append(contentsOf: ["--no-overwrites", "--continue"])
+            base.append(contentsOf: ["--no-overwrites"])
         }
     }
 
@@ -209,6 +233,22 @@ final class CommandBuilder {
             .appendingPathComponent(job.id.uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
         return tempDirectory.path
+    }
+
+    private func downloadArchivePath() -> String {
+        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("YTDownloaderBar-download-archive.txt").path
+        }
+        let archiveDirectory = appSupport
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("archive", isDirectory: true)
+        try? FileManager.default.createDirectory(at: archiveDirectory, withIntermediateDirectories: true)
+        return archiveDirectory.appendingPathComponent("download-archive.txt").path
+    }
+
+    private func ffmpegLocation(for tools: ToolPaths) -> String? {
+        guard let ffmpegURL = tools.ffmpeg else { return nil }
+        return ffmpegURL.deletingLastPathComponent().path
     }
 
     private func youtubeExtractorArgs(job: DownloadJob) -> String? {

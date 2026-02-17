@@ -111,7 +111,7 @@ final class DownloadJobStore {
         let sql = """
         SELECT payload_json, state, attempt_count, last_error, updated_at
         FROM jobs
-        WHERE state IN ('queued', 'preparing', 'downloading', 'postprocessing')
+        WHERE state IN ('queued', 'fetchingInfo', 'preparing', 'downloading', 'postprocessing')
         ORDER BY created_at ASC;
         """
         return try queue.sync {
@@ -267,7 +267,9 @@ final class DownloadJobStore {
         }
         switch current {
         case .queued:
-            return [.preparing, .failed, .canceled].contains(next)
+            return [.fetchingInfo, .preparing, .failed, .canceled, .blocked].contains(next)
+        case .fetchingInfo:
+            return [.preparing, .blocked, .failed, .canceled, .queued].contains(next)
         case .preparing:
             return [.downloading, .failed, .canceled, .queued].contains(next)
         case .downloading:
@@ -277,9 +279,11 @@ final class DownloadJobStore {
         case .completed:
             return false
         case .failed:
-            return [.queued, .canceled].contains(next)
+            return [.queued, .canceled, .blocked].contains(next)
         case .canceled:
             return [.queued].contains(next)
+        case .blocked:
+            return [.queued, .canceled].contains(next)
         }
     }
 

@@ -53,6 +53,16 @@ enum PerformanceProfile: String, Codable, CaseIterable {
     case custom
 }
 
+enum AppMode: String, Codable, CaseIterable {
+    case casual
+    case pro
+}
+
+enum JobStartPolicy: String, Codable, CaseIterable {
+    case autoAfterValidation
+    case manual
+}
+
 enum OutputConflictPolicy: String, Codable, CaseIterable {
     case skip
     case overwrite
@@ -74,6 +84,60 @@ enum EngineChannel: String, Codable, CaseIterable {
 enum EngineUpdatePolicy: String, Codable, CaseIterable {
     case autoCheckPromptApply
     case manualCheck
+}
+
+enum SafetyMode: String, Codable, CaseIterable {
+    case off
+    case balanced
+    case strictAllowlistOnly
+}
+
+enum PolicyDecision: String, Codable, CaseIterable {
+    case allow
+    case warn
+    case block
+}
+
+enum CapabilityConfidence: String, Codable, CaseIterable {
+    case high
+    case medium
+    case unknown
+}
+
+struct SiteCapabilitySnapshot: Codable, Equatable {
+    var siteName: String?
+    var extractorKey: String?
+    var domain: String?
+    var isPlaylistDetected: Bool
+    var playlistCount: Int?
+    var isLive: Bool
+    var hasFormats: Bool
+    var hasSeparateAV: Bool
+    var hasSubtitles: Bool
+    var hasAutoCaptions: Bool
+    var hasChapters: Bool
+    var hasThumbnails: Bool
+    var hasMetadataFields: Bool
+    var authLikelyRequired: Bool
+    var confidence: CapabilityConfidence
+
+    static let unknown = SiteCapabilitySnapshot(
+        siteName: nil,
+        extractorKey: nil,
+        domain: nil,
+        isPlaylistDetected: false,
+        playlistCount: nil,
+        isLive: false,
+        hasFormats: false,
+        hasSeparateAV: false,
+        hasSubtitles: false,
+        hasAutoCaptions: false,
+        hasChapters: false,
+        hasThumbnails: false,
+        hasMetadataFields: false,
+        authLikelyRequired: false,
+        confidence: .unknown
+    )
 }
 
 enum OutputContainer: String, Codable, CaseIterable {
@@ -123,12 +187,14 @@ struct ClipboardMonitorSettings: Codable, Equatable {
 
 enum DownloadJobLifecycleState: String, Codable, CaseIterable {
     case queued
+    case fetchingInfo
     case preparing
     case downloading
     case postprocessing
     case completed
     case failed
     case canceled
+    case blocked
 }
 
 enum ToolID: String, Codable, CaseIterable, Hashable {
@@ -333,6 +399,9 @@ struct DownloadJob: Codable, Identifiable {
 }
 
 struct SettingsModel: Codable {
+    var appMode: AppMode
+    var jobStartPolicy: JobStartPolicy
+    var safetyMode: SafetyMode
     var performanceProfile: PerformanceProfile
     var mediaType: MediaType
     var videoQuality: VideoQuality
@@ -382,6 +451,9 @@ struct SettingsModel: Codable {
     var proxyPassword: String
 
     init(
+        appMode: AppMode,
+        jobStartPolicy: JobStartPolicy,
+        safetyMode: SafetyMode,
         performanceProfile: PerformanceProfile,
         mediaType: MediaType,
         videoQuality: VideoQuality,
@@ -424,6 +496,9 @@ struct SettingsModel: Codable {
         proxyUser: String,
         proxyPassword: String
     ) {
+        self.appMode = appMode
+        self.jobStartPolicy = jobStartPolicy
+        self.safetyMode = safetyMode
         self.performanceProfile = performanceProfile
         self.mediaType = mediaType
         self.videoQuality = videoQuality
@@ -470,6 +545,9 @@ struct SettingsModel: Codable {
     static func `default`() -> SettingsModel {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
         return SettingsModel(
+            appMode: .casual,
+            jobStartPolicy: .autoAfterValidation,
+            safetyMode: .balanced,
             performanceProfile: .balanced,
             mediaType: .videoWithAudio,
             videoQuality: .best,
@@ -515,6 +593,9 @@ struct SettingsModel: Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case appMode
+        case jobStartPolicy
+        case safetyMode
         case performanceProfile
         case mediaType
         case videoQuality
@@ -561,6 +642,9 @@ struct SettingsModel: Codable {
     init(from decoder: Decoder) throws {
         let defaults = Self.default()
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        appMode = try container.decodeIfPresent(AppMode.self, forKey: .appMode) ?? defaults.appMode
+        jobStartPolicy = try container.decodeIfPresent(JobStartPolicy.self, forKey: .jobStartPolicy) ?? defaults.jobStartPolicy
+        safetyMode = try container.decodeIfPresent(SafetyMode.self, forKey: .safetyMode) ?? defaults.safetyMode
         performanceProfile = try container.decodeIfPresent(PerformanceProfile.self, forKey: .performanceProfile) ?? defaults.performanceProfile
         mediaType = try container.decodeIfPresent(MediaType.self, forKey: .mediaType) ?? defaults.mediaType
         videoQuality = try container.decodeIfPresent(VideoQuality.self, forKey: .videoQuality) ?? defaults.videoQuality
