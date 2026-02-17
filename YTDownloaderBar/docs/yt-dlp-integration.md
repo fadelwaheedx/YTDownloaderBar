@@ -10,9 +10,9 @@ Source:
 App-level mapping:
 - Required to run downloads: `yt-dlp`
 - Strongly recommended for stable media workflows: `ffmpeg`, `ffprobe`
-- Strongly recommended for full YouTube support: `yt-dlp-ejs` + JavaScript runtime (`deno`/`node`/`bun`/`quickjs`)
+- Strongly recommended for full YouTube support: `yt-dlp-ejs` + JavaScript runtime (`node` preferred by app defaults; `deno`/`bun`/`quickjs` as alternate upstream runtimes)
 - Optional performance downloader: `aria2c`
-- Runtime default in this app: `--js-runtimes deno` with `--remote-components ejs:github`
+- Runtime default in this app: `--js-runtimes node` with `--remote-components ejs:github`
 
 The Advanced tab now includes a dependency readiness panel that scans these dependencies and shows direct install hints.
 

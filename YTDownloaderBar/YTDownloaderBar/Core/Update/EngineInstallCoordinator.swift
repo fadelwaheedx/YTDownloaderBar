@@ -9,6 +9,7 @@ struct EngineInstallResult {
 enum EngineInstallError: Error {
     case writeFailed
     case chmodFailed
+    case quarantineRemovalFailed
     case promoteFailed
     case rollbackUnavailable
     case healthCheckFailed
@@ -17,17 +18,24 @@ enum EngineInstallError: Error {
 final class EngineInstallCoordinator {
     private let fileManager: FileManager
     private let appSupportURL: URL
+    private let removeQuarantineAttribute: (URL) -> Bool
 
-    init(fileManager: FileManager = .default) {
+    init(
+        fileManager: FileManager = .default,
+        appSupportURL: URL? = nil,
+        removeQuarantineAttribute: @escaping (URL) -> Bool = EngineInstallCoordinator.defaultQuarantineAttributeRemover
+    ) {
         self.fileManager = fileManager
-        self.appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        self.appSupportURL = appSupportURL ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+        self.removeQuarantineAttribute = removeQuarantineAttribute
     }
 
     func enginesDirectory(for channel: EngineChannel) -> URL {
-        appSupportURL
-            .appendingPathComponent("engines", isDirectory: true)
-            .appendingPathComponent(channel.rawValue, isDirectory: true)
+        _ = channel
+        return appSupportURL
+            .appendingPathComponent("tools", isDirectory: true)
+            .appendingPathComponent("yt-dlp", isDirectory: true)
     }
 
     func activeBinaryURL(for channel: EngineChannel) -> URL {
@@ -56,6 +64,10 @@ final class EngineInstallCoordinator {
             try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: newURL.path)
         } catch {
             throw EngineInstallError.chmodFailed
+        }
+        guard removeQuarantineAttribute(newURL) else {
+            try? fileManager.removeItem(at: newURL)
+            throw EngineInstallError.quarantineRemovalFailed
         }
 
         var previousExisted = false
@@ -140,5 +152,16 @@ final class EngineInstallCoordinator {
             process.waitUntilExit()
         }
         return process.terminationStatus
+    }
+
+    private static func defaultQuarantineAttributeRemover(at url: URL) -> Bool {
+        let result: Int32 = url.withUnsafeFileSystemRepresentation { path in
+            guard let path else { return -1 }
+            return removexattr(path, "com.apple.quarantine", 0)
+        }
+        if result == 0 {
+            return true
+        }
+        return errno == ENOATTR
     }
 }

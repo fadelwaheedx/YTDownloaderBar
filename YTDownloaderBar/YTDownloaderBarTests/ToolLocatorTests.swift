@@ -190,8 +190,8 @@ final class ToolLocatorTests: XCTestCase {
             aria2c: nil
         )
 
-        XCTAssertEqual(scan.javaScriptRuntime?.name, "deno")
-        XCTAssertEqual(scan.javaScriptRuntime?.url, denoURL)
+        XCTAssertEqual(scan.javaScriptRuntime?.name, "node")
+        XCTAssertEqual(scan.javaScriptRuntime?.url, nodeURL)
     }
 
     func testJavaScriptRuntimeFallsBackToNilWhenUnavailable() {

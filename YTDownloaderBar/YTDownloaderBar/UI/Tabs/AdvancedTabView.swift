@@ -119,7 +119,7 @@ struct AdvancedTabView: View {
                             .font(DS.Typography.mono)
                             .lineLimit(2)
                     }
-                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/deno and write full output to install.log.")
+                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/npm and write full output to install.log.")
                 }
 
                 DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended") {
@@ -129,7 +129,7 @@ struct AdvancedTabView: View {
                     if let runtime = dependencyScan.javaScriptRuntime {
                         dependencyRow(title: "JavaScript runtime (\(runtime.name))", path: runtime.url)
                     } else {
-                        dependencyRow(title: "JavaScript runtime (deno/node/bun/quickjs)", path: nil)
+                        dependencyRow(title: "JavaScript runtime (node/deno/bun/quickjs)", path: nil)
                     }
                     dependencyRow(title: "aria2c (optional transfer manager)", path: dependencyScan.aria2c)
 
@@ -142,13 +142,13 @@ struct AdvancedTabView: View {
                         }
                     }
 
-                    Text("brew install yt-dlp ffmpeg aria2 deno")
+                    Text("brew install yt-dlp ffmpeg aria2 node")
                         .font(DS.Typography.mono)
                         .padding(.top, DS.Spacing.xs)
-                    Text("deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
+                    Text("npm install --global yt-dlp-ejs@latest")
                         .font(DS.Typography.mono)
 
-                    DSHelperText(text: "For full yt-dlp coverage, install yt-dlp-ejs plus a JavaScript runtime (deno recommended). In-app install/update actions manage these dependencies without requiring an app update.")
+                    DSHelperText(text: "For full yt-dlp YouTube coverage, install yt-dlp-ejs with Node runtime available. In-app install/update actions manage these dependencies without requiring an app update.")
                 }
 
                 DSSectionCard(title: "yt-dlp References", subtitle: "Extractor/FAQ/Plugins/EJS docs") {

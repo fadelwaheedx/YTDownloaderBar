@@ -28,8 +28,8 @@ struct YtDlpDependencyScan {
     )
 
     var javaScriptRuntime: (name: String, url: URL)? {
-        if let deno { return ("deno", deno) }
         if let node { return ("node", node) }
+        if let deno { return ("deno", deno) }
         if let bun { return ("bun", bun) }
         if let quickJS { return ("quickjs", quickJS) }
         return nil

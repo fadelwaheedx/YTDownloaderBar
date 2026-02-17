@@ -62,7 +62,7 @@ final class CommandBuilder {
         var base = [String]()
         let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
-            "--js-runtimes", "deno",
+            "--js-runtimes", "node",
             "--remote-components", "ejs:github",
             "--newline",
             "--progress",

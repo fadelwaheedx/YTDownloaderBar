@@ -962,6 +962,128 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(viewModel.engineUpdateStatus, "No pending engine update")
     }
 
+    func testEngineUpdateCheckQueuesUntilIdleWhenDownloadIsActive() {
+        let updater = FakeEngineUpdater()
+        updater.checkResultByChannel[.stable] = .upToDate(etag: nil)
+        let stub = executableURL(named: "yt-dlp-stub")
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: stub, ffmpeg: stub, aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.engineUpdatePolicy = .manualCheck
+                model.engineChannel = .stable
+            },
+            engineUpdateService: updater
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"])
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.triggerEngineUpdateCheck()
+
+        XCTAssertEqual(viewModel.engineUpdateStatus, "Engine update check queued until queue is idle")
+        XCTAssertTrue(updater.checkedChannels.isEmpty)
+
+        viewModel.cancel()
+        waitForCondition {
+            updater.checkedChannels.contains(.stable)
+        }
+    }
+
+    func testEngineUpdateApplyQueuesUntilIdleWhenDownloadIsActive() {
+        let updater = FakeEngineUpdater()
+        let stableRelease = EngineReleaseDescriptor(
+            version: "2026.02.14",
+            downloadURL: URL(string: "https://example.com/yt-dlp-stable")!,
+            etag: "\"etag-stable\""
+        )
+        updater.checkResultByChannel[.stable] = .updateAvailable(stableRelease)
+        let stub = executableURL(named: "yt-dlp-stub")
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: stub, ffmpeg: stub, aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.engineUpdatePolicy = .manualCheck
+                model.engineChannel = .stable
+            },
+            engineUpdateService: updater
+        )
+
+        viewModel.triggerEngineUpdateCheck()
+        waitForCondition {
+            viewModel.engineUpdateStatus.contains("Engine update available")
+        }
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"])
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.triggerEngineUpdateApply()
+
+        XCTAssertEqual(viewModel.engineUpdateStatus, "Engine update install queued until queue is idle")
+        XCTAssertTrue(updater.appliedUpdates.isEmpty)
+
+        viewModel.cancel()
+        waitForCondition {
+            updater.appliedUpdates.count == 1
+        }
+    }
+
+    func testDependencyUpdateQueuesUntilIdleWhenDownloadIsActive() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/usr/bin/true") },
+            whichOverride: { name in
+                if name == "npm" {
+                    return URL(fileURLWithPath: "/usr/bin/true")
+                }
+                return nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let viewModel = makeViewModel(
+            toolLocator: locator,
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: nil,
+            engineUpdateService: nil,
+            enableAutomaticEngineChecks: false
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"])
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.updateDependencies(mode: .missingOnly)
+
+        XCTAssertEqual(viewModel.installLastLine, "Dependency update queued until queue is idle")
+        XCTAssertEqual(viewModel.installState, .idle)
+
+        viewModel.cancel()
+        waitForCondition {
+            viewModel.installDiagnostics.contains { $0.message.contains("Running dependency update:") }
+        }
+    }
+
     func testCancelStopsQueueAfterCurrentItem() {
         let viewModel = makeRunnerBackedViewModel()
 
@@ -1698,7 +1820,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertFalse(viewModel.isJobResumable(jobID: jobID))
     }
 
-    func testInstallCommandPreviewUsesDenoAndAria2FormulaNames() {
+    func testInstallCommandPreviewUsesNodeAndAria2FormulaNames() {
         let locator = ToolLocator(
             scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
             brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
@@ -1720,19 +1842,19 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertTrue(command.contains("yt-dlp"))
         XCTAssertTrue(command.contains("ffmpeg"))
         XCTAssertTrue(command.contains("aria2"))
-        XCTAssertTrue(command.contains("deno"))
+        XCTAssertTrue(command.contains("node"))
+        XCTAssertFalse(command.contains("deno"))
         XCTAssertFalse(command.contains("aria2c"))
-        XCTAssertTrue(command.contains("deno install -g -A -n yt-dlp-ejs"))
-        XCTAssertFalse(command.contains("npm install"))
+        XCTAssertTrue(command.contains("npm install --global yt-dlp-ejs@latest"))
     }
 
-    func testUpdateCommandPreviewUsesDeterministicDenoRuntimeInstallCommand() {
+    func testUpdateCommandPreviewUsesDeterministicNodeRuntimeInstallCommand() {
         let locator = ToolLocator(
             scanOverride: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
             brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
             whichOverride: { name in
-                if name == "deno" {
-                    return URL(fileURLWithPath: "/custom/tools/deno")
+                if name == "npm" {
+                    return URL(fileURLWithPath: "/custom/tools/npm")
                 }
                 return nil
             },
@@ -1750,10 +1872,10 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let command = viewModel.updateCommandPreview()
 
         XCTAssertTrue(command.contains("/opt/homebrew/bin/brew update"))
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install aria2 deno ffmpeg yt-dlp"))
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew upgrade aria2 deno ffmpeg yt-dlp"))
-        XCTAssertTrue(command.contains("/custom/tools/deno install -g --force -A -n yt-dlp-ejs"))
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install aria2 ffmpeg node yt-dlp"))
+        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew upgrade aria2 ffmpeg node yt-dlp"))
+        XCTAssertTrue(command.contains("/custom/tools/npm install --global --force yt-dlp-ejs@latest"))
         XCTAssertFalse(command.contains("aria2c"))
-        XCTAssertFalse(command.contains("npm install"))
+        XCTAssertFalse(command.contains("deno"))
     }
 }

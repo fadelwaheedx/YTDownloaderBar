@@ -65,6 +65,10 @@ final class AppViewModel: ObservableObject {
     private var queueScheduler: QueueScheduler?
     private var pendingEngineRelease: EngineReleaseDescriptor?
     private var pendingEngineChannel: EngineChannel?
+    private var pendingEngineUpdateCheckUntilIdle = false
+    private var pendingEngineUpdateApplyUntilIdle = false
+    private var pendingDependencyInstallModeUntilIdle: InstallMode?
+    private var pendingDependencyUpdateModeUntilIdle: InstallMode?
     private var activeQueueID: UUID?
     private var preflightTask: Task<Void, Never>?
     private var preflightURLToken: String?
@@ -1300,10 +1304,24 @@ final class AppViewModel: ObservableObject {
     }
 
     func triggerEngineUpdateCheck() {
+        guard !hasActiveDownloadExecution else {
+            pendingEngineUpdateCheckUntilIdle = true
+            engineUpdateStatus = "Engine update check queued until queue is idle"
+            return
+        }
         Task { await checkForEngineUpdate() }
     }
 
     func triggerEngineUpdateApply() {
+        guard pendingEngineRelease != nil, pendingEngineChannel != nil else {
+            engineUpdateStatus = "No pending engine update"
+            return
+        }
+        guard !hasActiveDownloadExecution else {
+            pendingEngineUpdateApplyUntilIdle = true
+            engineUpdateStatus = "Engine update install queued until queue is idle"
+            return
+        }
         Task { await applyPendingEngineUpdate() }
     }
 
@@ -1782,6 +1800,7 @@ final class AppViewModel: ObservableObject {
             hasPersistedPostProcessingForActiveJob = false
             scheduleSnapshotTimerIfNeeded()
             startNextQueuedJobIfNeeded()
+            processQueuedUpdatesIfIdle()
         }
 
         guard let index = queueItems.firstIndex(where: { $0.id == id }) else { return }
@@ -2554,6 +2573,38 @@ extension AppViewModel {
     private func refreshQueueRunningState() {
         isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
         scheduleSnapshotTimerIfNeeded()
+        processQueuedUpdatesIfIdle()
+    }
+
+    private var hasActiveDownloadExecution: Bool {
+        activeQueueID != nil || queueItems.contains(where: { $0.state == .running || $0.state == .canceling })
+    }
+
+    private func processQueuedUpdatesIfIdle() {
+        guard !hasActiveDownloadExecution else { return }
+
+        let shouldCheckEngine = pendingEngineUpdateCheckUntilIdle
+        let shouldApplyEngine = pendingEngineUpdateApplyUntilIdle
+        let installMode = pendingDependencyInstallModeUntilIdle
+        let updateMode = pendingDependencyUpdateModeUntilIdle
+
+        pendingEngineUpdateCheckUntilIdle = false
+        pendingEngineUpdateApplyUntilIdle = false
+        pendingDependencyInstallModeUntilIdle = nil
+        pendingDependencyUpdateModeUntilIdle = nil
+
+        if shouldCheckEngine {
+            triggerEngineUpdateCheck()
+        }
+        if shouldApplyEngine {
+            triggerEngineUpdateApply()
+        }
+        if let installMode {
+            installDependencies(mode: installMode)
+        }
+        if let updateMode {
+            updateDependencies(mode: updateMode)
+        }
     }
 
     private func showCompletionDialog(path: String) {
@@ -2881,6 +2932,12 @@ extension AppViewModel {
 
     func installDependencies(mode: InstallMode) {
         if installState == .running { return }
+        if hasActiveDownloadExecution {
+            pendingDependencyInstallModeUntilIdle = mode
+            installLastLine = "Dependency install queued until queue is idle"
+            appendInstallDiagnostic(level: .info, message: installLastLine, suggestedAction: nil)
+            return
+        }
 
         invalidateToolScanCache()
         let installPlan = dependencyInstallPlan()
@@ -2924,6 +2981,12 @@ extension AppViewModel {
 
     func updateDependencies(mode: InstallMode) {
         if installState == .running { return }
+        if hasActiveDownloadExecution {
+            pendingDependencyUpdateModeUntilIdle = mode
+            installLastLine = "Dependency update queued until queue is idle"
+            appendInstallDiagnostic(level: .info, message: installLastLine, suggestedAction: nil)
+            return
+        }
 
         invalidateToolScanCache()
         let updatePlan = dependencyUpdatePlan()
@@ -2990,9 +3053,9 @@ extension AppViewModel {
         let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
 
         let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
-        let needsDenoRuntime = dependencyScan.deno == nil
-        if (needsYtDlpEjs || needsDenoRuntime) && !brewPackages.contains("deno") {
-            brewPackages.append("deno")
+        let needsNodeRuntime = dependencyScan.node == nil
+        if (needsYtDlpEjs || needsNodeRuntime) && !brewPackages.contains("node") {
+            brewPackages.append("node")
         }
 
         return DependencyInstallPlan(
@@ -3011,7 +3074,7 @@ extension AppViewModel {
     }
 
     private func dependencyUpdatePlan() -> DependencyUpdatePlan {
-        let brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2", "deno"]
+        let brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2", "node"]
 
         return DependencyUpdatePlan(
             brewPackages: Array(Set(brewPackages)).sorted(),
@@ -3026,10 +3089,10 @@ extension AppViewModel {
             commands.append("\(brewCommand) install " + plan.brewPackages.joined(separator: " "))
         }
         if plan.installYtDlpEjs {
-            if let denoPath = toolLocator.locateDeno()?.path {
-                commands.append("\(denoPath) install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
+            if let npmPath = toolLocator.locateNpm()?.path {
+                commands.append("\(npmPath) install --global yt-dlp-ejs@latest")
             } else {
-                commands.append("/opt/homebrew/bin/deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || /usr/local/bin/deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || deno install -g -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
+                commands.append("/opt/homebrew/bin/npm install --global yt-dlp-ejs@latest || /usr/local/bin/npm install --global yt-dlp-ejs@latest || npm install --global yt-dlp-ejs@latest")
             }
         }
         return commands.joined(separator: " && ")
@@ -3047,10 +3110,10 @@ extension AppViewModel {
         }
 
         if plan.manageYtDlpEjs {
-            if let denoPath = toolLocator.locateDeno()?.path {
-                commands.append("\(denoPath) install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
+            if let npmPath = toolLocator.locateNpm()?.path {
+                commands.append("\(npmPath) install --global --force yt-dlp-ejs@latest")
             } else {
-                commands.append("/opt/homebrew/bin/deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || /usr/local/bin/deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest || deno install -g --force -A -n yt-dlp-ejs npm:yt-dlp-ejs@latest")
+                commands.append("/opt/homebrew/bin/npm install --global --force yt-dlp-ejs@latest || /usr/local/bin/npm install --global --force yt-dlp-ejs@latest || npm install --global --force yt-dlp-ejs@latest")
             }
         }
 
@@ -3209,8 +3272,8 @@ extension AppViewModel {
         if scan.ytDlpEjs == nil {
             missing.append("yt-dlp-ejs")
         }
-        if scan.javaScriptRuntime == nil {
-            missing.append("javascript runtime (deno/node/bun/quickjs)")
+        if scan.node == nil {
+            missing.append("node runtime")
         }
         return missing
     }

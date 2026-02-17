@@ -198,7 +198,11 @@ final class YTDownloaderBarUITests: XCTestCase {
             if statusText.waitForExistence(timeout: 1.5) && statusText.isHittable {
                 return
             }
-            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            // Avoid keyboard events here: menu-bar agent apps can briefly appear "not running"
+            // to XCTest and make typeKey throw snapshot errors in full-suite runs.
+            if statusItem.exists {
+                statusItem.click()
+            }
         }
         XCTFail("Could not open popover")
     }
