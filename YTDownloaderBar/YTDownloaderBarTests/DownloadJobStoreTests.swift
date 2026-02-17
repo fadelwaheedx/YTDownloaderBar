@@ -26,6 +26,9 @@ final class DownloadJobStoreTests: XCTestCase {
         let store = try makeStore()
         let job = DownloadJob(urls: ["https://example.com/video"])
         try store.enqueue(job)
+        try store.updateState(jobID: job.id, state: .preparing, lastError: nil)
+        try store.updateState(jobID: job.id, state: .downloading, lastError: nil)
+        try store.updateState(jobID: job.id, state: .postprocessing, lastError: nil)
         try store.updateState(jobID: job.id, state: .completed, lastError: nil)
 
         let pending = try store.fetchPendingJobs()

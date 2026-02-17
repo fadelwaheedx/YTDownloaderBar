@@ -291,7 +291,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Open Command…"].waitForExistence(timeout: 1.5))
     }
 
-    func testMissingAria2ShowsRequiredInstallCopy() throws {
+    func testMissingAria2ShowsOptionalInstallCopy() throws {
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-missing-aria2c"])
         prepareForLaunch(app)
@@ -299,8 +299,8 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         openPopover(app)
 
-        let requiredCopy = app.staticTexts["Install required tools: aria2c"]
-        XCTAssertTrue(requiredCopy.waitForExistence(timeout: 3.0))
+        let optionalButton = app.buttons["install-optional-tools"]
+        XCTAssertTrue(optionalButton.waitForExistence(timeout: 3.0))
     }
 
     func testInstallLogMenuItemVisible() throws {
@@ -536,9 +536,9 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(advancedTab.waitForExistence(timeout: 2.0))
         advancedTab.click()
 
-        XCTAssertTrue(panel.buttons["Check app updates"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["Check engine update"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.buttons["Apply pending update"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["advanced-check-app-updates"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["advanced-check-engine-update"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["advanced-apply-pending-update"].waitForExistence(timeout: 3.0))
     }
 
     func testNetworkTabShowsClipboardDomainFilters() throws {
@@ -553,7 +553,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(networkTab.waitForExistence(timeout: 2.0))
         networkTab.click()
 
-        XCTAssertTrue(panel.textFields["Allowlist domains (comma-separated)"].waitForExistence(timeout: 3.0))
-        XCTAssertTrue(panel.textFields["Denylist domains (comma-separated)"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.textFields["network-allowlist-domains"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.textFields["network-denylist-domains"].waitForExistence(timeout: 3.0))
     }
 }

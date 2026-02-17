@@ -1241,6 +1241,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.outputFolder = NSTemporaryDirectory()
         try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .preparing, lastError: nil)
         try isolated.updateState(jobID: job.id, state: .downloading, lastError: nil)
 
         let viewModel = makeViewModel(
@@ -1262,6 +1263,8 @@ final class AppViewModelInstallStateTests: XCTestCase {
         var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         job.outputFolder = NSTemporaryDirectory()
         try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .preparing, lastError: nil)
+        try isolated.updateState(jobID: job.id, state: .downloading, lastError: nil)
         try isolated.updateState(jobID: job.id, state: .postprocessing, lastError: nil)
 
         let viewModel = makeViewModel(
@@ -1285,6 +1288,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         var legacyJob = DownloadJob(urls: ["<redacted>"])
         legacyJob.outputFolder = "<redacted>"
         try isolated.enqueue(legacyJob)
+        try isolated.updateState(jobID: legacyJob.id, state: .preparing, lastError: nil)
         try isolated.updateState(jobID: legacyJob.id, state: .downloading, lastError: nil)
 
         let viewModel = makeViewModel(
@@ -1308,6 +1312,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         job.hidePersonalInformation = true
         job.cookiesFilePath = "/tmp/cookies.txt"
         try isolated.enqueue(job)
+        try isolated.updateState(jobID: job.id, state: .preparing, lastError: nil)
         try isolated.updateState(jobID: job.id, state: .downloading, lastError: nil)
 
         let viewModel = makeViewModel(

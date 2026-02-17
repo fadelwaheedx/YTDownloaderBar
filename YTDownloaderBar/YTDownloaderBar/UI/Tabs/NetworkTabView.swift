@@ -65,6 +65,7 @@ struct NetworkTabView: View {
                     }
                 )
             )
+            .accessibilityIdentifier("network-allowlist-domains")
             TextField(
                 "Denylist domains (comma-separated)",
                 text: Binding(
@@ -79,6 +80,7 @@ struct NetworkTabView: View {
                     }
                 )
             )
+            .accessibilityIdentifier("network-denylist-domains")
             DSHelperText(text: "When allowlist is not empty, only listed domains are auto-queued. Denylist is always blocked.")
         }
     }

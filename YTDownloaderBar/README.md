@@ -100,11 +100,29 @@ open YTDownloaderBar.xcodeproj
 Then Build & Run in Xcode 15+.
 
 ## Dependencies
-Install tools:
-- `yt-dlp`
-- `ffmpeg` (required for app startup and post-processing workflows)
-- `aria2c` (required for accelerated and resilient download workflows)
-- `yt-dlp-ejs` + one JavaScript runtime (`deno`, `node`, `bun`, or `quickjs`) for full yt-dlp site compatibility
+`YTDownloaderBar` is built around upstream `yt-dlp` capabilities. Dependency requirements are:
+
+Base requirement:
+- `Python` (`CPython 3.10+` or `PyPy 3.11+`) for source/runtime environments that do not use packaged binaries
+
+Strongly recommended (practical core for best results):
+- `ffmpeg` + `ffprobe` (stream merge + post-processing)
+- `yt-dlp-ejs` (full YouTube support)
+- JavaScript runtime for `yt-dlp-ejs`: `deno` (recommended), `node`, `bun`, or `quickjs`
+
+Networking:
+- `certifi` (CA root bundle)
+- `brotli` or `brotlicffi` (Brotli content-encoding support)
+- `websockets` (WebSocket downloads)
+- `requests` (HTTPS proxy + persistent connections)
+
+Impersonation / anti-fingerprinting:
+- `curl_cffi` (recommended; curl-impersonate bindings)
+
+Metadata:
+- `mutagen` (`--embed-thumbnail` for supported formats)
+- `AtomicParsley` (thumbnail embedding fallback for mp4/m4a)
+- `xattr` or `pyxattr` or `setfattr` (`--xattrs` support on macOS/BSD/Linux)
 
 Dependency lifecycle policy:
 - Core dependencies (`yt-dlp`, `ffmpeg`, `aria2c`) are managed separately from full app updates.
@@ -112,10 +130,12 @@ Dependency lifecycle policy:
 - Dependency maintenance can be run in-app at any time using `Update Dependencies` (or `Open Update Command…`) without updating the app build.
 - App binary updates use Sparkle.
 - Engine/tool updates are handled from the app tooling/update flows so dependency refreshes do not require shipping a new app build.
+- For package-manager installs (Homebrew/npm), most Python-layer dependencies are resolved by upstream packaging and engine updates rather than manual app-bundle updates.
 
 Example (Homebrew):
 ```
-brew install yt-dlp ffmpeg aria2
+brew install yt-dlp ffmpeg aria2 node
+npm install -g yt-dlp-ejs
 ```
 
 Supported websites are provided by upstream `yt-dlp` extractors and can change or break at any time.

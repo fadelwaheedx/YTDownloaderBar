@@ -27,6 +27,7 @@ struct AdvancedTabView: View {
                         Button("Check app updates") {
                             viewModel.checkForAppUpdates()
                         }
+                        .accessibilityIdentifier("advanced-check-app-updates")
                         .disabled(!viewModel.appUpdateReady)
                         Spacer()
                     }
@@ -64,10 +65,12 @@ struct AdvancedTabView: View {
                         Button("Check engine update") {
                             viewModel.triggerEngineUpdateCheck()
                         }
+                        .accessibilityIdentifier("advanced-check-engine-update")
                         .disabled(!viewModel.engineUpdateConfigured)
                         Button("Apply pending update") {
                             viewModel.triggerEngineUpdateApply()
                         }
+                        .accessibilityIdentifier("advanced-apply-pending-update")
                         .disabled(!viewModel.engineUpdateConfigured)
                         Spacer()
                     }
@@ -128,7 +131,7 @@ struct AdvancedTabView: View {
                     } else {
                         dependencyRow(title: "JavaScript runtime (deno/node/bun/quickjs)", path: nil)
                     }
-                    dependencyRow(title: "aria2c (required transfer manager)", path: dependencyScan.aria2c)
+                    dependencyRow(title: "aria2c (optional transfer manager)", path: dependencyScan.aria2c)
 
                     HStack {
                         Button("Refresh dependency scan") {
