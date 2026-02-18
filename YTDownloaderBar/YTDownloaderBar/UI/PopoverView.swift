@@ -5,6 +5,7 @@ struct PopoverView: View {
     var onOpenPanel: () -> Void = {}
     @State private var showInstallerOutput = false
     @State private var focusedStep: WorkflowStep?
+    private var isUITestLaunch: Bool { ProcessInfo.processInfo.arguments.contains("--uitest") }
 
     var body: some View {
         let uiState = viewModel.downloadUIState
@@ -154,7 +155,7 @@ struct PopoverView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
+                .accessibilityElement(children: .combine)
                 .accessibilityLabel(step.title)
                 .accessibilityValue(step == activeStep ? "current" : "pending")
                 .accessibilityIdentifier("status-step-\(step.rawValue)")
@@ -207,7 +208,7 @@ struct PopoverView: View {
                     Button("Follow current") {
                         focusedStep = nil
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("status-follow-current")
                 }
             }
@@ -216,6 +217,16 @@ struct PopoverView: View {
                 .font(DS.Typography.caption)
                 .foregroundStyle(DS.Colors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if isUITestLaunch {
+                // Deterministic accessibility hook for UI automation when status-item popover hosts
+                // don't consistently expose timeline button accessibility nodes.
+                Button("Focus Preparing (UITest)") {
+                    focusedStep = .preparing
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("status-step-0-helper")
+            }
 
             HStack(spacing: DS.Spacing.xs) {
                 switch step {

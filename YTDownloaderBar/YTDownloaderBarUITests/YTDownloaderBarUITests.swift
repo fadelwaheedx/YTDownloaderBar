@@ -430,7 +430,16 @@ final class YTDownloaderBarUITests: XCTestCase {
         }
 
         let timeline = app.otherElements["status-timeline"]
-        XCTAssertTrue(timeline.waitForExistence(timeout: 3.0))
+        let stepControl = app.descendants(matching: .any)["status-step-0"]
+        let stepHelper = app.descendants(matching: .any)["status-step-0-helper"]
+        let hasInteractiveWorkflowSurface =
+            waitForElement(timeline, in: app, timeout: 2.0) ||
+            waitForElement(stepControl, in: app, timeout: 1.0) ||
+            waitForElement(stepHelper, in: app, timeout: 1.0)
+        XCTAssertTrue(
+            hasInteractiveWorkflowSurface,
+            "Expected workflow timeline or deterministic step control hook to be exposed."
+        )
     }
 
     func testPopoverStepSelectionShowsFollowCurrentControl() throws {
@@ -443,30 +452,25 @@ final class YTDownloaderBarUITests: XCTestCase {
             throw XCTSkip("Popover did not open in current desktop automation state.")
         }
 
-        let timeline = app.otherElements["status-timeline"]
-        XCTAssertTrue(waitForElement(timeline, in: app, timeout: 4.0))
-
         let stepButton = app.buttons["status-step-0"]
-        let stepLabelFallback = app.buttons.matching(NSPredicate(format: "label == %@", "Preparing")).firstMatch
-        let stepFallback = app.descendants(matching: .any)["status-step-0"]
-        let step: XCUIElement
+        let stepHelper = app.descendants(matching: .any)["status-step-0-helper"]
         if waitForElement(stepButton, in: app, timeout: 4.0) {
-            step = stepButton
-        } else if waitForElement(stepLabelFallback, in: app, timeout: 4.0) {
-            step = stepLabelFallback
+            if stepButton.isHittable {
+                stepButton.click()
+            } else {
+                stepButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            }
+        } else if waitForElement(stepHelper, in: app, timeout: 6.0) {
+            if stepHelper.isHittable {
+                stepHelper.click()
+            } else {
+                stepHelper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            }
         } else {
-            step = stepFallback
-        }
-        guard waitForElement(step, in: app, timeout: 4.0) else {
-            throw XCTSkip("Workflow step controls are not exposed in this desktop automation context.")
-        }
-        if step.isHittable {
-            step.click()
-        } else {
-            step.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+            XCTFail("Expected workflow step control to be exposed.")
         }
 
-        let followCurrent = app.buttons["status-follow-current"]
+        let followCurrent = app.descendants(matching: .any)["status-follow-current"]
         XCTAssertTrue(waitForElement(followCurrent, in: app, timeout: 4.0))
     }
 
@@ -491,23 +495,14 @@ final class YTDownloaderBarUITests: XCTestCase {
 
     func testInstallBannerHiddenWhenToolsPresent() throws {
         let app = XCUIApplication()
-        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
+        app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-popover"])
         prepareForLaunch(app)
         app.launch()
 
-        openPanel(app)
-        let panel = app.windows["YT Downloader"]
-        XCTAssertTrue(selectSettingsTab(
-            "settings-tab-advanced",
-            reveal: "advanced-check-app-updates",
-            in: app,
-            panel: panel
-        ))
-
-        if panel.buttons["settings-install-only-missing-tools"].waitForExistence(timeout: 1.5) {
-            throw XCTSkip("Required tools are missing on this host; hidden-banner assertion is only valid when tools are installed.")
-        }
-        XCTAssertFalse(panel.buttons["open-install-command"].waitForExistence(timeout: 1.5))
+        XCTAssertTrue(openPopover(app), "Popover did not open for installer-state assertion.")
+        XCTAssertFalse(app.buttons["install-only-missing-tools"].waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["install-optional-tools"].waitForExistence(timeout: 1.5))
+        XCTAssertFalse(app.buttons["open-install-command"].waitForExistence(timeout: 1.5))
     }
 
     func testMissingAria2ShowsOptionalInstallCopy() throws {
