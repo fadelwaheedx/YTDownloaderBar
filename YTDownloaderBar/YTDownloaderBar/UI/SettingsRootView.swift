@@ -50,8 +50,15 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
 struct SettingsRootView: View {
     @ObservedObject var viewModel: AppViewModel
+    @ObservedObject private var settingsStore: SettingsStore
     @Binding var urlText: String
     @State private var selectedTab: SettingsTab? = .downloads
+
+    init(viewModel: AppViewModel, urlText: Binding<String>) {
+        self.viewModel = viewModel
+        self._settingsStore = ObservedObject(wrappedValue: viewModel.settingsStore)
+        self._urlText = urlText
+    }
 
     private var availableTabs: [SettingsTab] {
         var tabs: [SettingsTab] = [.downloads, .library, .sitesProfiles, .safety, .general, .network, .shortcuts, .advanced]
@@ -59,7 +66,7 @@ struct SettingsRootView: View {
             tabs.append(.diagnostics)
         }
         tabs.append(.about)
-        if viewModel.settingsStore.model.showDebugSettings {
+        if settingsStore.model.showDebugSettings {
             tabs.append(.debug)
         }
         return tabs
@@ -94,10 +101,10 @@ struct SettingsRootView: View {
         .onAppear {
             normalizeSelectedTab()
         }
-        .onChange(of: viewModel.settingsStore.model.showDebugSettings) { _, _ in
+        .onChange(of: settingsStore.model.showDebugSettings) { _, _ in
             normalizeSelectedTab()
         }
-        .onChange(of: viewModel.settingsStore.model.appMode) { _, _ in
+        .onChange(of: settingsStore.model.appMode) { _, _ in
             normalizeSelectedTab()
         }
     }
@@ -139,7 +146,7 @@ struct SettingsRootView: View {
             self.selectedTab = .downloads
             return
         }
-        if selectedTab == .debug && !viewModel.settingsStore.model.showDebugSettings {
+        if selectedTab == .debug && !settingsStore.model.showDebugSettings {
             self.selectedTab = .downloads
         }
     }

@@ -217,6 +217,7 @@ struct DownloadsTabView: View {
                     urlText = NSPasteboard.general.string(forType: .string) ?? ""
                     viewModel.syncInputAnalysis(raw: urlText)
                 }
+                .accessibilityIdentifier("paste-from-clipboard")
                 Button(settings.jobStartPolicy.wrappedValue == .manual ? "Add to Queue" : "Start Download") {
                     let urls = URLParser.split(raw: urlText)
                     viewModel.startDownload(urls: urls)
@@ -233,6 +234,7 @@ struct DownloadsTabView: View {
                     Button("Cancel") {
                         viewModel.cancel()
                     }
+                    .accessibilityIdentifier("panel-cancel-download")
                 }
             }
         }

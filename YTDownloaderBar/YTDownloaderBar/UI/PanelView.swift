@@ -40,6 +40,7 @@ private struct LegacyPanelView: View {
                                 urlText = NSPasteboard.general.string(forType: .string) ?? ""
                                 viewModel.syncInputAnalysis(raw: urlText)
                             }
+                            .accessibilityIdentifier("paste-from-clipboard")
                             Button("Start Download") {
                                 startDownloadFromEditorInput()
                             }

@@ -6,11 +6,29 @@ import Combine
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItemEnabled: Bool
     private let isUITestLaunch: Bool
+    private let uiTestPopoverEnabled: Bool
     private lazy var statusItem: NSStatusItem? = {
         guard statusItemEnabled else { return nil }
         return NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     }()
     private let popover = NSPopover()
+    private lazy var uiTestPopoverWindowController: NSWindowController = {
+        let contentView = PopoverView(
+            viewModel: viewModel,
+            onOpenPanel: { [weak self] in
+                self?.openPanel()
+            }
+        )
+        let hostingController = NSHostingController(rootView: contentView)
+        let window = NSWindow(contentViewController: hostingController)
+        window.title = "Status"
+        window.styleMask = [.titled, .closable]
+        window.level = .floating
+        window.isReleasedWhenClosed = false
+        window.setContentSize(NSSize(width: 440, height: 520))
+        window.center()
+        return NSWindowController(window: window)
+    }()
     private let viewModel: AppViewModel
     private let shouldUpdateStatusButton: Bool
     private let interactionPresenter = AppInteractionPresenter()
@@ -59,9 +77,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         let launchArgs = Set(processInfo.arguments)
         let isRunningUnderXCTest = processInfo.environment["XCTestConfigurationFilePath"] != nil
         let isUITestLaunch = launchArgs.contains("--uitest")
+        let uiTestPopoverEnabled = launchArgs.contains("--uitest-open-popover")
 
         self.viewModel = viewModel
         self.isUITestLaunch = isUITestLaunch
+        self.uiTestPopoverEnabled = uiTestPopoverEnabled
         self.statusItemEnabled = !isRunningUnderXCTest || isUITestLaunch
         self.shouldUpdateStatusButton = self.statusItemEnabled
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
@@ -74,7 +94,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     convenience override init() {
-        self.init(viewModel: AppViewModel(appUpdateService: AppUpdateService(startingUpdater: true)))
+        let isUITestLaunch = ProcessInfo.processInfo.arguments.contains("--uitest")
+        self.init(viewModel: AppViewModel(appUpdateService: AppUpdateService(startingUpdater: !isUITestLaunch)))
     }
 
     private func configureStatusItem() {
@@ -102,7 +123,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             }
         )
         popover.contentViewController = NSHostingController(rootView: contentView)
-        popover.behavior = .transient
+        popover.behavior = isUITestLaunch ? .applicationDefined : .transient
     }
 
     private func buildMenu() -> NSMenu {
@@ -274,7 +295,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 self.openPanel()
             }
         }
-        if args.contains("--uitest-open-popover") {
+        if uiTestPopoverEnabled {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.togglePopover()
@@ -362,6 +383,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func statusItemClicked() {
         if isUITestLaunch {
+            guard uiTestPopoverEnabled else { return }
             togglePopover()
             return
         }
@@ -377,12 +399,26 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func togglePopover() {
+        if isUITestLaunch {
+            guard uiTestPopoverEnabled else { return }
+            toggleUITestPopoverWindow()
+            return
+        }
         guard let button = statusItem?.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
+    }
+
+    private func toggleUITestPopoverWindow() {
+        if uiTestPopoverWindowController.window?.isVisible == true {
+            uiTestPopoverWindowController.close()
+            return
+        }
+        uiTestPopoverWindowController.showWindow(nil)
+        presentWindow(uiTestPopoverWindowController.window)
     }
 
     private func openPanelFromShortcut() {
