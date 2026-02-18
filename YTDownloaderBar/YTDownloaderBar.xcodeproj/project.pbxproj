@@ -31,6 +31,7 @@
 		46D8737FEBD9B804AEEA9DBA /* AppInteractionEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78EEEB91CFFFDDBB58127E30 /* AppInteractionEvent.swift */; };
 		479EADDB35AA9A1B0318EA71 /* SafetyPolicyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A3FBBCC1D843BBCAA1CE65 /* SafetyPolicyEngine.swift */; };
 		48F840CB2B49DA7A31C8668A /* PopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD5BAE58871FAC7F5C30B4E /* PopoverView.swift */; };
+		4C638BCAA62EB0C64F16E463 /* PopoverTestHookGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCED7E9F1FB299EF6F5FE3DA /* PopoverTestHookGateTests.swift */; };
 		50500E3BDC20DD0250480A2D /* ClipboardDedupeStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CF2BB44CC4B153A7A8E7128 /* ClipboardDedupeStateTests.swift */; };
 		5097F5D59B3A24FB841F7B9D /* EngineInstallCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD825E53A5F3FC8374F89686 /* EngineInstallCoordinatorTests.swift */; };
 		5292F9D07C62495780AC12FA /* JobFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFC532461A01BAA8326173C /* JobFactory.swift */; };
@@ -217,6 +218,7 @@
 		D510D497A28EB936A9BA2951 /* PINService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINService.swift; sourceTree = "<group>"; };
 		DBA9334EE4CDC16E51C5DFBC /* AppCommandBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCommandBus.swift; sourceTree = "<group>"; };
 		DC4FBBA2DDC0F516DC5B8327 /* ProgressEventParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressEventParserTests.swift; sourceTree = "<group>"; };
+		DCED7E9F1FB299EF6F5FE3DA /* PopoverTestHookGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverTestHookGateTests.swift; sourceTree = "<group>"; };
 		DD20126D232A78610B3350C2 /* PanelWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelWindowController.swift; sourceTree = "<group>"; };
 		DF6FE6954AB86602EF7288A7 /* URLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLParser.swift; sourceTree = "<group>"; };
 		E47C4AAEB76D3EE0B09C89C1 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
@@ -454,6 +456,7 @@
 				1A8C79E65CBE2A6E9DE870C6 /* ModelsDefaultsTests.swift */,
 				914BD7B24227B2F4D0DCF10B /* PanelVisibilityTests.swift */,
 				1DC8D1A9A51D4334F762A240 /* PINServiceTests.swift */,
+				DCED7E9F1FB299EF6F5FE3DA /* PopoverTestHookGateTests.swift */,
 				DC4FBBA2DDC0F516DC5B8327 /* ProgressEventParserTests.swift */,
 				EC0A53C3C560A27DD1A4DB9C /* QueueSchedulerTests.swift */,
 				13645667D09EF49ABC54B3D6 /* RecentJobsStoreTests.swift */,
@@ -635,6 +638,7 @@
 				446B671DD77F6D1121E93EAB /* ModelsDefaultsTests.swift in Sources */,
 				535282E36E71D504CE890EE1 /* PINServiceTests.swift in Sources */,
 				996E0238188897AF5B2B9438 /* PanelVisibilityTests.swift in Sources */,
+				4C638BCAA62EB0C64F16E463 /* PopoverTestHookGateTests.swift in Sources */,
 				A753B7A2154AEB4806948A06 /* ProgressEventParserTests.swift in Sources */,
 				654DF2EDB5DE225C8DDE4B2F /* QueueSchedulerTests.swift in Sources */,
 				D8C8E4038BDAB57A70B1D8DD /* RecentJobsStoreTests.swift in Sources */,

@@ -5,7 +5,9 @@ struct PopoverView: View {
     var onOpenPanel: () -> Void = {}
     @State private var showInstallerOutput = false
     @State private var focusedStep: WorkflowStep?
-    private var isUITestLaunch: Bool { ProcessInfo.processInfo.arguments.contains("--uitest") }
+    private var showsUITestWorkflowHelper: Bool {
+        PopoverTestHookGate.shouldExposeWorkflowStepHelper(arguments: ProcessInfo.processInfo.arguments)
+    }
 
     var body: some View {
         let uiState = viewModel.downloadUIState
@@ -205,11 +207,19 @@ struct PopoverView: View {
                     .lineLimit(1)
                 Spacer()
                 if focusedStep != nil {
-                    Button("Follow current") {
-                        focusedStep = nil
+                    if showsUITestWorkflowHelper {
+                        Button("Follow current") {
+                            focusedStep = nil
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("status-follow-current")
+                    } else {
+                        Button("Follow current") {
+                            focusedStep = nil
+                        }
+                        .buttonStyle(.link)
+                        .accessibilityIdentifier("status-follow-current")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("status-follow-current")
                 }
             }
 
@@ -218,7 +228,7 @@ struct PopoverView: View {
                 .foregroundStyle(DS.Colors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if isUITestLaunch {
+            if showsUITestWorkflowHelper {
                 // Deterministic accessibility hook for UI automation when status-item popover hosts
                 // don't consistently expose timeline button accessibility nodes.
                 Button("Focus Preparing (UITest)") {
@@ -499,5 +509,27 @@ enum WorkflowTimelineMapper {
         case .success, .error, .canceled:
             return 3
         }
+    }
+}
+
+enum PopoverTestHookGate {
+    static let debugBuildSupportsUITestHooks: Bool = {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }()
+
+    static func shouldExposeWorkflowStepHelper(
+        arguments: [String],
+        buildAllowsUITestHooks: Bool = debugBuildSupportsUITestHooks
+    ) -> Bool {
+        guard buildAllowsUITestHooks,
+              arguments.contains("--uitest"),
+              arguments.contains("--uitest-open-popover") else {
+            return false
+        }
+        return true
     }
 }
