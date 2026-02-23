@@ -84,7 +84,7 @@ final class DownloadJobStoreTests: XCTestCase {
         XCTAssertEqual(saved.redactedSecretsForPersistence, true)
     }
 
-    func testEnqueuePreservesProxyPasswordWhenRedactionDisabled() throws {
+    func testEnqueueAlwaysRedactsProxyPasswordAtRest() throws {
         let store = try makeStore()
         var job = DownloadJob(urls: ["https://example.com/video"])
         job.hidePersonalInformation = false
@@ -97,7 +97,7 @@ final class DownloadJobStoreTests: XCTestCase {
             XCTFail("Expected queued job")
             return
         }
-        XCTAssertEqual(saved.proxyPassword, "proxy-secret")
-        XCTAssertNotEqual(saved.redactedSecretsForPersistence, true)
+        XCTAssertEqual(saved.proxyPassword, "")
+        XCTAssertEqual(saved.redactedSecretsForPersistence, true)
     }
 }

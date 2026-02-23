@@ -238,3 +238,17 @@ final class ShortcutService: ObservableObject {
         DispatchQueue.main.async(execute: action)
     }
 }
+
+#if DEBUG
+extension ShortcutService {
+    // Test-only shim to drive private shortcut routing without NSEvent monitor registration.
+    func testHandleHotKeyEvent(_ event: NSEvent) {
+        handleHotKey(event)
+    }
+
+    // Test-only shim to exercise duplicate-window behavior deterministically.
+    func testTriggerShortcut(_ shortcut: String, timestamp: TimeInterval, action: (() -> Void)?) {
+        triggerShortcut(shortcut: shortcut, timestamp: timestamp, action: action)
+    }
+}
+#endif

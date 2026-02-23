@@ -35,10 +35,10 @@ final class Runner: ObservableObject {
     private var stopIntent: StopIntent = .none
     private let controlLock = NSLock()
     private let executionQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner", qos: .utility)
+    private let cancellationQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.runner.cancel", qos: .utility)
     private let legacyParser = ProgressParser()
-    private let lineEventParser = ProgressEventParser()
-    private var streamBuffers: [ObjectIdentifier: String] = [:]
-    private let streamBufferLock = NSLock()
+    private var streamParsers: [ObjectIdentifier: ProgressEventParser] = [:]
+    private let streamParserLock = NSLock()
     private static let earlyStopMinimumSamples = 4
     private static let earlyStopErrorRateThreshold = 0.6
     private static let earlyStopConsecutiveFailureThreshold = 3
@@ -46,24 +46,36 @@ final class Runner: ObservableObject {
     private static let multiProcessBackoffMax: TimeInterval = 0.45
     private static let defaultCancelTerminateDelay: TimeInterval = 1.2
     private static let defaultCancelKillDelay: TimeInterval = 2.2
+    private var redactPersonalInfo = false
+    private let processArgumentsProvider: () -> [String]
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
-    private var redactPersonalInfo = false
     var cancelTerminateDelay: TimeInterval = Runner.defaultCancelTerminateDelay
     var cancelKillDelay: TimeInterval = Runner.defaultCancelKillDelay
     var cancellationSignalObserver: ((CancellationSignal, pid_t) -> Void)?
+
+    init(processArgumentsProvider: @escaping () -> [String] = { ProcessInfo.processInfo.arguments }) {
+        self.processArgumentsProvider = processArgumentsProvider
+    }
+
     private var isUITest: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest")
+        processArgumentsProvider().contains("--uitest")
+    }
+    private var isUITestRealRun: Bool {
+        processArgumentsProvider().contains("--uitest-real-run")
+    }
+    private var shouldSimulateUITestRun: Bool {
+        isUITest && !isUITestRealRun
     }
     private var isUITestSlowRun: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest-slow-run")
+        processArgumentsProvider().contains("--uitest-slow-run")
     }
 
     func cancel() {
         setStopIntent(.cancel)
         setCancelEscalationTargets(allTrackedProcesses())
         state = .canceling
-        if isUITest {
+        if shouldSimulateUITestRun {
             simulationTimer?.cancel()
             simulationTimer = nil
             let completion = simulationCompletion
@@ -75,11 +87,11 @@ final class Runner: ObservableObject {
             return
         }
         broadcastCancellationSignal(.interrupt)
-        executionQueue.asyncAfter(deadline: .now() + max(0, self.cancelTerminateDelay)) {
+        cancellationQueue.asyncAfter(deadline: .now() + max(0, self.cancelTerminateDelay)) {
             guard self.currentStopIntent() == .cancel else { return }
             self.broadcastCancellationSignal(.terminate)
         }
-        executionQueue.asyncAfter(deadline: .now() + max(0, self.cancelKillDelay)) {
+        cancellationQueue.asyncAfter(deadline: .now() + max(0, self.cancelKillDelay)) {
             guard self.currentStopIntent() == .cancel else { return }
             self.broadcastCancellationSignal(.kill)
         }
@@ -90,7 +102,7 @@ final class Runner: ObservableObject {
         DispatchQueue.main.async {
             self.lastLine = "Pausing..."
         }
-        if isUITest {
+        if shouldSimulateUITestRun {
             simulationTimer?.cancel()
             simulationTimer = nil
             let completion = simulationCompletion
@@ -117,11 +129,11 @@ final class Runner: ObservableObject {
         eta = ""
         speed = ""
         redactPersonalInfo = job.hidePersonalInformation
-        streamBufferLock.lock()
-        streamBuffers.removeAll()
-        streamBufferLock.unlock()
+        streamParserLock.lock()
+        streamParsers.removeAll()
+        streamParserLock.unlock()
 
-        if isUITest {
+        if shouldSimulateUITestRun {
             simulateRun(completion: completion)
             return
         }
@@ -436,55 +448,54 @@ final class Runner: ObservableObject {
 
     private func consumeOutputChunk(_ data: Data, sourceID: ObjectIdentifier, logger: LogWriter, emitProgress: Bool) {
         guard let chunk = String(data: data, encoding: .utf8), !chunk.isEmpty else { return }
-        let lines = consumeLines(chunk: chunk, sourceID: sourceID)
-        for line in lines {
+        let events = appendEvents(chunk: chunk, sourceID: sourceID)
+        for event in events {
             if emitProgress {
-                handleOutputLine(line, logger: logger)
+                handleOutputEvent(event, logger: logger)
             } else {
-                handleRawLine(line, logger: logger)
+                handleRawEvent(event, logger: logger)
             }
         }
     }
 
     private func flushBufferedOutput(sourceID: ObjectIdentifier, logger: LogWriter, emitProgress: Bool) {
-        let lines = flushLines(sourceID: sourceID)
-        for line in lines {
+        let events = flushEvents(sourceID: sourceID)
+        for event in events {
             if emitProgress {
-                handleOutputLine(line, logger: logger)
+                handleOutputEvent(event, logger: logger)
             } else {
-                handleRawLine(line, logger: logger)
+                handleRawEvent(event, logger: logger)
             }
         }
     }
 
-    private func consumeLines(chunk: String, sourceID: ObjectIdentifier) -> [String] {
-        streamBufferLock.lock()
-        defer { streamBufferLock.unlock() }
-
-        let pending = (streamBuffers[sourceID] ?? "") + chunk
-        let components = pending.components(separatedBy: "\n")
-
-        if pending.hasSuffix("\n") {
-            streamBuffers[sourceID] = ""
-            return components.dropLast().filter { !$0.isEmpty }
+    private func appendEvents(chunk: String, sourceID: ObjectIdentifier) -> [ProgressEvent] {
+        streamParserLock.lock()
+        defer { streamParserLock.unlock() }
+        let parser: ProgressEventParser
+        if let existing = streamParsers[sourceID] {
+            parser = existing
+        } else {
+            let created = ProgressEventParser()
+            streamParsers[sourceID] = created
+            parser = created
         }
-
-        streamBuffers[sourceID] = components.last ?? ""
-        return components.dropLast().filter { !$0.isEmpty }
+        return parser.append(chunk: chunk)
     }
 
-    private func flushLines(sourceID: ObjectIdentifier) -> [String] {
-        streamBufferLock.lock()
-        defer { streamBufferLock.unlock() }
-        let trailing = streamBuffers.removeValue(forKey: sourceID) ?? ""
-        return trailing.isEmpty ? [] : [trailing]
+    private func flushEvents(sourceID: ObjectIdentifier) -> [ProgressEvent] {
+        streamParserLock.lock()
+        defer { streamParserLock.unlock() }
+        guard let parser = streamParsers.removeValue(forKey: sourceID) else { return [] }
+        return parser.flushRemaining()
     }
 
-    private func handleOutputLine(_ line: String, logger: LogWriter) {
+    private func handleOutputEvent(_ event: ProgressEvent, logger: LogWriter) {
+        let line = eventLogLine(event)
         if redactPersonalInfo {
             logger.append("[redacted output]")
             if let update = legacyParser.parse(line: line) {
-                DispatchQueue.main.async {
+                updateMainState {
                     self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
                     if let e = update.eta { self.eta = e }
@@ -492,7 +503,7 @@ final class Runner: ObservableObject {
                     self.lastLine = "Download progress updated."
                 }
             } else {
-                DispatchQueue.main.async {
+                updateMainState {
                     self.lastLine = "Download output redacted."
                 }
             }
@@ -500,10 +511,9 @@ final class Runner: ObservableObject {
         }
 
         logger.append(line)
-        guard let event = lineEventParser.parse(line: line) else { return }
         switch event {
         case .download(let payload):
-            DispatchQueue.main.async {
+            updateMainState {
                 self.activityPhase = .downloading
                 if let p = payload.percent { self.progressPercent = p }
                 if let e = payload.eta { self.eta = e }
@@ -511,18 +521,18 @@ final class Runner: ObservableObject {
                 self.lastLine = payload.rawLine
             }
         case .postProcess(let payload):
-            DispatchQueue.main.async {
+            updateMainState {
                 self.activityPhase = .postProcessing
                 if let s = payload.speed { self.speed = s }
                 self.lastLine = payload.raw
             }
         case .metadata(let metadata):
-            DispatchQueue.main.async {
+            updateMainState {
                 self.lastLine = metadata
             }
         case .raw(let raw):
             if let update = legacyParser.parse(line: raw) {
-                DispatchQueue.main.async {
+                updateMainState {
                     self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
                     if let e = update.eta { self.eta = e }
@@ -530,7 +540,7 @@ final class Runner: ObservableObject {
                     self.lastLine = update.rawLine
                 }
             } else {
-                DispatchQueue.main.async {
+                updateMainState {
                     if self.looksLikePostProcessing(raw) {
                         self.activityPhase = .postProcessing
                     }
@@ -540,17 +550,39 @@ final class Runner: ObservableObject {
         }
     }
 
-    private func handleRawLine(_ line: String, logger: LogWriter) {
+    private func handleRawEvent(_ event: ProgressEvent, logger: LogWriter) {
+        let line = eventLogLine(event)
         if redactPersonalInfo {
             logger.append("[redacted output]")
-            DispatchQueue.main.async {
+            updateMainState {
                 self.lastLine = "Background output redacted."
             }
             return
         }
         logger.append(line)
-        DispatchQueue.main.async {
+        updateMainState {
             self.lastLine = line
+        }
+    }
+
+    private func eventLogLine(_ event: ProgressEvent) -> String {
+        switch event {
+        case .download(let payload):
+            return payload.rawLine
+        case .postProcess(let payload):
+            return payload.raw
+        case .metadata(let metadata):
+            return metadata
+        case .raw(let raw):
+            return raw
+        }
+    }
+
+    private func updateMainState(_ updates: @escaping () -> Void) {
+        if Thread.isMainThread {
+            updates()
+        } else {
+            DispatchQueue.main.sync(execute: updates)
         }
     }
 
@@ -570,6 +602,8 @@ final class Runner: ObservableObject {
     }
 
     private func finishSuccess(completion: @escaping (Result<Void, Error>) -> Void) {
+        setStopIntent(.none)
+        setCancelEscalationTargets([])
         DispatchQueue.main.async {
             self.activityPhase = .postProcessing
             self.state = .success
@@ -578,6 +612,10 @@ final class Runner: ObservableObject {
     }
 
     private func finish(error: Error, state: JobState, completion: @escaping (Result<Void, Error>) -> Void) {
+        if state != .canceled {
+            setStopIntent(.none)
+            setCancelEscalationTargets([])
+        }
         DispatchQueue.main.async {
             self.state = state
             completion(.failure(error))
@@ -679,6 +717,12 @@ final class Runner: ObservableObject {
         if let aria2c = tools.aria2c {
             pathSegments.append(aria2c.deletingLastPathComponent().path)
         }
+        if let deno = tools.deno {
+            pathSegments.append(deno.deletingLastPathComponent().path)
+        }
+        if let node = tools.node {
+            pathSegments.append(node.deletingLastPathComponent().path)
+        }
         let uniqueSegments = Array(NSOrderedSet(array: pathSegments.compactMap { $0.isEmpty ? nil : $0 })) as? [String] ?? []
         let existingPATH = env["PATH"] ?? ""
         env["PATH"] = (uniqueSegments + [existingPATH]).joined(separator: ":")
@@ -697,12 +741,12 @@ final class Runner: ObservableObject {
     private func sendCancellationSignal(_ signal: CancellationSignal, to process: Process) {
         let pid = process.processIdentifier
         let isRunning = process.isRunning
-        if isRunning {
+        if isRunning, pid > 0 {
             switch signal {
             case .interrupt:
-                process.interrupt()
+                kill(pid, SIGINT)
             case .terminate:
-                process.terminate()
+                kill(pid, SIGTERM)
             case .kill:
                 kill(pid, SIGKILL)
             }

@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 
 struct DiagnosticsTabView: View {
     @ObservedObject var viewModel: AppViewModel
@@ -25,6 +24,17 @@ struct DiagnosticsTabView: View {
                     Text(viewModel.appUpdateStatus)
                         .font(DS.Typography.caption)
                 }
+                HStack {
+                    Text("Update-all status")
+                    Spacer()
+                    Text(viewModel.updateAllStatus)
+                        .font(DS.Typography.caption)
+                }
+                if !viewModel.updateAllLastSummary.isEmpty {
+                    Text(viewModel.updateAllLastSummary)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                }
 
                 HStack {
                     Button("Copy Debug Info") {
@@ -32,9 +42,7 @@ struct DiagnosticsTabView: View {
                     }
                     .accessibilityIdentifier("diagnostics-copy-debug")
                     Button("Export Support Bundle") {
-                        if let bundleURL = viewModel.exportSupportBundle() {
-                            NSWorkspace.shared.open(bundleURL)
-                        }
+                        viewModel.exportAndOpenSupportBundle()
                     }
                     .accessibilityIdentifier("diagnostics-export-support-bundle")
                     Button("View Run Log") {

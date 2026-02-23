@@ -4,31 +4,15 @@ import Combine
 
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
+    static var forceDisableStatusItemForTesting = false
+
+    private let processArguments: [String]
     private let statusItemEnabled: Bool
-    private let isUITestLaunch: Bool
-    private let uiTestPopoverEnabled: Bool
     private lazy var statusItem: NSStatusItem? = {
         guard statusItemEnabled else { return nil }
         return NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     }()
     private let popover = NSPopover()
-    private lazy var uiTestPopoverWindowController: NSWindowController = {
-        let contentView = PopoverView(
-            viewModel: viewModel,
-            onOpenPanel: { [weak self] in
-                self?.openPanel()
-            }
-        )
-        let hostingController = NSHostingController(rootView: contentView)
-        let window = NSWindow(contentViewController: hostingController)
-        window.title = "Status"
-        window.styleMask = [.titled, .closable]
-        window.level = .floating
-        window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 440, height: 520))
-        window.center()
-        return NSWindowController(window: window)
-    }()
     private let viewModel: AppViewModel
     private let shouldUpdateStatusButton: Bool
     private let interactionPresenter = AppInteractionPresenter()
@@ -64,6 +48,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.startDownloadFromClipboard = nil
         AppCommandBus.shared.openPanel = nil
         AppCommandBus.shared.installMissingTools = nil
+        AppCommandBus.shared.runUpdateAll = nil
         AppCommandBus.shared.startDownloadWithURL = nil
         AppCommandBus.shared.runRecoveryAction = nil
         AppCommandBus.shared.readMenuBarStatus = nil
@@ -72,30 +57,34 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.readLocalRecommendation = nil
     }
 
-    init(viewModel: AppViewModel) {
-        let processInfo = ProcessInfo.processInfo
-        let launchArgs = Set(processInfo.arguments)
-        let isRunningUnderXCTest = processInfo.environment["XCTestConfigurationFilePath"] != nil
-        let isUITestLaunch = launchArgs.contains("--uitest")
-        let uiTestPopoverEnabled = launchArgs.contains("--uitest-open-popover")
-
+    init(
+        viewModel: AppViewModel,
+        processArgumentsProvider: () -> [String] = { ProcessInfo.processInfo.arguments }
+    ) {
         self.viewModel = viewModel
-        self.isUITestLaunch = isUITestLaunch
-        self.uiTestPopoverEnabled = uiTestPopoverEnabled
-        self.statusItemEnabled = !isRunningUnderXCTest || isUITestLaunch
+        self.processArguments = processArgumentsProvider()
+        // Disable status item in unit test host to avoid side effects and crashes in headless environments.
+        let isUITest = processArguments.contains("--uitest")
+        var isUnitTest = (ProcessInfo.processInfo.processName.localizedCaseInsensitiveContains("xctest") ||
+                         NSClassFromString("XCTest") != nil ||
+                         ProcessInfo.processInfo.environment.keys.contains("XCTestConfigurationFilePath")) && !isUITest
+
+        if Self.forceDisableStatusItemForTesting {
+            isUnitTest = true
+        }
+
+        self.statusItemEnabled = !isUnitTest
         self.shouldUpdateStatusButton = self.statusItemEnabled
         self.panelWindowController = PanelWindowController(viewModel: viewModel)
         super.init()
         configureStatusItem()
         configurePopover()
         configureOnboarding()
-        configureUITestOverrides()
         configureCommandBus()
     }
 
     convenience override init() {
-        let isUITestLaunch = ProcessInfo.processInfo.arguments.contains("--uitest")
-        self.init(viewModel: AppViewModel(appUpdateService: AppUpdateService(startingUpdater: !isUITestLaunch)))
+        self.init(viewModel: AppViewModel(appUpdateService: AppUpdateService(startingUpdater: true)))
     }
 
     private func configureStatusItem() {
@@ -123,7 +112,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             }
         )
         popover.contentViewController = NSHostingController(rootView: contentView)
-        popover.behavior = isUITestLaunch ? .applicationDefined : .transient
+        popover.behavior = .transient
     }
 
     private func buildMenu() -> NSMenu {
@@ -187,7 +176,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         viewInstallLog.target = self
         menu.addItem(viewInstallLog)
 
-        let updateDependencies = NSMenuItem(title: "Update Dependencies", action: #selector(updateDependencies), keyEquivalent: "")
+        let updateDependencies = NSMenuItem(title: "Update All (App + Engine + Dependencies)", action: #selector(updateAll), keyEquivalent: "")
         updateDependencies.target = self
         menu.addItem(updateDependencies)
 
@@ -197,7 +186,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openPanel), keyEquivalent: "")
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: "")
         settingsItem.target = self
         menu.addItem(settingsItem)
 
@@ -274,7 +263,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func configureOnboarding() {
         onboardingWindowController.window?.title = "Get Started"
-        if !viewModel.settingsStore.didCompleteOnboarding {
+        if processArguments.contains("--uitest-open-panel") {
+            viewModel.settingsStore.didCompleteOnboarding = true
+            DispatchQueue.main.async { [weak self] in
+                self?.openPanel()
+            }
+        } else if !viewModel.settingsStore.didCompleteOnboarding {
             DispatchQueue.main.async { [weak self] in
                 self?.showOnboarding()
             }
@@ -285,22 +279,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             name: AppViewModel.openOnboardingNotification,
             object: nil
         )
-    }
-
-    private func configureUITestOverrides() {
-        let args = ProcessInfo.processInfo.arguments
-        if args.contains("--uitest-open-panel") {
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.openPanel()
-            }
-        }
-        if uiTestPopoverEnabled {
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.togglePopover()
-            }
-        }
     }
 
     private func configureCommandBus() {
@@ -317,6 +295,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         AppCommandBus.shared.installMissingTools = { [weak self] in
             DispatchQueue.main.async {
                 self?.viewModel.installDependencies(mode: .missingOnly)
+            }
+        }
+        AppCommandBus.shared.runUpdateAll = { [weak self] in
+            DispatchQueue.main.async {
+                self?.viewModel.runUpdateAll()
             }
         }
         AppCommandBus.shared.startDownloadWithURL = { [weak self] url in
@@ -382,11 +365,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     @objc private func statusItemClicked() {
-        if isUITestLaunch {
-            guard uiTestPopoverEnabled else { return }
-            togglePopover()
-            return
-        }
         let event = NSApp.currentEvent
         let isRightClick = event?.type == .rightMouseUp || event?.buttonNumber == 1
         if isRightClick {
@@ -399,26 +377,12 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func togglePopover() {
-        if isUITestLaunch {
-            guard uiTestPopoverEnabled else { return }
-            toggleUITestPopoverWindow()
-            return
-        }
         guard let button = statusItem?.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
-    }
-
-    private func toggleUITestPopoverWindow() {
-        if uiTestPopoverWindowController.window?.isVisible == true {
-            uiTestPopoverWindowController.close()
-            return
-        }
-        uiTestPopoverWindowController.showWindow(nil)
-        presentWindow(uiTestPopoverWindowController.window)
     }
 
     private func openPanelFromShortcut() {
@@ -463,6 +427,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         presentWindow(panelWindowController.window)
     }
 
+    @objc private func openSettings() {
+        openPanel()
+    }
+
     @objc private func openOnboarding() {
         showOnboarding()
     }
@@ -480,8 +448,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         viewModel.viewInstallLog()
     }
 
-    @objc private func updateDependencies() {
-        viewModel.updateDependencies(mode: .missingOnly)
+    @objc private func updateAll() {
+        viewModel.runUpdateAll()
     }
 
     @objc private func copyDebugInfo() {
@@ -689,6 +657,20 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             return label
         }
         return statusItemAccessibilityLabel(detailText: viewModel.menuBarGlanceState.detailText)
+    }
+
+    var menuItemActionByTitleForTesting: [String: String] {
+        _ = menu
+        var mapping: [String: String] = [:]
+        for item in menu.items {
+            guard !item.title.isEmpty, let action = item.action else { continue }
+            mapping[item.title] = NSStringFromSelector(action)
+        }
+        return mapping
+    }
+
+    var isPanelWindowVisibleForTesting: Bool {
+        panelWindowController.window?.isVisible == true
     }
 #endif
 }

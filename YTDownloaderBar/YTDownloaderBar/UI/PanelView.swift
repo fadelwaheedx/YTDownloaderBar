@@ -1,5 +1,5 @@
 import SwiftUI
-import AppKit
+import UniformTypeIdentifiers
 
 struct PanelView: View {
     @ObservedObject var viewModel: AppViewModel
@@ -17,6 +17,7 @@ struct PanelView: View {
 private struct LegacyPanelView: View {
     @ObservedObject var viewModel: AppViewModel
     @Binding var urlText: String
+    @State private var showingOutputFolderImporter = false
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
@@ -37,7 +38,7 @@ private struct LegacyPanelView: View {
                             .accessibilityIdentifier("input-urls")
                         HStack {
                             Button("Paste from Clipboard") {
-                                urlText = NSPasteboard.general.string(forType: .string) ?? ""
+                                urlText = viewModel.readClipboardText()
                                 viewModel.syncInputAnalysis(raw: urlText)
                             }
                             .accessibilityIdentifier("paste-from-clipboard")
@@ -88,12 +89,7 @@ private struct LegacyPanelView: View {
                             TextField("Folder", text: settings.outputFolder)
                                 .accessibilityIdentifier("output-folder")
                             Button("Choose…") {
-                                let panel = NSOpenPanel()
-                                panel.canChooseDirectories = true
-                                panel.canChooseFiles = false
-                                if panel.runModal() == .OK, let url = panel.url {
-                                    settings.outputFolder.wrappedValue = url.path
-                                }
+                                showingOutputFolderImporter = true
                             }
                         }
                         TextField("Template", text: settings.outputTemplate)
@@ -122,6 +118,14 @@ private struct LegacyPanelView: View {
             .padding(16)
         }
         .frame(minWidth: 520, minHeight: 600)
+        .fileImporter(
+            isPresented: $showingOutputFolderImporter,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            guard case .success(let urls) = result, let url = urls.first else { return }
+            viewModel.settingsStore.model.outputFolder = url.path
+        }
     }
 
     private func startDownloadFromEditorInput() {

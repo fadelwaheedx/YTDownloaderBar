@@ -30,6 +30,7 @@ struct SafetyTabView: View {
                         }
                     )
                 )
+                .accessibilityIdentifier("safety-generic-extractor-toggle")
                 .disabled(settings.safetyMode.wrappedValue != .strictAllowlistOnly)
             }
 
@@ -40,7 +41,7 @@ struct SafetyTabView: View {
                         get: { policy.wrappedValue.allowlistDomains.joined(separator: ", ") },
                         set: {
                             var next = policy.wrappedValue
-                            next.allowlistDomains = parseCSV($0)
+                            next.allowlistDomains = SafetyRulesCSVParser.parse($0)
                             policy.wrappedValue = next
                         }
                     ),
@@ -52,7 +53,7 @@ struct SafetyTabView: View {
                         get: { policy.wrappedValue.denylistDomains.joined(separator: ", ") },
                         set: {
                             var next = policy.wrappedValue
-                            next.denylistDomains = parseCSV($0)
+                            next.denylistDomains = SafetyRulesCSVParser.parse($0)
                             policy.wrappedValue = next
                         }
                     ),
@@ -64,7 +65,7 @@ struct SafetyTabView: View {
                         get: { policy.wrappedValue.denyExtractorKeys.joined(separator: ", ") },
                         set: {
                             var next = policy.wrappedValue
-                            next.denyExtractorKeys = parseCSV($0)
+                            next.denyExtractorKeys = SafetyRulesCSVParser.parse($0)
                             policy.wrappedValue = next
                         }
                     ),
@@ -76,7 +77,7 @@ struct SafetyTabView: View {
                         get: { policy.wrappedValue.keywordFilters.joined(separator: ", ") },
                         set: {
                             var next = policy.wrappedValue
-                            next.keywordFilters = parseCSV($0)
+                            next.keywordFilters = SafetyRulesCSVParser.parse($0)
                             policy.wrappedValue = next
                         }
                     ),
@@ -87,6 +88,7 @@ struct SafetyTabView: View {
             DSSectionCard(title: "Strict PIN", subtitle: "Override protection and audit") {
                 HStack {
                     SecureField("Set strict PIN", text: $strictPIN)
+                        .accessibilityIdentifier("safety-set-pin-input")
                     Button("Set PIN") {
                         if viewModel.configureStrictPIN(strictPIN) {
                             strictPIN = ""
@@ -97,6 +99,7 @@ struct SafetyTabView: View {
 
                 HStack {
                     SecureField("Override PIN", text: $strictOverridePIN)
+                        .accessibilityIdentifier("safety-override-pin-input")
                     Button("Override once") {
                         viewModel.requestStrictOverride(pin: strictOverridePIN)
                         strictOverridePIN = ""
@@ -165,12 +168,5 @@ struct SafetyTabView: View {
             TextField("comma,separated,values", text: value)
                 .accessibilityIdentifier(accessibilityID)
         }
-    }
-
-    private func parseCSV(_ value: String) -> [String] {
-        value
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
     }
 }

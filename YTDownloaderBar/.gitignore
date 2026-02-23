@@ -1,5 +1,8 @@
 .sparkle.env
 
+# macOS Finder metadata
+.DS_Store
+
 # Local Xcode result bundles generated during manual verification runs
 artifacts/test-results/*.xcresult/
 artifacts/test-results/*.xcresult

@@ -88,7 +88,7 @@ struct OpenPanelIntent: AppIntent {
 @available(macOS 14.0, *)
 struct InstallMissingToolsIntent: AppIntent {
     static var title: LocalizedStringResource = "Install Missing Tools"
-    static var description = IntentDescription("Installs required missing tools using Homebrew.")
+    static var description = IntentDescription("Installs missing managed dependencies from bundled app resources.")
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -97,6 +97,21 @@ struct InstallMissingToolsIntent: AppIntent {
         }
         await MainActor.run { action() }
         return .result(dialog: IntentDialog("Started tool installation workflow."))
+    }
+}
+
+@available(macOS 14.0, *)
+struct UpdateAllIntent: AppIntent {
+    static var title: LocalizedStringResource = "Update All"
+    static var description = IntentDescription("Runs one-click app update check plus engine and dependency updates.")
+    static var openAppWhenRun = true
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let action: () -> Void = try await resolveAction(actionName: "Update all") {
+            AppCommandBus.shared.runUpdateAll
+        }
+        await MainActor.run { action() }
+        return .result(dialog: IntentDialog("Started update-all workflow."))
     }
 }
 
@@ -212,6 +227,7 @@ struct DownloaderShortcutsProvider: AppShortcutsProvider {
         AppShortcut(intent: GetDownloaderStatusIntent(), phrases: ["Get downloader status in \(.applicationName)"], shortTitle: "Status", systemImageName: "chart.bar")
         AppShortcut(intent: OpenPanelIntent(), phrases: ["Open downloader panel in \(.applicationName)"], shortTitle: "Open Panel", systemImageName: "macwindow")
         AppShortcut(intent: InstallMissingToolsIntent(), phrases: ["Install missing downloader tools in \(.applicationName)"], shortTitle: "Install Tools", systemImageName: "shippingbox")
+        AppShortcut(intent: UpdateAllIntent(), phrases: ["Update all downloader components in \(.applicationName)"], shortTitle: "Update All", systemImageName: "arrow.triangle.2.circlepath")
         AppShortcut(intent: CopyDebugInfoIntent(), phrases: ["Copy downloader debug info in \(.applicationName)"], shortTitle: "Copy Debug", systemImageName: "doc.on.doc")
     }
 }

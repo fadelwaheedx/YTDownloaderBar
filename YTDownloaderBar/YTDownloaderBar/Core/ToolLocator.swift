@@ -4,6 +4,22 @@ struct ToolPaths {
     let ytDlp: URL
     let ffmpeg: URL?
     let aria2c: URL?
+    let deno: URL?
+    let node: URL?
+
+    init(
+        ytDlp: URL,
+        ffmpeg: URL?,
+        aria2c: URL?,
+        deno: URL? = nil,
+        node: URL? = nil
+    ) {
+        self.ytDlp = ytDlp
+        self.ffmpeg = ffmpeg
+        self.aria2c = aria2c
+        self.deno = deno
+        self.node = node
+    }
 }
 
 struct YtDlpDependencyScan {
@@ -28,8 +44,8 @@ struct YtDlpDependencyScan {
     )
 
     var javaScriptRuntime: (name: String, url: URL)? {
-        if let node { return ("node", node) }
         if let deno { return ("deno", deno) }
+        if let node { return ("node", node) }
         if let bun { return ("bun", bun) }
         if let quickJS { return ("quickjs", quickJS) }
         return nil
@@ -42,19 +58,8 @@ final class ToolLocator {
     private let brewOverride: (() -> URL?)?
     private let whichOverride: ((String) -> URL?)?
     private let preferredPathsOverride: ((String, [String]) -> [String])?
-    private let argumentsProvider: () -> [String]
     private let runtimeManager: DependencyRuntimeManager?
-    private var isUITest: Bool {
-        argumentsProvider().contains("--uitest")
-    }
-    private var isUITestMissingTools: Bool {
-        argumentsProvider().contains("--uitest-missing-tools")
-    }
-    private var isUITestAria2Missing: Bool {
-        let arguments = argumentsProvider()
-        // Keep backward compatibility with older test launch arguments.
-        return arguments.contains("--uitest-missing-aria2c") || arguments.contains("--uitest-optional-tools-missing")
-    }
+    private let argumentsProvider: () -> [String]
 
     init(
         scanOverride: (() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?))? = nil,
@@ -76,17 +81,29 @@ final class ToolLocator {
         if let scanOverride {
             return scanOverride()
         }
-        if isUITestMissingTools {
+        let args = argumentsProvider()
+        if args.contains("--uitest") {
+            return (
+                ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                aria2c: URL(fileURLWithPath: "/usr/bin/true")
+            )
+        }
+        if args.contains("--uitest-missing-tools") {
             return (ytDlp: nil, ffmpeg: nil, aria2c: nil)
         }
-        if isUITestAria2Missing {
-            let stub = URL(fileURLWithPath: "/usr/bin/true")
-            return (ytDlp: stub, ffmpeg: stub, aria2c: nil)
+        if args.contains("--uitest-optional-tools-missing") {
+            let trueURL = URL(fileURLWithPath: "/usr/bin/true")
+            return (ytDlp: trueURL, ffmpeg: trueURL, aria2c: nil)
         }
-        if isUITest {
-            let stub = URL(fileURLWithPath: "/usr/bin/true")
-            return (ytDlp: stub, ffmpeg: stub, aria2c: stub)
+        if args.contains("--uitest-missing-aria2c") {
+            let trueURL = URL(fileURLWithPath: "/usr/bin/true")
+            return (ytDlp: trueURL, ffmpeg: trueURL, aria2c: nil)
         }
+        return realScan()
+    }
+
+    private func realScan() -> (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?) {
         let ytDlp = locateToolIfExists(named: "yt-dlp", preferred: ["/opt/homebrew/bin/yt-dlp", "/usr/local/bin/yt-dlp"])
         let ffmpegSystem = locateToolIfExists(named: "ffmpeg", preferred: ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"])
         let aria2cSystem = locateToolIfExists(named: "aria2c", preferred: ["/opt/homebrew/bin/aria2c", "/usr/local/bin/aria2c"])
@@ -103,8 +120,7 @@ final class ToolLocator {
     }
 
     func locateNpm() -> URL? {
-        let systemNode = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
-        if let resolvedNode = runtimeManager?.resolveBinary(for: .node, systemFallback: systemNode)?.url {
+        if let resolvedNode = locateNode() {
             let bundledNpm = resolvedNode.deletingLastPathComponent().appendingPathComponent("npm")
             if fileManager.isExecutableFile(atPath: bundledNpm.path) {
                 return bundledNpm
@@ -118,6 +134,11 @@ final class ToolLocator {
         return runtimeManager?.resolveBinary(for: .deno, systemFallback: systemDeno)?.url ?? systemDeno
     }
 
+    func locateNode() -> URL? {
+        let systemNode = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
+        return runtimeManager?.resolveBinary(for: .node, systemFallback: systemNode)?.url ?? systemNode
+    }
+
     func locate() throws -> ToolPaths {
         let detected = scan()
         guard let ytDlp = detected.ytDlp else {
@@ -126,57 +147,47 @@ final class ToolLocator {
         guard let ffmpeg = detected.ffmpeg else {
             throw missingToolError(name: "ffmpeg")
         }
-        return ToolPaths(ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: detected.aria2c)
+        let deno = locateDeno()
+        let node = locateNode()
+        return ToolPaths(ytDlp: ytDlp, ffmpeg: ffmpeg, aria2c: detected.aria2c, deno: deno, node: node)
     }
 
     func scanYtDlpRecommendedDependencies() -> YtDlpDependencyScan {
-        if isUITestMissingTools {
+        let args = argumentsProvider()
+        if args.contains("--uitest") {
+            let trueURL = URL(fileURLWithPath: "/usr/bin/true")
             return YtDlpDependencyScan(
-                ffmpeg: nil,
-                ffprobe: nil,
-                ytDlpEjs: nil,
+                ffmpeg: trueURL,
+                ffprobe: trueURL,
+                ytDlpEjs: trueURL,
+                deno: trueURL,
+                node: trueURL,
+                bun: trueURL,
+                quickJS: trueURL,
+                aria2c: trueURL
+            )
+        }
+        if args.contains("--uitest-missing-aria2c") {
+            let trueURL = URL(fileURLWithPath: "/usr/bin/true")
+            return YtDlpDependencyScan(
+                ffmpeg: trueURL,
+                ffprobe: trueURL,
+                ytDlpEjs: trueURL,
                 deno: nil,
-                node: nil,
+                node: trueURL,
                 bun: nil,
                 quickJS: nil,
                 aria2c: nil
             )
         }
-        if isUITestAria2Missing {
-            let stub = URL(fileURLWithPath: "/usr/bin/true")
-            return YtDlpDependencyScan(
-                ffmpeg: stub,
-                ffprobe: stub,
-                ytDlpEjs: stub,
-                deno: stub,
-                node: stub,
-                bun: stub,
-                quickJS: stub,
-                aria2c: nil
-            )
-        }
-        if isUITest {
-            let stub = URL(fileURLWithPath: "/usr/bin/true")
-            return YtDlpDependencyScan(
-                ffmpeg: stub,
-                ffprobe: stub,
-                ytDlpEjs: stub,
-                deno: stub,
-                node: stub,
-                bun: stub,
-                quickJS: stub,
-                aria2c: stub
-            )
-        }
-
+        
         let base = scan()
         let ffprobeSystem = locateToolIfExists(named: "ffprobe", preferred: ["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"])
         let ffprobe = runtimeManager?.resolveBinary(for: .ffprobe, systemFallback: ffprobeSystem)?.url ?? ffprobeSystem
         let ytDlpEjs = locateToolIfExists(named: "yt-dlp-ejs", preferred: ["/opt/homebrew/bin/yt-dlp-ejs", "/usr/local/bin/yt-dlp-ejs"])
         let denoSystem = locateToolIfExists(named: "deno", preferred: ["/opt/homebrew/bin/deno", "/usr/local/bin/deno"])
         let deno = runtimeManager?.resolveBinary(for: .deno, systemFallback: denoSystem)?.url ?? denoSystem
-        let nodeSystem = locateToolIfExists(named: "node", preferred: ["/opt/homebrew/bin/node", "/usr/local/bin/node"])
-        let node = runtimeManager?.resolveBinary(for: .node, systemFallback: nodeSystem)?.url ?? nodeSystem
+        let node = locateNode()
         let bun = locateToolIfExists(named: "bun", preferred: ["/opt/homebrew/bin/bun", "/usr/local/bin/bun"])
         let quickJS = locateToolIfExists(named: "qjs", preferred: ["/opt/homebrew/bin/qjs", "/usr/local/bin/qjs"])
 

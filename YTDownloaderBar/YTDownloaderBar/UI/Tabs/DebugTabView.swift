@@ -27,5 +27,17 @@ struct DebugTabView: View {
                     .accessibilityIdentifier("install-diagnostics-console")
             }
         }
+
+        DSSectionCard(title: "Experiments", subtitle: "Toggle A/B testing flags", icon: "flask.fill") {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                ForEach(FeatureFlag.allCases, id: \.self) { flag in
+                    Toggle(flag.rawValue.replacingOccurrences(of: "_", with: " ").capitalized, isOn: Binding(
+                        get: { viewModel.settingsStore.model.activeExperiments[flag.rawValue] == "true" },
+                        set: { viewModel.settingsStore.model.activeExperiments[flag.rawValue] = $0 ? "true" : "false" }
+                    ))
+                    .accessibilityIdentifier("experiment-toggle-\(flag.rawValue)")
+                }
+            }
+        }
     }
 }

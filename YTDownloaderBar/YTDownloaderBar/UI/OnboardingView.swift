@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 
 private enum OnboardingStep: Int, CaseIterable {
     case welcome
@@ -98,7 +97,7 @@ struct OnboardingView: View {
         DSSectionCard(title: "Menu bar downloader", subtitle: "Agent-style workflow") {
             Text("This app runs in your menu bar and executes yt-dlp with process arguments for predictable, script-free downloads.")
             DSHelperText(text: "You can always return to this setup flow from the menu using Onboarding…")
-            DSHelperText(text: "When you choose Open Command, macOS may ask permission to control Terminal. This is used only to prefill install commands.")
+            DSHelperText(text: "When you choose Open Preview, macOS may ask permission to control Terminal. This is used only to prefill managed dependency previews.")
             HStack {
                 DSBadge(text: "No Dock icon", color: DS.Colors.primaryAccent)
                 DSBadge(text: "Process-based runner", color: DS.Colors.primaryAccent)
@@ -130,9 +129,9 @@ struct OnboardingView: View {
                 Button("Refresh status") { refresh() }
             }
 
-            DSSectionCard(title: "Install with Homebrew", subtitle: "One-click actions") {
+            DSSectionCard(title: "Managed Dependencies", subtitle: "Bundled install + one-click update") {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    Text("Install command")
+                    Text("Install preview")
                         .font(DS.Typography.caption)
                         .foregroundStyle(DS.Colors.secondaryText)
                     Text(commandText)
@@ -140,9 +139,9 @@ struct OnboardingView: View {
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: DS.Radius.sm)
-                                .fill(DS.Colors.subtleBackground)
+                                .fill(DS.Colors.secondaryBackground)
                         )
-                    Text("Update command")
+                    Text("Update preview")
                         .font(DS.Typography.caption)
                         .foregroundStyle(DS.Colors.secondaryText)
                     Text(updateCommandText)
@@ -150,30 +149,42 @@ struct OnboardingView: View {
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: DS.Radius.sm)
-                                .fill(DS.Colors.subtleBackground)
+                                .fill(DS.Colors.secondaryBackground)
                         )
                 }
 
                 HStack {
+                    Button(viewModel.updateAllInFlight ? "Updating..." : "Update All (One Click)") {
+                        viewModel.runUpdateAll()
+                    }
+                    .accessibilityIdentifier("onboarding-update-all")
                     Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
                         .accessibilityIdentifier("onboarding-install-only-missing-tools")
-                    Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                    Button("Update All Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
                         .accessibilityIdentifier("onboarding-update-dependencies")
-                    Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
+                    Button("Open Install Preview…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                         .accessibilityIdentifier("open-install-command")
-                    Button("Open Update Command…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
+                    Button("Open Update Preview…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
                         .accessibilityIdentifier("open-update-command")
-                    Button(copied ? "Copied" : "Copy Install Command") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(commandText, forType: .string)
+                    Button(copied ? "Copied" : "Copy Install Preview") {
+                        viewModel.writeClipboardText(commandText)
                         copied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
                     }
-                    Button("Copy Update Command") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(updateCommandText, forType: .string)
+                    Button("Copy Update Preview") {
+                        viewModel.writeClipboardText(updateCommandText)
                     }
-                    Button("Open brew.sh") { viewModel.openBrewWebsite() }
+                    Button("Open Dependencies Info") { viewModel.openYtDlpDependenciesWebsite() }
+                }
+
+                Text("Update-all status: \(viewModel.updateAllStatus)")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.secondaryText)
+
+                if !viewModel.updateAllLastSummary.isEmpty {
+                    Text(viewModel.updateAllLastSummary)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
                 }
 
                 Button(showInstallerOutput ? "Hide Installer Output" : "Show Installer Output") {
@@ -203,7 +214,7 @@ struct OnboardingView: View {
 
             HStack {
                 Button("Open Downloads Folder") {
-                    NSWorkspace.shared.open(URL(fileURLWithPath: viewModel.settingsStore.model.outputFolder))
+                    viewModel.openDownloadsFolder()
                 }
                 Button("View Install Log") {
                     viewModel.viewInstallLog()

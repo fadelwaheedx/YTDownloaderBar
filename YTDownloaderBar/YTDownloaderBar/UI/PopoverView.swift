@@ -5,9 +5,6 @@ struct PopoverView: View {
     var onOpenPanel: () -> Void = {}
     @State private var showInstallerOutput = false
     @State private var focusedStep: WorkflowStep?
-    private var showsUITestWorkflowHelper: Bool {
-        PopoverTestHookGate.shouldExposeWorkflowStepHelper(arguments: ProcessInfo.processInfo.arguments)
-    }
 
     var body: some View {
         let uiState = viewModel.downloadUIState
@@ -207,19 +204,11 @@ struct PopoverView: View {
                     .lineLimit(1)
                 Spacer()
                 if focusedStep != nil {
-                    if showsUITestWorkflowHelper {
-                        Button("Follow current") {
-                            focusedStep = nil
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("status-follow-current")
-                    } else {
-                        Button("Follow current") {
-                            focusedStep = nil
-                        }
-                        .buttonStyle(.link)
-                        .accessibilityIdentifier("status-follow-current")
+                    Button("Follow current") {
+                        focusedStep = nil
                     }
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("status-follow-current")
                 }
             }
 
@@ -227,16 +216,6 @@ struct PopoverView: View {
                 .font(DS.Typography.caption)
                 .foregroundStyle(DS.Colors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if showsUITestWorkflowHelper {
-                // Deterministic accessibility hook for UI automation when status-item popover hosts
-                // don't consistently expose timeline button accessibility nodes.
-                Button("Focus Preparing (UITest)") {
-                    focusedStep = .preparing
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("status-step-0-helper")
-            }
 
             HStack(spacing: DS.Spacing.xs) {
                 switch step {
@@ -326,6 +305,9 @@ struct PopoverView: View {
     @ViewBuilder
     private func footerActions(uiState: DownloadUIState, glance: MenuBarGlanceState) -> some View {
         HStack {
+            Button(viewModel.updateAllInFlight ? "Updating..." : "Update All") { viewModel.runUpdateAll() }
+                .accessibilityIdentifier("popover-footer-update-all")
+                .disabled(viewModel.updateAllInFlight)
             Button("View Log") { viewModel.viewLog() }
             Button("Open Panel…") { onOpenPanel() }
                 .accessibilityIdentifier("open-panel-from-popover")
@@ -404,23 +386,40 @@ struct PopoverView: View {
             Text(message)
                 .font(DS.Typography.body)
 
+            Text("Update-all: \(viewModel.updateAllStatus)")
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Colors.secondaryText)
+
+            if !viewModel.updateAllLastSummary.isEmpty {
+                Text(viewModel.updateAllLastSummary)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Colors.secondaryText)
+                    .lineLimit(2)
+            }
+
             if actionSet != .hidden {
                 HStack {
                     switch actionSet {
                     case .blockingRequired:
+                        Button(viewModel.updateAllInFlight ? "Updating..." : "Update All") { viewModel.runUpdateAll() }
+                            .accessibilityIdentifier("popover-update-all")
+                            .disabled(viewModel.updateAllInFlight)
                         Button("Install Only Missing Tools") { viewModel.installDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("install-only-missing-tools")
-                        Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                        Button("Update All Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("popover-update-dependencies")
-                        Button("Open Command…") { viewModel.installDependencies(mode: .prefilledTerminal) }
+                        Button("Open Install Preview…") { viewModel.installDependencies(mode: .prefilledTerminal) }
                             .accessibilityIdentifier("open-install-command")
-                        Button("Open Update Command…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
+                        Button("Open Update Preview…") { viewModel.updateDependencies(mode: .prefilledTerminal) }
                             .accessibilityIdentifier("open-update-command")
-                        Button("Open brew.sh") { viewModel.openBrewWebsite() }
+                        Button("Open Dependencies Info") { viewModel.openYtDlpDependenciesWebsite() }
                     case .advisoryOptional:
+                        Button(viewModel.updateAllInFlight ? "Updating..." : "Update All") { viewModel.runUpdateAll() }
+                            .accessibilityIdentifier("popover-update-all")
+                            .disabled(viewModel.updateAllInFlight)
                         Button("Install Optional Tools") { viewModel.installDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("install-optional-tools")
-                        Button("Update Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
+                        Button("Update All Dependencies") { viewModel.updateDependencies(mode: .missingOnly) }
                             .accessibilityIdentifier("popover-update-dependencies")
                     case .hidden:
                         EmptyView()
@@ -475,6 +474,28 @@ struct PopoverView: View {
     }
 }
 
+enum PopoverTestHookGate {
+    static let debugBuildSupportsUITestHooks: Bool = {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }()
+
+    static func shouldExposeWorkflowStepHelper(
+        arguments: [String],
+        buildAllowsUITestHooks: Bool = debugBuildSupportsUITestHooks
+    ) -> Bool {
+        guard buildAllowsUITestHooks,
+              arguments.contains("--uitest"),
+              arguments.contains("--uitest-open-popover") else {
+            return false
+        }
+        return true
+    }
+}
+
 private enum WorkflowStep: Int, CaseIterable, Identifiable {
     case preparing = 0
     case downloading = 1
@@ -509,27 +530,5 @@ enum WorkflowTimelineMapper {
         case .success, .error, .canceled:
             return 3
         }
-    }
-}
-
-enum PopoverTestHookGate {
-    static let debugBuildSupportsUITestHooks: Bool = {
-        #if DEBUG
-        true
-        #else
-        false
-        #endif
-    }()
-
-    static func shouldExposeWorkflowStepHelper(
-        arguments: [String],
-        buildAllowsUITestHooks: Bool = debugBuildSupportsUITestHooks
-    ) -> Bool {
-        guard buildAllowsUITestHooks,
-              arguments.contains("--uitest"),
-              arguments.contains("--uitest-open-popover") else {
-            return false
-        }
-        return true
     }
 }

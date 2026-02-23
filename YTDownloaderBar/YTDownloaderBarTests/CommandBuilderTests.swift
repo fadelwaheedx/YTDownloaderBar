@@ -174,6 +174,7 @@ final class CommandBuilderTests: XCTestCase {
             return
         }
         let aria2Args = plan.args[argsIndex + 1]
+        XCTAssertTrue(aria2Args.hasPrefix("aria2c:"))
         XCTAssertTrue(aria2Args.contains("-x 6 -s 6"))
         XCTAssertTrue(aria2Args.contains("--file-allocation=none"))
         XCTAssertTrue(aria2Args.contains("--min-split-size=2M"))
@@ -199,6 +200,7 @@ final class CommandBuilderTests: XCTestCase {
             return
         }
         let aria2Args = plan.args[argsIndex + 1]
+        XCTAssertTrue(aria2Args.hasPrefix("aria2c:"))
         XCTAssertTrue(aria2Args.contains("-k 4M"))
         XCTAssertTrue(aria2Args.contains("--min-split-size=8M"))
         XCTAssertTrue(aria2Args.contains("--max-tries=15"))
@@ -306,7 +308,7 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("download:dl=%(progress.downloaded_bytes)s:tot=%(progress.total_bytes)s:eta=%(progress.eta)s:spd=%(progress.speed)s:pc=%(progress._percent_str)s"))
     }
 
-    func testPlanAddsNodeAndRemoteEJSFlags() {
+    func testPlanAddsDenoAndRemoteEJSFlags() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
             ffmpeg: nil,
@@ -317,8 +319,7 @@ final class CommandBuilderTests: XCTestCase {
         let plan = CommandBuilder().build(job: job, tools: tools)
 
         XCTAssertTrue(plan.args.contains("--js-runtimes"))
-        XCTAssertTrue(plan.args.contains("node"))
-        XCTAssertFalse(plan.args.contains("deno"))
+        XCTAssertTrue(plan.args.contains("deno,node"))
         XCTAssertTrue(plan.args.contains("--remote-components"))
         XCTAssertTrue(plan.args.contains("ejs:github"))
     }

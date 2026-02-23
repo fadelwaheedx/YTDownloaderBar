@@ -62,7 +62,7 @@ final class CommandBuilder {
         var base = [String]()
         let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
-            "--js-runtimes", "node",
+            "--js-runtimes", "deno,node",
             "--remote-components", "ejs:github",
             "--newline",
             "--progress",
@@ -423,7 +423,7 @@ final class CommandBuilder {
             timeout = 35
         }
 
-        return "aria2: -x \(conn) -s \(conn) -k \(segmentSize) --file-allocation=none --max-connection-per-server=\(conn) --min-split-size=\(minSplitSize) --retry-wait=\(retryWait) --max-tries=\(maxTries) --timeout=\(timeout)"
+        return "aria2c:-x \(conn) -s \(conn) -k \(segmentSize) --file-allocation=none --max-connection-per-server=\(conn) --min-split-size=\(minSplitSize) --retry-wait=\(retryWait) --max-tries=\(maxTries) --timeout=\(timeout)"
     }
 
     private func aria2Profile(connectionCount: Int) -> Aria2TuningProfile {

@@ -141,6 +141,15 @@ if [[ "$*" == *"eof-tail"* ]]; then
   exit 0
 fi
 
+# Emit structured prefixed lines that exercise parser branches.
+if [[ "$*" == *"prefixed-events"* ]]; then
+  echo "before_dl:TITLE=Fixture title"
+  echo "download:dl=1048576:tot=4194304:eta=4:spd=262144:pc=25.0%"
+  echo "postprocess:pp=merging:pc=99.0%"
+  echo "after_move:FILE=/tmp/fake-fixture.mp4"
+  exit 0
+fi
+
 # Simulate slow vs. normal download
 if [[ "$*" == *"slow-item"* ]]; then
   for i in {1..10}; do
@@ -152,6 +161,12 @@ else
     echo "[download] $((i*30)).0% of 10.00MiB at 1.00MiB/s ETA 00:0$((3-i))"
     sleep 0.01
   done
+fi
+
+if [[ "$*" == *"emit-after-move"* ]]; then
+  final_file="/tmp/ytdownloaderbar-test-final-$RANDOM.mp4"
+  echo "after_move:FILE=$final_file"
+  echo "fixture" > "$final_file"
 fi
 
 exit 0

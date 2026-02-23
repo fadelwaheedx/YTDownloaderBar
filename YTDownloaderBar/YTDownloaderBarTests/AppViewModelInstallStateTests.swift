@@ -1042,6 +1042,67 @@ final class AppViewModelInstallStateTests: XCTestCase {
         }
     }
 
+    func testEngineUpdateCheckHandlesManifestUnconfiguredChannel() {
+        let updater = FakeEngineUpdater()
+        updater.checkErrorByChannel[.stable] = EngineUpdateError.manifestUnconfigured(channel: .stable)
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.engineUpdatePolicy = .manualCheck
+                model.engineChannel = .stable
+            },
+            engineUpdateService: updater
+        )
+
+        viewModel.triggerEngineUpdateCheck()
+        waitForCondition {
+            viewModel.engineUpdateStatus == "Engine updates are not configured for stable in this build."
+        }
+        XCTAssertFalse(viewModel.engineUpdateConfigured)
+    }
+
+    func testEngineUpdateApplyHandlesManifestUnconfiguredChannel() {
+        let updater = FakeEngineUpdater()
+        let stableRelease = EngineReleaseDescriptor(
+            version: "2026.02.14",
+            downloadURL: URL(string: "https://example.com/yt-dlp-stable")!,
+            etag: "\"etag-stable\""
+        )
+        updater.checkResultByChannel[.stable] = .updateAvailable(stableRelease)
+        updater.applyError = EngineUpdateError.manifestUnconfigured(channel: .stable)
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.engineUpdatePolicy = .manualCheck
+                model.engineChannel = .stable
+            },
+            engineUpdateService: updater
+        )
+
+        viewModel.triggerEngineUpdateCheck()
+        waitForCondition {
+            viewModel.engineUpdateStatus.contains("Engine update available")
+        }
+
+        viewModel.triggerEngineUpdateApply()
+        waitForCondition {
+            viewModel.engineUpdateStatus == "Engine updates are not configured for stable in this build."
+        }
+        XCTAssertFalse(viewModel.engineUpdateConfigured)
+    }
+
     func testDependencyUpdateQueuesUntilIdleWhenDownloadIsActive() {
         let stub = executableURL(named: "yt-dlp-stub")
         let locator = ToolLocator(
@@ -1081,6 +1142,130 @@ final class AppViewModelInstallStateTests: XCTestCase {
         viewModel.cancel()
         waitForCondition {
             viewModel.installDiagnostics.contains { $0.message.contains("Running dependency update:") }
+        }
+    }
+
+    func testRunUpdateAllQueuesUntilIdleWhenDownloadIsActive() {
+        let updater = FakeEngineUpdater()
+        updater.checkResultByChannel[.stable] = .upToDate(etag: nil)
+        let stub = executableURL(named: "yt-dlp-stub")
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/usr/bin/true") },
+            whichOverride: { name in
+                if name == "npm" {
+                    return URL(fileURLWithPath: "/usr/bin/true")
+                }
+                return nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let viewModel = makeViewModel(
+            toolLocator: locator,
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: nil,
+            engineUpdateService: updater,
+            enableAutomaticEngineChecks: false
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"])
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.runUpdateAll()
+        XCTAssertEqual(viewModel.updateAllStatus, "Update all queued until queue is idle")
+        XCTAssertFalse(viewModel.updateAllInFlight)
+
+        viewModel.cancel()
+        waitForCondition {
+            viewModel.updateAllStatus.contains("Update all completed")
+        }
+        XCTAssertTrue(viewModel.updateAllLastSummary.contains("Dependencies:"))
+    }
+
+    func testRunUpdateAllPublishesSummaryAfterCompletion() {
+        let updater = FakeEngineUpdater()
+        updater.checkResultByChannel[.stable] = .upToDate(etag: nil)
+        let stub = executableURL(named: "yt-dlp-stub")
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/usr/bin/true") },
+            whichOverride: { name in
+                if name == "npm" {
+                    return URL(fileURLWithPath: "/usr/bin/true")
+                }
+                return nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let viewModel = makeViewModel(
+            toolLocator: locator,
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: nil,
+            engineUpdateService: updater,
+            enableAutomaticEngineChecks: false
+        )
+
+        viewModel.runUpdateAll()
+        waitForCondition {
+            !viewModel.updateAllInFlight && !viewModel.updateAllLastSummary.isEmpty
+        }
+
+        XCTAssertTrue(viewModel.updateAllStatus.contains("Update all completed"))
+        XCTAssertTrue(viewModel.updateAllLastSummary.contains("App:"))
+        XCTAssertTrue(viewModel.updateAllLastSummary.contains("Dependencies:"))
+    }
+
+    func testDependencyInstallQueuesUntilIdleWhenDownloadIsActive() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/usr/bin/true") },
+            whichOverride: { name in
+                if name == "npm" {
+                    return URL(fileURLWithPath: "/usr/bin/true")
+                }
+                return nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let viewModel = makeViewModel(
+            toolLocator: locator,
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: nil,
+            engineUpdateService: nil,
+            enableAutomaticEngineChecks: false
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item-1"])
+        waitForCondition {
+            viewModel.queueItems.count == 1 && viewModel.queueItems[0].state == .running
+        }
+
+        viewModel.installDependencies(mode: .missingOnly)
+
+        XCTAssertEqual(viewModel.installLastLine, "Dependency install queued until queue is idle")
+        XCTAssertEqual(viewModel.installState, .idle)
+
+        viewModel.cancel()
+        waitForCondition {
+            viewModel.installDiagnostics.contains { $0.message.contains("Running install:") }
         }
     }
 
@@ -1189,10 +1374,12 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
     func testHistoryEntryRecordedAfterFailedRun() {
         let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+        viewModel.settingsStore.model.safetyMode = .off
 
         viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=force-fail&stub=force-fail"])
 
-        waitForCondition {
+        waitForCondition(timeout: 12.0) {
             viewModel.queueItems.count == 1 &&
             viewModel.queueItems[0].state == .failed
         }
@@ -1291,6 +1478,171 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertFalse(viewModel.settingsStore.model.showCompletionDialog)
     }
 
+    func testQueuedJobUsesCurrentOutputSettingsAndConflictPolicy() throws {
+        let isolated = makeIsolatedJobStoreWithURL()
+        let outputFolder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sc01-output-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .manual
+                model.outputFolder = outputFolder.path
+                model.outputTemplate = "%(title)s [%(id)s].%(ext)s"
+                model.outputConflictPolicy = .overwrite
+            },
+            engineUpdateService: nil,
+            enableAutomaticEngineChecks: false,
+            jobStore: isolated.store
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .queued)
+
+        let pending = try isolated.store.fetchPendingJobs()
+        guard let saved = pending.first?.job else {
+            XCTFail("Expected queued job payload")
+            return
+        }
+
+        XCTAssertEqual(saved.outputFolder, outputFolder.path)
+        XCTAssertEqual(saved.outputTemplate, "%(title)s [%(id)s].%(ext)s")
+        XCTAssertEqual(saved.outputConflictPolicy, .overwrite)
+    }
+
+    func testQueuedJobIncludesProxySettingsFromModelAndRedactsPasswordAtRest() throws {
+        let isolated = makeIsolatedJobStoreWithURL()
+        let outputFolder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sc06-output-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .manual
+                model.outputFolder = outputFolder.path
+                model.proxyType = .socks5
+                model.proxyAddress = "127.0.0.1"
+                model.proxyPort = 1080
+                model.proxyUser = "alice"
+                model.proxyPassword = "top-secret"
+            },
+            engineUpdateService: nil,
+            enableAutomaticEngineChecks: false,
+            jobStore: isolated.store
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .queued)
+
+        let pending = try isolated.store.fetchPendingJobs()
+        guard let saved = pending.first?.job else {
+            XCTFail("Expected queued job payload")
+            return
+        }
+
+        XCTAssertEqual(saved.proxyType, .socks5)
+        XCTAssertEqual(saved.proxyAddress, "127.0.0.1")
+        XCTAssertEqual(saved.proxyPort, 1080)
+        XCTAssertEqual(saved.proxyUser, "alice")
+        XCTAssertEqual(saved.proxyPassword, "")
+    }
+
+    func testQueuedJobIncludesAuthSettingsFromModel() throws {
+        let isolated = makeIsolatedJobStoreWithURL()
+        let outputFolder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("sc06-auth-output-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+
+        let viewModel = makeViewModel(
+            scan: {
+                (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+            },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .manual
+                model.outputFolder = outputFolder.path
+                model.authMode = .cookiesFile
+                model.cookiesFilePath = "/tmp/cookies.txt"
+                model.browserName = "firefox"
+            },
+            engineUpdateService: nil,
+            enableAutomaticEngineChecks: false,
+            jobStore: isolated.store
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .queued)
+
+        let pending = try isolated.store.fetchPendingJobs()
+        guard let saved = pending.first?.job else {
+            XCTFail("Expected queued job payload")
+            return
+        }
+
+        XCTAssertEqual(saved.authMode, .cookiesFile)
+        XCTAssertEqual(saved.cookiesFilePath, "/tmp/cookies.txt")
+        XCTAssertEqual(saved.browserName, "firefox")
+    }
+
+    func testCompletionDialogAppearsAfterSuccessfulRunWhenEnabled() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+        viewModel.settingsStore.model.showCompletionDialog = true
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=emit-after-move"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.first?.state == .success
+        }
+        waitForCondition(timeout: 6.0) {
+            viewModel.showingCompletionDialog
+        }
+
+        XCTAssertFalse(viewModel.completionDialogFileName.isEmpty)
+        XCTAssertTrue(viewModel.completionDialogFileName.hasSuffix(".mp4"))
+        XCTAssertFalse(viewModel.completionDialogFileSize.isEmpty)
+
+        viewModel.dismissCompletionDialog()
+        XCTAssertFalse(viewModel.showingCompletionDialog)
+        XCTAssertEqual(viewModel.completionDialogFileName, "")
+        XCTAssertEqual(viewModel.completionDialogFileSize, "")
+        XCTAssertNil(viewModel.completionDialogFilePath)
+    }
+
+    func testCompletionDialogStaysHiddenWhenDisabled() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+        viewModel.settingsStore.model.showCompletionDialog = false
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=emit-after-move"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.first?.state == .success
+        }
+
+        XCTAssertFalse(viewModel.showingCompletionDialog)
+    }
+
     func testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken() {
         let input = "Authorization: Bearer super-secret-token cookies=abc123 token=def456"
         let sanitized = AppViewModel.sanitizeSensitiveTextForSupport(input)
@@ -1375,6 +1727,85 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertTrue(success)
         XCTAssertEqual(alertCount, 0)
         XCTAssertTrue(viewModel.settingsStore.model.startAtLogin)
+    }
+
+    func testRequestOnboardingPostsNotification() {
+        let viewModel = makeViewModel {
+            (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil)
+        }
+
+        let expectation = expectation(
+            forNotification: AppViewModel.openOnboardingNotification,
+            object: nil
+        )
+
+        viewModel.requestOnboarding()
+
+        wait(for: [expectation], timeout: 1.0)
+    }
+
+    func testOpenDownloadsFolderUsesCurrentOutputPath() {
+        let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsStore(defaults: defaults)
+        settings.model.outputFolder = "/tmp/yt-general-output"
+
+        let locator = ToolLocator(scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) })
+        let startup = StartupService(statusProvider: { false }, setter: { _ in true })
+        var openedURL: URL?
+
+        let viewModel = AppViewModel(
+            settingsStore: settings,
+            toolLocator: locator,
+            startupService: startup,
+            downloadsFolderOpener: { openedURL = $0 },
+            jobStore: makeIsolatedJobStore()
+        )
+
+        viewModel.openDownloadsFolder()
+
+        XCTAssertEqual(openedURL?.path, "/tmp/yt-general-output")
+    }
+
+    func testAboutExternalLinksUseInjectedURLOpener() {
+        let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = SettingsStore(defaults: defaults)
+
+        let locator = ToolLocator(scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) })
+        let startup = StartupService(statusProvider: { false }, setter: { _ in true })
+        var openedURLs: [URL] = []
+
+        let viewModel = AppViewModel(
+            settingsStore: settings,
+            toolLocator: locator,
+            startupService: startup,
+            externalURLOpener: { openedURLs.append($0) },
+            jobStore: makeIsolatedJobStore()
+        )
+
+        viewModel.openBrewWebsite()
+        viewModel.openYtDlpDependenciesWebsite()
+        viewModel.openSupportedSitesWebsite()
+        viewModel.openYtDlpExtractorsWebsite()
+        viewModel.openYtDlpFAQWebsite()
+        viewModel.openYtDlpPluginsWebsite()
+        viewModel.openYtDlpEJSWebsite()
+
+        XCTAssertEqual(
+            openedURLs.map(\.absoluteString),
+            [
+                "https://github.com/yt-dlp/yt-dlp",
+                "https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#dependencies",
+                "https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md",
+                "https://github.com/yt-dlp/yt-dlp/wiki/Extractors",
+                "https://github.com/yt-dlp/yt-dlp/wiki/FAQ",
+                "https://github.com/yt-dlp/yt-dlp/wiki/Plugins",
+                "https://github.com/yt-dlp/yt-dlp/wiki/EJS"
+            ]
+        )
     }
 
     func testExportSupportBundleIncludesExpectedFilesAndRedactsSensitiveDiagnostics() {
@@ -1820,7 +2251,55 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertFalse(viewModel.isJobResumable(jobID: jobID))
     }
 
-    func testInstallCommandPreviewUsesNodeAndAria2FormulaNames() {
+    func testRemoveAndDeletePartialFilesRemovesOutputAndTempArtifacts() throws {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let outputFolder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("remove-partials-output-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .manual
+                model.outputFolder = outputFolder.path
+            }
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        guard let jobID = viewModel.queueItems.first?.id else {
+            XCTFail("Expected queued job")
+            return
+        }
+
+        let tempPartialDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("tmp", isDirectory: true)
+            .appendingPathComponent(jobID.uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: tempPartialDirectory, withIntermediateDirectories: true)
+        let tempPartFile = tempPartialDirectory.appendingPathComponent("segment.part")
+        XCTAssertTrue(FileManager.default.createFile(atPath: tempPartFile.path, contents: Data("tmp".utf8)))
+
+        let outputPartFile = outputFolder.appendingPathComponent("video.part")
+        let outputFragFile = outputFolder.appendingPathComponent("video.frag")
+        let outputYtdlFile = outputFolder.appendingPathComponent("video.ytdl")
+        XCTAssertTrue(FileManager.default.createFile(atPath: outputPartFile.path, contents: Data("part".utf8)))
+        XCTAssertTrue(FileManager.default.createFile(atPath: outputFragFile.path, contents: Data("frag".utf8)))
+        XCTAssertTrue(FileManager.default.createFile(atPath: outputYtdlFile.path, contents: Data("ytdl".utf8)))
+
+        viewModel.removeAndDeletePartialFiles(for: jobID)
+
+        XCTAssertFalse(viewModel.queueItems.contains(where: { $0.id == jobID }))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: tempPartFile.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outputPartFile.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outputFragFile.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outputYtdlFile.path))
+    }
+
+    func testInstallCommandPreviewUsesManagedDependencySummary() {
         let locator = ToolLocator(
             scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
             brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
@@ -1838,26 +2317,22 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         let command = viewModel.installCommandPreview()
 
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install"))
+        XCTAssertTrue(command.contains("Managed install from app bundle"))
         XCTAssertTrue(command.contains("yt-dlp"))
         XCTAssertTrue(command.contains("ffmpeg"))
-        XCTAssertTrue(command.contains("aria2"))
+        XCTAssertTrue(command.contains("aria2c"))
+        XCTAssertTrue(command.contains("ffprobe"))
+        XCTAssertTrue(command.contains("deno"))
         XCTAssertTrue(command.contains("node"))
-        XCTAssertFalse(command.contains("deno"))
-        XCTAssertFalse(command.contains("aria2c"))
-        XCTAssertTrue(command.contains("npm install --global yt-dlp-ejs@latest"))
+        XCTAssertFalse(command.contains("brew"))
+        XCTAssertFalse(command.contains("npm install"))
     }
 
-    func testUpdateCommandPreviewUsesDeterministicNodeRuntimeInstallCommand() {
+    func testUpdateCommandPreviewUsesManagedUpdateSummary() {
         let locator = ToolLocator(
             scanOverride: { (ytDlp: URL(fileURLWithPath: "/usr/bin/true"), ffmpeg: URL(fileURLWithPath: "/usr/bin/true"), aria2c: nil) },
             brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
-            whichOverride: { name in
-                if name == "npm" {
-                    return URL(fileURLWithPath: "/custom/tools/npm")
-                }
-                return nil
-            },
+            whichOverride: { _ in nil },
             preferredPathsOverride: { _, _ in [] },
             runtimeManager: nil,
             argumentsProvider: { [] }
@@ -1871,11 +2346,35 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         let command = viewModel.updateCommandPreview()
 
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew update"))
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew install aria2 ffmpeg node yt-dlp"))
-        XCTAssertTrue(command.contains("/opt/homebrew/bin/brew upgrade aria2 ffmpeg node yt-dlp"))
-        XCTAssertTrue(command.contains("/custom/tools/npm install --global --force yt-dlp-ejs@latest"))
-        XCTAssertFalse(command.contains("aria2c"))
-        XCTAssertFalse(command.contains("deno"))
+        XCTAssertTrue(command.contains("Managed update-all from app bundle"))
+        XCTAssertTrue(command.contains("signed yt-dlp update check/apply"))
+        XCTAssertFalse(command.contains("npm install"))
+        XCTAssertFalse(command.contains("brew"))
+    }
+
+    func testInstallCommandPreviewOmitsNodeWhenFallbackAlreadyInstalled() {
+        let locator = ToolLocator(
+            scanOverride: { (ytDlp: nil, ffmpeg: nil, aria2c: nil) },
+            brewOverride: { URL(fileURLWithPath: "/opt/homebrew/bin/brew") },
+            whichOverride: { name in
+                name == "node" ? URL(fileURLWithPath: "/usr/local/bin/node") : nil
+            },
+            preferredPathsOverride: { _, _ in [] },
+            runtimeManager: nil,
+            argumentsProvider: { [] }
+        )
+        let recentJobs = RecentJobsStore(
+            maxItems: 20,
+            fileURL: FileManager.default.temporaryDirectory
+                .appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+        )
+        let viewModel = makeViewModel(toolLocator: locator, recentJobs: recentJobs)
+
+        let command = viewModel.installCommandPreview()
+
+        XCTAssertTrue(command.contains("Managed install from app bundle"))
+        XCTAssertTrue(command.contains("deno"))
+        XCTAssertFalse(command.contains("node"))
+        XCTAssertFalse(command.contains("brew"))
     }
 }

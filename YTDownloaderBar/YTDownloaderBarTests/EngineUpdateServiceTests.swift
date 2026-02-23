@@ -47,6 +47,22 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(request.httpMethod, "GET")
     }
 
+    func testCheckLatestReleaseReturns304FallbackETagWhenHeaderMissing() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let response = HTTPURLResponse(url: url, statusCode: 304, httpVersion: nil, headerFields: nil)!
+            return (response, Data())
+        }
+
+        let service = try makeService()
+        let result = try await service.checkLatestRelease(channel: .stable, etag: "\"cached-etag\"")
+
+        guard case .upToDate(let etag) = result else {
+            return XCTFail("Expected upToDate")
+        }
+        XCTAssertEqual(etag, "\"cached-etag\"")
+    }
+
     func testBackoffDelayIncreasesWithAttempts() {
         XCTAssertEqual(EngineUpdateService.backoffDelay(for: 0), 0)
         XCTAssertGreaterThan(EngineUpdateService.backoffDelay(for: 2), EngineUpdateService.backoffDelay(for: 1))
@@ -124,6 +140,70 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(attempt, 2)
     }
 
+    func testCheckLatestReleaseUsesRateLimitResetHeaderDelayWhenRetryAfterMissing() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { request in
+            attempt += 1
+            let url = try XCTUnwrap(request.url)
+            if attempt == 1 {
+                let response = HTTPURLResponse(
+                    url: url,
+                    statusCode: 429,
+                    httpVersion: nil,
+                    headerFields: ["X-RateLimit-Reset": "12"]
+                )!
+                return (response, Data())
+            }
+            let payload: [String: Any] = [
+                "tag_name": "2026.02.14",
+                "assets": [[
+                    "name": "yt-dlp_macos",
+                    "browser_download_url": "https://example.com/yt-dlp"
+                ]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .updateAvailable = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(sleepRecorder.values, [12])
+        XCTAssertEqual(attempt, 2)
+    }
+
+    func testCheckLatestReleaseDoesNotTreat403AsRateLimitWhenRemainingIsNonZero() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { request in
+            attempt += 1
+            let url = try XCTUnwrap(request.url)
+            let response = HTTPURLResponse(
+                url: url,
+                statusCode: 403,
+                httpVersion: nil,
+                headerFields: ["X-RateLimit-Remaining": "10"]
+            )!
+            return (response, Data())
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        do {
+            _ = try await service.checkLatestRelease(channel: .stable, etag: nil)
+            XCTFail("Expected invalidResponse")
+        } catch EngineUpdateError.invalidResponse {
+            XCTAssertEqual(attempt, 1)
+            XCTAssertTrue(sleepRecorder.values.isEmpty)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testCheckLatestReleaseRetriesTransientServerError() async throws {
         var attempt = 0
         MockURLProtocol.requestHandler = { request in
@@ -158,6 +238,59 @@ final class EngineUpdateServiceTests: XCTestCase {
         XCTAssertEqual(descriptor.downloadURL.absoluteString, "https://example.com/yt-dlp-nightly")
         XCTAssertEqual(sleepRecorder.values, [EngineUpdateService.backoffDelay(for: 1)])
         XCTAssertEqual(attempt, 2)
+    }
+
+    func testCheckLatestReleaseRetriesTransientNetworkError() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { request in
+            attempt += 1
+            let url = try XCTUnwrap(request.url)
+            if attempt == 1 {
+                throw URLError(.timedOut)
+            }
+            let payload: [String: Any] = [
+                "tag_name": "2026.02.14",
+                "assets": [[
+                    "name": "yt-dlp_macos",
+                    "browser_download_url": "https://example.com/yt-dlp"
+                ]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .updateAvailable(let descriptor) = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(descriptor.version, "2026.02.14")
+        XCTAssertEqual(attempt, 2)
+        XCTAssertEqual(sleepRecorder.values, [EngineUpdateService.backoffDelay(for: 1)])
+    }
+
+    func testCheckLatestReleaseDoesNotRetryNonTransientNetworkError() async throws {
+        var attempt = 0
+        MockURLProtocol.requestHandler = { _ in
+            attempt += 1
+            throw URLError(.badURL)
+        }
+
+        let sleepRecorder = SleepRecorder()
+        let service = try makeService(sleep: sleepRecorder.record)
+        do {
+            _ = try await service.checkLatestRelease(channel: .stable, etag: nil)
+            XCTFail("Expected badURL")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .badURL)
+            XCTAssertEqual(attempt, 1)
+            XCTAssertTrue(sleepRecorder.values.isEmpty)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
     }
 
     func testCheckLatestReleaseThrowsVerificationFailureWhenVersionMissingFromManifest() async throws {
@@ -281,6 +414,36 @@ final class EngineUpdateServiceTests: XCTestCase {
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
+    }
+
+    func testCheckLatestReleaseFallsBackToNonMacAssetSelectionWhenNeeded() async throws {
+        MockURLProtocol.requestHandler = { request in
+            let url = try XCTUnwrap(request.url)
+            let payload: [String: Any] = [
+                "tag_name": "2026.02.14",
+                "assets": [
+                    [
+                        "name": "yt-dlp.sig",
+                        "browser_download_url": "https://example.com/yt-dlp.sig"
+                    ],
+                    [
+                        "name": "yt-dlp_2026.02.14",
+                        "browser_download_url": "https://example.com/yt-dlp"
+                    ]
+                ]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload, options: [])
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let service = try makeService()
+        let result = try await service.checkLatestRelease(channel: .stable, etag: nil)
+
+        guard case .updateAvailable(let descriptor) = result else {
+            return XCTFail("Expected updateAvailable")
+        }
+        XCTAssertEqual(descriptor.downloadURL.absoluteString, "https://example.com/yt-dlp")
     }
 
     func testApplyUpdateRemovesBrokenBinaryWhenNoRollbackCandidateExists() async throws {

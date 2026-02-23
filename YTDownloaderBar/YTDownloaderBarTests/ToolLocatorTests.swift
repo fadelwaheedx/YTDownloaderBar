@@ -190,8 +190,8 @@ final class ToolLocatorTests: XCTestCase {
             aria2c: nil
         )
 
-        XCTAssertEqual(scan.javaScriptRuntime?.name, "node")
-        XCTAssertEqual(scan.javaScriptRuntime?.url, nodeURL)
+        XCTAssertEqual(scan.javaScriptRuntime?.name, "deno")
+        XCTAssertEqual(scan.javaScriptRuntime?.url, denoURL)
     }
 
     func testJavaScriptRuntimeFallsBackToNilWhenUnavailable() {
@@ -286,6 +286,80 @@ final class ToolLocatorTests: XCTestCase {
         )
 
         XCTAssertEqual(locator.locateDeno(), managedDeno)
+    }
+
+    func testLocateNpmPrefersManagedNpmSiblingWhenManagedNodeExists() throws {
+        let root = fileManager.temporaryDirectory.appendingPathComponent("tool-locator-managed-npm-\(UUID().uuidString)", isDirectory: true)
+        let appSupport = root.appendingPathComponent("AppSupport", isDirectory: true)
+        let bundleBin = root.appendingPathComponent("Bundle/bin", isDirectory: true)
+        let managedNode = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/node/current/node")
+        let managedNpm = managedNode.deletingLastPathComponent().appendingPathComponent("npm")
+        let systemNode = root.appendingPathComponent("system/node")
+        let systemNpm = root.appendingPathComponent("system/npm")
+        try makeExecutable(at: managedNode)
+        try makeExecutable(at: managedNpm)
+        try makeExecutable(at: systemNode)
+        try makeExecutable(at: systemNpm)
+
+        let runtimeManager = DependencyRuntimeManager(
+            fileManager: fileManager,
+            appName: "YTDownloaderBar",
+            applicationSupportURL: appSupport,
+            bundleBinURL: bundleBin
+        )
+        let locator = ToolLocator(
+            whichOverride: { name in
+                switch name {
+                case "node":
+                    return systemNode
+                case "npm":
+                    return systemNpm
+                default:
+                    return nil
+                }
+            },
+            preferredPathsOverride: noPreferredPaths,
+            runtimeManager: runtimeManager,
+            argumentsProvider: { [] }
+        )
+
+        XCTAssertEqual(locator.locateNpm(), managedNpm)
+    }
+
+    func testLocateNpmFallsBackToSystemWhenManagedNpmMissing() throws {
+        let root = fileManager.temporaryDirectory.appendingPathComponent("tool-locator-system-npm-\(UUID().uuidString)", isDirectory: true)
+        let appSupport = root.appendingPathComponent("AppSupport", isDirectory: true)
+        let bundleBin = root.appendingPathComponent("Bundle/bin", isDirectory: true)
+        let managedNode = appSupport.appendingPathComponent("YTDownloaderBar/dependencies/node/current/node")
+        let systemNode = root.appendingPathComponent("system/node")
+        let systemNpm = root.appendingPathComponent("system/npm")
+        try makeExecutable(at: managedNode)
+        try makeExecutable(at: systemNode)
+        try makeExecutable(at: systemNpm)
+
+        let runtimeManager = DependencyRuntimeManager(
+            fileManager: fileManager,
+            appName: "YTDownloaderBar",
+            applicationSupportURL: appSupport,
+            bundleBinURL: bundleBin
+        )
+        let locator = ToolLocator(
+            whichOverride: { name in
+                switch name {
+                case "node":
+                    return systemNode
+                case "npm":
+                    return systemNpm
+                default:
+                    return nil
+                }
+            },
+            preferredPathsOverride: noPreferredPaths,
+            runtimeManager: runtimeManager,
+            argumentsProvider: { [] }
+        )
+
+        XCTAssertEqual(locator.locateNpm(), systemNpm)
     }
 
     private func makeExecutable(at url: URL) throws {

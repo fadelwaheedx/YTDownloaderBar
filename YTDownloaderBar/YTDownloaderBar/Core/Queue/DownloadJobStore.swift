@@ -230,15 +230,20 @@ final class DownloadJobStore {
     }
 
     private func redactForStorageIfNeeded(_ job: DownloadJob) -> DownloadJob {
-        guard job.hidePersonalInformation else { return job }
         var redacted = job
         let hadCookies = redacted.cookiesFilePath != nil
         let hadExtraArguments = !redacted.extraYtDlpArguments.isEmpty
         let hadProxyPassword = !(redacted.proxyPassword ?? "").isEmpty
-        redacted.cookiesFilePath = nil
-        redacted.extraYtDlpArguments = ""
+
+        // Proxy credentials are always treated as ephemeral and never persisted.
         redacted.proxyPassword = ""
-        redacted.redactedSecretsForPersistence = hadCookies || hadExtraArguments || hadProxyPassword
+
+        if job.hidePersonalInformation {
+            redacted.cookiesFilePath = nil
+            redacted.extraYtDlpArguments = ""
+        }
+
+        redacted.redactedSecretsForPersistence = hadProxyPassword || (job.hidePersonalInformation && (hadCookies || hadExtraArguments))
         return redacted
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import SwiftUI
 
 final class SettingsStore: ObservableObject {
     @Published var model: SettingsModel {
@@ -15,26 +16,36 @@ final class SettingsStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("--uitest") {
-            // Keep UI tests deterministic regardless of host user defaults.
-            self.model = .default()
-        } else if let data = defaults.data(forKey: key),
-                  let model = try? JSONDecoder().decode(SettingsModel.self, from: data) {
+        if let data = defaults.data(forKey: key),
+           let model = try? JSONDecoder().decode(SettingsModel.self, from: data) {
             self.model = model
         } else {
             self.model = .default()
-        }
-        if arguments.contains("--uitest-reset-onboarding") {
-            defaults.set(false, forKey: onboardingKey)
-        } else if arguments.contains("--uitest") {
-            // Keep UI tests deterministic by bypassing first-run onboarding unless explicitly requested.
-            defaults.set(true, forKey: onboardingKey)
         }
         if defaults.object(forKey: onboardingKey) == nil {
             self.didCompleteOnboarding = false
         } else {
             self.didCompleteOnboarding = defaults.bool(forKey: onboardingKey)
+        }
+        
+        processLaunchArguments()
+    }
+
+    private func processLaunchArguments() {
+        let args = ProcessInfo.processInfo.arguments
+        let isUITest = args.contains("--uitest")
+        
+        // Skip launch argument processing when running unit tests, unless it's a UI test.
+        if !isUITest && NSClassFromString("XCTestCase") != nil { return }
+        
+        if args.contains("--uitest-show-debug") {
+            model.showDebugSettings = true
+        }
+        if args.contains("--uitest-pro-mode") {
+            model.appMode = .pro
+        }
+        if args.contains("--uitest-reset-onboarding") {
+            didCompleteOnboarding = false
         }
     }
 
@@ -48,5 +59,12 @@ final class SettingsStore: ObservableObject {
 
     var backingDefaults: UserDefaults {
         defaults
+    }
+
+    func binding<T>(for keyPath: WritableKeyPath<SettingsModel, T>) -> SwiftUI.Binding<T> {
+        SwiftUI.Binding(
+            get: { self.model[keyPath: keyPath] },
+            set: { self.model[keyPath: keyPath] = $0 }
+        )
     }
 }

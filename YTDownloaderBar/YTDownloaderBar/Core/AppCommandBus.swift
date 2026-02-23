@@ -6,6 +6,7 @@ final class AppCommandBus {
     var startDownloadFromClipboard: (() -> Void)?
     var openPanel: (() -> Void)?
     var installMissingTools: (() -> Void)?
+    var runUpdateAll: (() -> Void)?
     var startDownloadWithURL: ((String) -> Void)?
     var runRecoveryAction: (() -> Bool)?
     var readMenuBarStatus: (() -> String)?

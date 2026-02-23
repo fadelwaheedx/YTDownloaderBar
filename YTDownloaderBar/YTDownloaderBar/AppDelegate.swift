@@ -7,14 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let launchArguments = Set(ProcessInfo.processInfo.arguments)
-        if launchArguments.contains("--uitest") {
-            // UI automation is more reliable when the app can become active.
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-        } else {
-            NSApp.setActivationPolicy(.accessory)
-        }
+        NSApp.setActivationPolicy(.accessory)
         DownloadNotificationService.shared.configure()
         statusBarController = StatusBarController()
     }

@@ -5,13 +5,29 @@ import XCTest
 final class AppViewModelInteractionEventTests: XCTestCase {
     private final class StubPreflightService: SitePreflighting {
         let snapshot: SiteCapabilitySnapshot
+        let snapshotsByURL: [String: SiteCapabilitySnapshot]
+        private let lock = NSLock()
+        private var _probedURLs: [String] = []
 
-        init(snapshot: SiteCapabilitySnapshot = .unknown) {
+        init(
+            snapshot: SiteCapabilitySnapshot = .unknown,
+            snapshotsByURL: [String: SiteCapabilitySnapshot] = [:]
+        ) {
             self.snapshot = snapshot
+            self.snapshotsByURL = snapshotsByURL
         }
 
         func probe(url: String, ytDlpURL: URL?) async -> SiteCapabilitySnapshot {
-            snapshot
+            lock.lock()
+            _probedURLs.append(url)
+            lock.unlock()
+            return snapshotsByURL[url] ?? snapshot
+        }
+
+        func hasProbed(_ url: String) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return _probedURLs.contains(url)
         }
     }
 
@@ -103,15 +119,19 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertEqual(vm.queueRunningCount, 0)
     }
 
-    func testSafetyModeOffAllowsBlockedURL() {
+    func testSafetyModeOffIsEnforcedAsBalancedAndBlocksAdultURL() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .off
         vm.settingsStore.model.jobStartPolicy = .manual
 
         vm.startDownload(urls: ["https://www.onlyfans.com/example"])
 
-        XCTAssertNil(vm.pendingInteractionEvent)
-        XCTAssertEqual(vm.queueReadyCount, 1)
+        XCTAssertEqual(vm.queueReadyCount, 0)
+        if case .some(.showMissingDependency(let message)) = vm.pendingInteractionEvent {
+            XCTAssertTrue(message.localizedCaseInsensitiveContains("blocked"))
+        } else {
+            XCTFail("Expected blocked safety warning")
+        }
     }
 
     func testPlaylistPreflightDefaultsModeToFullAndRequiresLargeConfirmation() async {
@@ -148,6 +168,84 @@ final class AppViewModelInteractionEventTests: XCTestCase {
 
         XCTAssertEqual(vm.settingsStore.model.playlistMode, .full)
         XCTAssertTrue(vm.largePlaylistConfirmationRequired)
+    }
+
+    func testConfirmLargePlaylistDownloadClearsConfirmationGateAndAllowsQueueing() async {
+        let playlistSnapshot = SiteCapabilitySnapshot(
+            siteName: "YouTube",
+            extractorKey: "Youtube",
+            domain: "youtube.com",
+            isPlaylistDetected: true,
+            playlistCount: 120,
+            isLive: false,
+            hasFormats: true,
+            hasSeparateAV: true,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: true,
+            hasMetadataFields: true,
+            authLikelyRequired: false,
+            confidence: .high
+        )
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            preflightService: StubPreflightService(snapshot: playlistSnapshot)
+        )
+        vm.settingsStore.model.jobStartPolicy = .manual
+        vm.syncInputAnalysis(raw: "https://www.youtube.com/playlist?list=PL123")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(vm.largePlaylistConfirmationRequired)
+
+        vm.confirmLargePlaylistDownload()
+        XCTAssertFalse(vm.largePlaylistConfirmationRequired)
+
+        vm.startDownload(urls: ["https://www.youtube.com/playlist?list=PL123"])
+        XCTAssertEqual(vm.queueReadyCount, 1)
+    }
+
+    func testPlaylistRangeSummaryUsesRangeBounds() async {
+        let playlistSnapshot = SiteCapabilitySnapshot(
+            siteName: "YouTube",
+            extractorKey: "Youtube",
+            domain: "youtube.com",
+            isPlaylistDetected: true,
+            playlistCount: 42,
+            isLive: false,
+            hasFormats: true,
+            hasSeparateAV: true,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: true,
+            hasMetadataFields: true,
+            authLikelyRequired: false,
+            confidence: .high
+        )
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            preflightService: StubPreflightService(snapshot: playlistSnapshot)
+        )
+        vm.settingsStore.model.playlistMode = .range
+        vm.settingsStore.model.playlistStart = 3
+        vm.settingsStore.model.playlistEnd = 7
+
+        vm.syncInputAnalysis(raw: "https://www.youtube.com/playlist?list=PL123")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertTrue(vm.whatWillHappenSummary.contains("Range 3-7"))
     }
 
     func testPreflightAgeLimitBlocksBalancedStart() async {
@@ -244,6 +342,80 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertEqual(vm.queueReadyCount, 0)
     }
 
+    func testBatchInputUsesPerURLPreflightSafetyContext() async {
+        let urlA = "https://example.com/clean"
+        let urlB = "https://example.com/restricted"
+        let cleanSnapshot = SiteCapabilitySnapshot(
+            siteName: "Example",
+            extractorKey: "Generic",
+            domain: "example.com",
+            isPlaylistDetected: false,
+            playlistCount: nil,
+            isLive: false,
+            hasFormats: true,
+            hasSeparateAV: false,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: false,
+            hasMetadataFields: true,
+            authLikelyRequired: false,
+            confidence: .high,
+            title: "General clip",
+            descriptionText: "Safe content",
+            tags: ["safe"],
+            ageLimit: nil
+        )
+        let ageRestrictedSnapshot = SiteCapabilitySnapshot(
+            siteName: "Example",
+            extractorKey: "Generic",
+            domain: "example.com",
+            isPlaylistDetected: false,
+            playlistCount: nil,
+            isLive: false,
+            hasFormats: true,
+            hasSeparateAV: false,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: false,
+            hasMetadataFields: true,
+            authLikelyRequired: false,
+            confidence: .high,
+            title: "Restricted clip",
+            descriptionText: "Age-gated",
+            tags: ["safe"],
+            ageLimit: 18
+        )
+        let preflight = StubPreflightService(
+            snapshot: .unknown,
+            snapshotsByURL: [
+                urlA: cleanSnapshot,
+                urlB: ageRestrictedSnapshot,
+            ]
+        )
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            preflightService: preflight
+        )
+        vm.settingsStore.model.safetyMode = .balanced
+        vm.settingsStore.model.jobStartPolicy = .manual
+
+        vm.syncInputAnalysis(raw: "\(urlA)\n\(urlB)")
+        try? await Task.sleep(nanoseconds: 150_000_000)
+
+        XCTAssertTrue(preflight.hasProbed(urlA))
+        XCTAssertTrue(preflight.hasProbed(urlB))
+        XCTAssertTrue(vm.latestInputAnalysis.readyLinks.contains(urlA))
+        XCTAssertTrue(vm.latestInputAnalysis.blockedLinks.contains(urlB))
+    }
+
     func testStrictModeBlocksWhenAllowlistNotConfigured() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
@@ -272,65 +444,79 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertEqual(vm.queueReadyCount, 1)
     }
 
-    func testStrictOverrideWithPINAllowsSingleStart() {
+    func testStrictOverrideWithPINIsDisabledByCoreOnlyPolicy() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
         vm.settingsStore.model.jobStartPolicy = .manual
 
-        XCTAssertTrue(vm.configureStrictPIN("1234"))
+        XCTAssertFalse(vm.configureStrictPIN("1234"))
         vm.requestStrictOverride(pin: "1234")
         vm.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
 
-        XCTAssertEqual(vm.queueReadyCount, 1)
-        XCTAssertTrue(vm.isStrictOverrideActive)
+        XCTAssertEqual(vm.queueReadyCount, 0)
+        XCTAssertFalse(vm.isStrictOverrideActive)
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
     }
 
-    func testBalancedOverrideAllowsSingleBlockedStartThenResets() {
+    func testBalancedOverrideIsDisabledAndBlockedURLRemainsBlocked() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .balanced
         vm.settingsStore.model.jobStartPolicy = .manual
         let blockedA = "https://www.pornhub.com/view_video.php?viewkey=abc123"
-        let blockedB = "https://www.onlyfans.com/example"
 
         vm.startDownload(urls: [blockedA])
         XCTAssertEqual(vm.queueReadyCount, 0)
 
         vm.requestBalancedOverrideOnce()
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
         vm.startDownload(urls: [blockedA])
-        XCTAssertEqual(vm.queueReadyCount, 1)
-        if let queueID = vm.queueItems.first?.id {
-            vm.removeQueueItem(queueID)
-        }
-
-        vm.startDownload(urls: [blockedB])
         XCTAssertEqual(vm.queueReadyCount, 0)
         if case .some(.showMissingDependency(let message)) = vm.pendingInteractionEvent {
             XCTAssertTrue(message.localizedCaseInsensitiveContains("blocked"))
         } else {
-            XCTFail("Expected blocked safety warning after override consumption")
+            XCTFail("Expected blocked safety warning")
         }
     }
 
-    func testStrictOverrideWithInvalidPINShowsRemainingAttempts() {
+    func testStrictOverrideWithInvalidPINShowsOverridesDisabledMessage() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
-        XCTAssertTrue(vm.configureStrictPIN("1234"))
+        XCTAssertFalse(vm.configureStrictPIN("1234"))
 
         vm.requestStrictOverride(pin: "0000")
 
-        XCTAssertTrue(vm.strictOverrideStatusMessage?.contains("attempts remaining") == true)
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
         XCTAssertFalse(vm.isStrictOverrideActive)
     }
 
-    func testStrictOverrideLocksAfterFiveInvalidAttempts() {
+    func testConfigureStrictPINIsDisabledByCoreOnlyPolicy() {
+        let vm = makeViewModelWithToolsPresent()
+
+        XCTAssertFalse(vm.configureStrictPIN("12"))
+        XCTAssertFalse(vm.isStrictPINConfigured)
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+    }
+
+    func testRequestStrictOverrideOutsideStrictModeShowsOverridesDisabledMessage() {
+        let vm = makeViewModelWithToolsPresent()
+        vm.settingsStore.model.safetyMode = .balanced
+        XCTAssertFalse(vm.configureStrictPIN("1234"))
+
+        vm.requestStrictOverride(pin: "1234")
+
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertFalse(vm.isStrictOverrideActive)
+    }
+
+    func testStrictOverrideRepeatedAttemptsRemainDisabled() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
-        XCTAssertTrue(vm.configureStrictPIN("1234"))
+        XCTAssertFalse(vm.configureStrictPIN("1234"))
         for _ in 0..<5 {
             vm.requestStrictOverride(pin: "0000")
         }
 
-        XCTAssertTrue(vm.strictOverrideStatusMessage?.contains("PIN locked") == true)
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
         XCTAssertFalse(vm.isStrictOverrideActive)
     }
 
@@ -356,7 +542,7 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertEqual(event?.reasonCode, .strictAllowlistNotConfigured)
     }
 
-    func testAddingBlockedDomainToAllowlistUnblocksInputAnalysis() {
+    func testAddingBlockedDomainToAllowlistNoOpsInCoreOnlyPolicy() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
 
@@ -366,11 +552,12 @@ final class AppViewModelInteractionEventTests: XCTestCase {
 
         vm.addBlockedURLDomainToAllowlist(raw)
 
-        XCTAssertFalse(vm.latestInputAnalysis.blockedLinks.contains(raw))
-        XCTAssertTrue(vm.latestInputAnalysis.readyLinks.contains(raw))
+        XCTAssertTrue(vm.latestInputAnalysis.blockedLinks.contains(raw))
+        XCTAssertFalse(vm.latestInputAnalysis.readyLinks.contains(raw))
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Allowlist actions are not available in the UI. Edit policy through managed configuration.")
     }
 
-    func testAddingBlockedDomainToAllowlistWritesAuditEvent() {
+    func testAddingBlockedDomainToAllowlistDoesNotWriteAuditEvent() {
         let auditStore = makeSafetyAuditStore()
         let vm = makeViewModel(
             scan: {
@@ -389,7 +576,36 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         vm.addBlockedURLDomainToAllowlist(raw)
 
         let latest = auditStore.recent(limit: 1).first
-        XCTAssertEqual(latest?.decision, .warn)
-        XCTAssertEqual(latest?.domain, "youtube.com")
+        XCTAssertNil(latest)
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Allowlist actions are not available in the UI. Edit policy through managed configuration.")
+    }
+
+    func testBlockedInputCleanupFlowsKeepAllowedRemoveBlockedAndClear() {
+        let vm = makeViewModelWithToolsPresent()
+        vm.settingsStore.model.safetyMode = .balanced
+        let mixed = "https://www.youtube.com/watch?v=0X-b60JjHU8\nhttps://www.pornhub.com/view_video.php?viewkey=abc123"
+
+        vm.syncInputAnalysis(raw: mixed)
+        XCTAssertEqual(vm.latestInputAnalysis.readyLinks.count, 1)
+        XCTAssertEqual(vm.latestInputAnalysis.blockedLinks.count, 1)
+
+        let keepAllowedOnly = vm.latestInputAnalysis.readyLinks.joined(separator: "\n")
+        vm.syncInputAnalysis(raw: keepAllowedOnly)
+        XCTAssertEqual(vm.latestInputAnalysis.readyLinks.count, 1)
+        XCTAssertTrue(vm.latestInputAnalysis.blockedLinks.isEmpty)
+
+        vm.syncInputAnalysis(raw: mixed)
+        let removeBlocked = vm.latestInputAnalysis.rows
+            .filter { $0.state != .blocked }
+            .map(\.token)
+            .joined(separator: "\n")
+        vm.syncInputAnalysis(raw: removeBlocked)
+        XCTAssertEqual(vm.latestInputAnalysis.readyLinks.count, 1)
+        XCTAssertTrue(vm.latestInputAnalysis.blockedLinks.isEmpty)
+
+        vm.syncInputAnalysis(raw: "")
+        XCTAssertTrue(vm.latestInputAnalysis.rows.isEmpty)
+        XCTAssertTrue(vm.latestInputAnalysis.readyLinks.isEmpty)
+        XCTAssertTrue(vm.latestInputAnalysis.blockedLinks.isEmpty)
     }
 }

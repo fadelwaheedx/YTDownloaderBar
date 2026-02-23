@@ -13,6 +13,7 @@ struct NetworkTabView: View {
                 Text("Cookies File").tag(AuthMode.cookiesFile)
             }
             .pickerStyle(.segmented)
+            .accessibilityIdentifier("network-auth-mode-picker")
             DSHelperText(text: "Default is on-demand browser cookies. Optional imported cookies can be provided when needed.")
 
             if settings.authMode.wrappedValue == .cookiesFromBrowser {
@@ -20,12 +21,14 @@ struct NetworkTabView: View {
                     get: { settings.browserName.wrappedValue ?? "chrome" },
                     set: { settings.browserName.wrappedValue = $0 }
                 ))
+                .accessibilityIdentifier("network-browser-name-field")
             }
             if settings.authMode.wrappedValue == .cookiesFile {
                 TextField("Cookies file path", text: Binding(
                     get: { settings.cookiesFilePath.wrappedValue ?? "" },
                     set: { settings.cookiesFilePath.wrappedValue = $0 }
                 ))
+                .accessibilityIdentifier("network-cookies-file-field")
             }
         }
 
@@ -37,15 +40,20 @@ struct NetworkTabView: View {
                 Text("Socks4").tag(ProxyType.socks4)
             }
             .pickerStyle(.segmented)
+            .accessibilityIdentifier("network-proxy-type-picker")
 
             HStack {
                 TextField("Address", text: settings.proxyAddress)
+                    .accessibilityIdentifier("network-proxy-address-field")
                 TextField("Port", value: settings.proxyPort, formatter: NumberFormatter())
                     .frame(width: 100)
+                    .accessibilityIdentifier("network-proxy-port-field")
             }
             HStack {
                 TextField("User", text: settings.proxyUser)
+                    .accessibilityIdentifier("network-proxy-user-field")
                 SecureField("Password", text: settings.proxyPassword)
+                    .accessibilityIdentifier("network-proxy-password-field")
             }
             DSHelperText(text: "Proxy host, port, and user are stored locally. Proxy password is kept in-memory for the current run and is not persisted.")
         }
@@ -57,10 +65,7 @@ struct NetworkTabView: View {
                     get: { settings.clipboardMonitor.wrappedValue.allowlist.joined(separator: ",") },
                     set: {
                         var next = settings.clipboardMonitor.wrappedValue
-                        next.allowlist = $0
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                            .filter { !$0.isEmpty }
+                        next.allowlist = SafetyRulesCSVParser.parse($0)
                         settings.clipboardMonitor.wrappedValue = next
                     }
                 )
@@ -72,10 +77,7 @@ struct NetworkTabView: View {
                     get: { settings.clipboardMonitor.wrappedValue.denylist.joined(separator: ",") },
                     set: {
                         var next = settings.clipboardMonitor.wrappedValue
-                        next.denylist = $0
-                            .split(separator: ",")
-                            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                            .filter { !$0.isEmpty }
+                        next.denylist = SafetyRulesCSVParser.parse($0)
                         settings.clipboardMonitor.wrappedValue = next
                     }
                 )

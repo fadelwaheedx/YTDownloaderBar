@@ -22,14 +22,17 @@ struct ShortcutsTabView: View {
                     refreshValidation(using: settings)
                 }
             ))
+            .accessibilityIdentifier("shortcuts-enable-openmenu-toggle")
             if (settings.keyboardShortcutOpenMenu.wrappedValue ?? "").isEmpty == false {
                 HStack {
                     Text(settings.keyboardShortcutOpenMenu.wrappedValue ?? shortcutService.defaultShortcut(for: .openMenu))
                         .font(DS.Typography.mono)
+                        .accessibilityIdentifier("shortcuts-openmenu-value")
                     Spacer()
                     Button(shortcutService.isRecording && shortcutService.recordingTarget == .openMenu ? "Recording..." : "Record Shortcut") {
                         beginRecording(target: .openMenu, settings: settings)
                     }
+                    .accessibilityIdentifier("shortcuts-openmenu-record")
                     Button("Clear") {
                         if shortcutService.recordingTarget == .openMenu {
                             shortcutService.stopRecording()
@@ -37,6 +40,7 @@ struct ShortcutsTabView: View {
                         settings.keyboardShortcutOpenMenu.wrappedValue = nil
                         refreshValidation(using: settings)
                     }
+                    .accessibilityIdentifier("shortcuts-openmenu-clear")
                 }
             }
 
@@ -49,14 +53,17 @@ struct ShortcutsTabView: View {
                     refreshValidation(using: settings)
                 }
             ))
+            .accessibilityIdentifier("shortcuts-enable-pastetrimmed-toggle")
             if (settings.keyboardShortcutPasteTrimmed.wrappedValue ?? "").isEmpty == false {
                 HStack {
                     Text(settings.keyboardShortcutPasteTrimmed.wrappedValue ?? shortcutService.defaultShortcut(for: .pasteTrimmed))
                         .font(DS.Typography.mono)
+                        .accessibilityIdentifier("shortcuts-pastetrimmed-value")
                     Spacer()
                     Button(shortcutService.isRecording && shortcutService.recordingTarget == .pasteTrimmed ? "Recording..." : "Record Shortcut") {
                         beginRecording(target: .pasteTrimmed, settings: settings)
                     }
+                    .accessibilityIdentifier("shortcuts-pastetrimmed-record")
                     Button("Clear") {
                         if shortcutService.recordingTarget == .pasteTrimmed {
                             shortcutService.stopRecording()
@@ -64,6 +71,7 @@ struct ShortcutsTabView: View {
                         settings.keyboardShortcutPasteTrimmed.wrappedValue = nil
                         refreshValidation(using: settings)
                     }
+                    .accessibilityIdentifier("shortcuts-pastetrimmed-clear")
                 }
             }
 
@@ -77,6 +85,7 @@ struct ShortcutsTabView: View {
                         shortcutService.stopRecording()
                         refreshValidation(using: settings)
                     }
+                    .accessibilityIdentifier("shortcuts-cancel-recording")
                 }
             }
 
@@ -84,6 +93,7 @@ struct ShortcutsTabView: View {
                 Text(message)
                     .font(DS.Typography.caption)
                     .foregroundStyle(DS.Colors.warning)
+                    .accessibilityIdentifier("shortcuts-validation-message")
             }
             DSHelperText(text: "Use Record Shortcut to capture a key combo. Press Escape to cancel recording.")
         }

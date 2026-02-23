@@ -44,8 +44,17 @@ final class DownloadHistoryStore {
 
     func load() -> [DownloadHistoryEntry] {
         queue.sync {
-            guard let data = try? Data(contentsOf: fileURL), !data.isEmpty else { return [] }
-            return (try? decoder.decode([DownloadHistoryEntry].self, from: data)) ?? []
+            loadUnlocked()
+        }
+    }
+
+    func loadPage(page: Int, pageSize: Int) -> [DownloadHistoryEntry] {
+        queue.sync {
+            let all = loadUnlocked()
+            let startIndex = page * pageSize
+            guard startIndex < all.count else { return [] }
+            let endIndex = min(startIndex + pageSize, all.count)
+            return Array(all[startIndex..<endIndex])
         }
     }
 

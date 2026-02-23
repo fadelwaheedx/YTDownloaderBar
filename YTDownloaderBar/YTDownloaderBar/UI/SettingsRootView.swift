@@ -3,7 +3,6 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable, Identifiable {
     case library
     case sitesProfiles
-    case safety
     case general
     case downloads
     case network
@@ -19,7 +18,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .library: return "Library / History"
         case .sitesProfiles: return "Sites & Profiles"
-        case .safety: return "Safety"
         case .general: return "General"
         case .downloads: return "Downloads"
         case .network: return "Network/Proxy"
@@ -35,7 +33,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         switch self {
         case .library: return "books.vertical"
         case .sitesProfiles: return "globe"
-        case .safety: return "hand.raised"
         case .general: return "gearshape"
         case .downloads: return "square.grid.2x2"
         case .network: return "eye"
@@ -61,43 +58,50 @@ struct SettingsRootView: View {
     }
 
     private var availableTabs: [SettingsTab] {
-        var tabs: [SettingsTab] = [.downloads, .library, .sitesProfiles, .safety, .general, .network, .shortcuts, .advanced]
+        var tabs: [SettingsTab] = [.downloads, .library, .sitesProfiles, .general, .network, .shortcuts, .advanced]
         if viewModel.diagnosticsTabVisible {
             tabs.append(.diagnostics)
         }
         tabs.append(.about)
-        if settingsStore.model.showDebugSettings {
+        #if DEBUG
+        tabs.append(.debug)
+        #else
+        if settingsStore.model.showDebugSettings || ProcessInfo.processInfo.arguments.contains("--uitest") {
             tabs.append(.debug)
         }
+        #endif
         return tabs
     }
 
     var body: some View {
         NavigationSplitView {
-            List(availableTabs, selection: $selectedTab) { tab in
-                Label(tab.title, systemImage: tab.icon)
-                    .tag(Optional(tab))
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        selectedTab = tab
-                    }
-                    .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
+            ZStack {
+                DS.Colors.secondaryBackground
+                    .ignoresSafeArea()
+                
+                List(availableTabs, selection: $selectedTab) { tab in
+                    Label(tab.title, systemImage: tab.icon)
+                        .tag(tab)
+                        .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
+                        .accessibilityLabel(tab.title)
+                        .accessibilityAddTraits(.isButton)
+                }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Settings")
-            .listStyle(.sidebar)
-            .frame(minWidth: 220)
+            .frame(minWidth: 240)
         } detail: {
             ScrollView {
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                     content(for: selectedTab ?? .downloads)
                 }
                 .padding(DS.Spacing.lg)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(DS.Colors.background)
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 880, minHeight: 640)
+        .frame(minWidth: 920, minHeight: 680)
         .onAppear {
             normalizeSelectedTab()
         }
@@ -116,8 +120,6 @@ struct SettingsRootView: View {
             LibraryHistoryTabView(viewModel: viewModel)
         case .sitesProfiles:
             SitesProfilesTabView(viewModel: viewModel)
-        case .safety:
-            SafetyTabView(viewModel: viewModel)
         case .general:
             GeneralTabView(viewModel: viewModel)
         case .downloads:

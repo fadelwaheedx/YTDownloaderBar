@@ -4,7 +4,6 @@ struct SitesProfilesTabView: View {
     @ObservedObject var viewModel: AppViewModel
 
     var body: some View {
-        let settings = $viewModel.settingsStore.model
         let capabilities = viewModel.siteCapabilities
 
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -13,12 +12,15 @@ struct SitesProfilesTabView: View {
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                         Text("Detected site: \(capabilities.siteName ?? "Unknown")")
                             .font(DS.Typography.sectionTitle)
+                            .accessibilityIdentifier("sites-detected-site")
                         Text("Extractor: \(capabilities.extractorKey ?? "Unknown")")
                             .font(DS.Typography.caption)
                             .foregroundStyle(DS.Colors.secondaryText)
+                            .accessibilityIdentifier("sites-extractor")
                         Text("Domain: \(capabilities.domain ?? "Unknown")")
                             .font(DS.Typography.caption)
                             .foregroundStyle(DS.Colors.secondaryText)
+                            .accessibilityIdentifier("sites-domain")
                     }
                     Spacer()
                     DSBadge(text: capabilities.confidence.rawValue.capitalized, color: capabilities.confidence == .high ? DS.Colors.success : DS.Colors.warning)
@@ -36,14 +38,6 @@ struct SitesProfilesTabView: View {
                                 Text(domain)
                                     .font(DS.Typography.caption)
                                 Spacer()
-                                Button("Allow in Strict") {
-                                    var policy = settings.safetyPolicy.wrappedValue
-                                    if !policy.allowlistDomains.contains(where: { $0.caseInsensitiveCompare(domain) == .orderedSame }) {
-                                        policy.allowlistDomains.append(domain)
-                                        settings.safetyPolicy.wrappedValue = policy
-                                    }
-                                }
-                                .buttonStyle(.borderless)
                             }
                             .padding(.vertical, DS.Spacing.xxs)
                         }

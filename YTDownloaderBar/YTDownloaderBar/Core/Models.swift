@@ -555,6 +555,7 @@ struct SettingsModel: Codable {
     var engineUpdatePolicy: EngineUpdatePolicy
     var clipboardMonitor: ClipboardMonitorSettings
     var telemetryOptIn: Bool
+    var activeExperiments: [String: String]
     var proxyType: ProxyType
     var proxyAddress: String
     var proxyPort: Int
@@ -612,6 +613,7 @@ struct SettingsModel: Codable {
         engineUpdatePolicy: EngineUpdatePolicy,
         clipboardMonitor: ClipboardMonitorSettings,
         telemetryOptIn: Bool,
+        activeExperiments: [String: String],
         proxyType: ProxyType,
         proxyAddress: String,
         proxyPort: Int,
@@ -668,6 +670,7 @@ struct SettingsModel: Codable {
         self.engineUpdatePolicy = engineUpdatePolicy
         self.clipboardMonitor = clipboardMonitor
         self.telemetryOptIn = telemetryOptIn
+        self.activeExperiments = activeExperiments
         self.proxyType = proxyType
         self.proxyAddress = proxyAddress
         self.proxyPort = proxyPort
@@ -677,6 +680,13 @@ struct SettingsModel: Codable {
 
     static func `default`() -> SettingsModel {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first!.appendingPathComponent("Video Downloads").path
+        
+        #if DEBUG
+        let defaultShowDebug = true
+        #else
+        let defaultShowDebug = false
+        #endif
+        
         return SettingsModel(
             appMode: .casual,
             jobStartPolicy: .autoAfterValidation,
@@ -718,7 +728,7 @@ struct SettingsModel: Codable {
             openFolderWhenDone: true,
             pauseQueueAfterCurrent: false,
             newSettingsUI: true,
-            showDebugSettings: false,
+            showDebugSettings: defaultShowDebug,
             startAtLogin: false,
             hidePersonalInformation: false,
             keyboardShortcutOpenMenu: nil,
@@ -728,6 +738,7 @@ struct SettingsModel: Codable {
             engineUpdatePolicy: .autoCheckPromptApply,
             clipboardMonitor: .default,
             telemetryOptIn: false,
+            activeExperiments: [:],
             proxyType: .none,
             proxyAddress: "",
             proxyPort: 0,
@@ -787,6 +798,7 @@ struct SettingsModel: Codable {
         case engineUpdatePolicy
         case clipboardMonitor
         case telemetryOptIn
+        case activeExperiments
         case proxyType
         case proxyAddress
         case proxyPort
@@ -847,6 +859,7 @@ struct SettingsModel: Codable {
         engineUpdatePolicy = try container.decodeIfPresent(EngineUpdatePolicy.self, forKey: .engineUpdatePolicy) ?? defaults.engineUpdatePolicy
         clipboardMonitor = try container.decodeIfPresent(ClipboardMonitorSettings.self, forKey: .clipboardMonitor) ?? defaults.clipboardMonitor
         telemetryOptIn = try container.decodeIfPresent(Bool.self, forKey: .telemetryOptIn) ?? defaults.telemetryOptIn
+        activeExperiments = try container.decodeIfPresent([String: String].self, forKey: .activeExperiments) ?? defaults.activeExperiments
         proxyType = try container.decodeIfPresent(ProxyType.self, forKey: .proxyType) ?? defaults.proxyType
         proxyAddress = try container.decodeIfPresent(String.self, forKey: .proxyAddress) ?? defaults.proxyAddress
         proxyPort = try container.decodeIfPresent(Int.self, forKey: .proxyPort) ?? defaults.proxyPort

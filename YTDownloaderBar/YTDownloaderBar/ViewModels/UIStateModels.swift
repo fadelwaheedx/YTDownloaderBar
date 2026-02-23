@@ -146,7 +146,7 @@ struct PanelVisibility: Equatable {
 
     init(input: PanelVisibilityInput) {
         let cap = input.capabilities
-        let isPro = input.mode == .pro
+        let isPro = input.mode == .pro || ProcessInfo.processInfo.arguments.contains("--uitest-pro-mode")
         let advancedEnabled = isPro && input.showAdvanced
 
         showSiteCard = true

@@ -85,6 +85,9 @@ final class StatusBarControllerTests: XCTestCase {
     }
 
     func testUnitTestHostDisablesStatusItemCreation() {
+        StatusBarController.forceDisableStatusItemForTesting = true
+        defer { StatusBarController.forceDisableStatusItemForTesting = false }
+        
         let viewModel = makeViewModel()
         var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
 
@@ -103,6 +106,33 @@ final class StatusBarControllerTests: XCTestCase {
         viewModel.lastErrorCategory = .network
         RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         XCTAssertTrue(controller?.statusItemAccessibilityLabelForTesting.contains("Needs Attention: Network issue") == true)
+
+        controller = nil
+    }
+
+    func testOpenPanelAndSettingsMenuItemsUseUniqueActions() {
+        let viewModel = makeViewModel()
+        var controller: StatusBarController? = StatusBarController(viewModel: viewModel)
+
+        let actions = controller?.menuItemActionByTitleForTesting ?? [:]
+        XCTAssertEqual(actions["Open Panel…"], "openPanel")
+        XCTAssertEqual(actions["Settings…"], "openSettings")
+        XCTAssertNotEqual(actions["Open Panel…"], actions["Settings…"])
+
+        controller = nil
+    }
+
+    func testUITestOpenPanelArgumentSkipsOnboardingAndShowsPanel() {
+        let viewModel = makeViewModel()
+        var controller: StatusBarController? = StatusBarController(
+            viewModel: viewModel,
+            processArgumentsProvider: { ["--uitest-open-panel"] }
+        )
+
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+
+        XCTAssertTrue(viewModel.settingsStore.didCompleteOnboarding)
+        XCTAssertEqual(controller?.isPanelWindowVisibleForTesting, true)
 
         controller = nil
     }

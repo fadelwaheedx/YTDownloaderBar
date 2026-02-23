@@ -55,4 +55,19 @@ final class AppUpdateServiceTests: XCTestCase {
         XCTAssertTrue(service.canCheckForUpdates)
         XCTAssertTrue(service.availabilityDescription.contains("Ready"))
     }
+
+    func testCheckForUpdatesIsNoOpWhenUnavailable() throws {
+        let bundle = try makeBundle(
+            info: [
+                "SUFeedURL": "http://example.com/appcast.xml",
+                "SUPublicEDKey": validPublicKey
+            ]
+        )
+        let service = AppUpdateService(startingUpdater: false, bundle: bundle)
+        XCTAssertFalse(service.canCheckForUpdates)
+
+        service.checkForUpdates()
+
+        XCTAssertTrue(service.availabilityDescription.contains("Unavailable"))
+    }
 }

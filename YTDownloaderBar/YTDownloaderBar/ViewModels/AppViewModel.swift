@@ -23,11 +23,17 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var engineVersion: String = "system"
     @Published private(set) var engineUpdateStatus: String = "Not checked"
     @Published private(set) var engineUpdateConfigured: Bool = true
+    @Published private(set) var updateAllStatus: String = "Ready"
+    @Published private(set) var updateAllInFlight: Bool = false
+    @Published private(set) var updateAllLastSummary: String = ""
     @Published private(set) var siteCapabilities: SiteCapabilitySnapshot = .unknown
     @Published private(set) var preflightInProgress: Bool = false
     @Published private(set) var largePlaylistConfirmationRequired: Bool = false
     @Published private(set) var strictOverrideStatusMessage: String?
     @Published private(set) var historyEntries: [DownloadHistoryEntry] = []
+    @Published private(set) var hasMoreHistory: Bool = true
+    private var historyPage: Int = 0
+    private let historyPageSize: Int = 50
     @Published private(set) var safetyAuditEvents: [SafetyAuditEvent] = []
     @Published private(set) var showingCompletionDialog = false
     @Published private(set) var completionDialogFileName: String = ""
@@ -44,6 +50,8 @@ final class AppViewModel: ObservableObject {
     let shortcutService: ShortcutService
     let appUpdateService: AppUpdateService
     private let engineUpdateService: EngineUpdating?
+    private let managedDependencyService: ManagedDependencyServicing
+    private let dependencyRuntimeManager = DependencyRuntimeManager()
     private let engineInstallCoordinator = EngineInstallCoordinator()
     private let alertPresenter: @MainActor (String, String) -> Void
     private let nowProvider: () -> Date
@@ -54,26 +62,31 @@ final class AppViewModel: ObservableObject {
     private let pinService: PINService
     private let safetyAuditStore: SafetyAuditStore?
     private let historyStore: DownloadHistoryStore
+    private let historyURLOpener: (URL) -> Void
+    private let historyClipboardWriter: (String) -> Void
+    private let downloadsFolderOpener: (URL) -> Void
+    private let externalURLOpener: (URL) -> Void
     private let supportBundleBuilder: SupportBundleBuilder
     private let logRedactor: LogRedactor
 
+    private var redactPersonalInfo = false
+
     private var toolPaths: ToolPaths?
-    private var installProcess: Process?
     private var installDiagnosticsService: InstallDiagnosticsService?
+    private var deferredDependencyAction: DeferredDependencyAction?
+    private var deferredEngineUpdateAction: DeferredEngineUpdateAction?
+    private var deferredUpdateAllAction = false
     private var queuedJobsByID: [UUID: DownloadJob] = [:]
     private let jobStore: DownloadJobStore?
     private var queueScheduler: QueueScheduler?
     private var pendingEngineRelease: EngineReleaseDescriptor?
     private var pendingEngineChannel: EngineChannel?
-    private var pendingEngineUpdateCheckUntilIdle = false
-    private var pendingEngineUpdateApplyUntilIdle = false
-    private var pendingDependencyInstallModeUntilIdle: InstallMode?
-    private var pendingDependencyUpdateModeUntilIdle: InstallMode?
     private var activeQueueID: UUID?
-    private var preflightTask: Task<Void, Never>?
-    private var preflightURLToken: String?
+    private var preflightTasksByURL: [String: Task<Void, Never>] = [:]
+    private var preflightSnapshotsByURL: [String: SiteCapabilitySnapshot] = [:]
+    private var primaryPreflightURLToken: String?
+    private var trackedPreflightURLs: Set<String> = []
     private var hasConfirmedLargePlaylistStart = false
-    private var allowBalancedOverrideForNextStart = false
     private var safetyBlockReasonsByURL: [String: String] = [:]
     private var stopQueueAfterCurrent = false
     private var cancellables = Set<AnyCancellable>()
@@ -84,16 +97,11 @@ final class AppViewModel: ObservableObject {
     private var snapshotTimer: Timer?
     private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
     private static let toolScanCacheTTL: TimeInterval = 2
+    #if DEBUG
+    typealias ToolScan = (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)
+    #else
     private typealias ToolScan = (ytDlp: URL?, ffmpeg: URL?, aria2c: URL?)
-    private var isUITest: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest")
-    }
-    private var isUITestProMode: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest-pro-mode")
-    }
-    private var isUITestStrictSafetyMode: Bool {
-        ProcessInfo.processInfo.arguments.contains("--uitest-safety-strict")
-    }
+    #endif
 
     private struct DefaultJobStoreResolution {
         let store: DownloadJobStore?
@@ -105,6 +113,23 @@ final class AppViewModel: ObservableObject {
         let policy: SafetyPolicySettings
     }
 
+    private struct UpdateAllRunSession {
+        let startedAt: Date
+        let appSummary: String
+    }
+
+    private enum DeferredDependencyAction {
+        case installMissing
+        case updateAll
+    }
+
+    private enum DeferredEngineUpdateAction {
+        case check
+        case apply
+    }
+
+    private var updateAllRunSession: UpdateAllRunSession?
+
     init(
         settingsStore: SettingsStore = SettingsStore(),
         runner: Runner = Runner(),
@@ -114,11 +139,19 @@ final class AppViewModel: ObservableObject {
         shortcutService: ShortcutService = ShortcutService(),
         appUpdateService: AppUpdateService? = nil,
         engineUpdateService: EngineUpdating? = nil,
+        managedDependencyService: ManagedDependencyServicing = ManagedDependencyService(),
         preflightService: SitePreflighting = SitePreflightService(),
         safetyPolicyEngine: SafetyPolicyEngine = SafetyPolicyEngine(),
         pinService: PINService? = nil,
         safetyAuditStore: SafetyAuditStore? = nil,
         historyStore: DownloadHistoryStore = DownloadHistoryStore(),
+        historyURLOpener: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
+        historyClipboardWriter: @escaping (String) -> Void = {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString($0, forType: .string)
+        },
+        downloadsFolderOpener: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
+        externalURLOpener: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
         supportBundleBuilder: SupportBundleBuilder = SupportBundleBuilder(),
         logRedactor: LogRedactor = LogRedactor(),
         enableAutomaticEngineChecks: Bool = true,
@@ -148,18 +181,20 @@ final class AppViewModel: ObservableObject {
         self.automaticEngineChecksEnabled = enableAutomaticEngineChecks
         self.usesDefaultEngineUpdater = engineUpdateService == nil
         self.engineUpdateService = engineUpdateService ?? AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
+        self.managedDependencyService = managedDependencyService
         self.preflightService = preflightService
         self.safetyPolicyEngine = safetyPolicyEngine
         self.pinService = pinService ?? PINService(defaults: settingsStore.backingDefaults)
         self.safetyAuditStore = safetyAuditStore ?? SafetyAuditStore()
         self.historyStore = historyStore
+        self.historyURLOpener = historyURLOpener
+        self.historyClipboardWriter = historyClipboardWriter
+        self.downloadsFolderOpener = downloadsFolderOpener
+        self.externalURLOpener = externalURLOpener
         self.supportBundleBuilder = supportBundleBuilder
         self.logRedactor = logRedactor
-        if isUITestProMode {
-            self.settingsStore.model.appMode = .pro
-        }
-        if isUITestStrictSafetyMode {
-            self.settingsStore.model.safetyMode = .strictAllowlistOnly
+        if self.settingsStore.model.safetyMode == .off {
+            self.settingsStore.model.safetyMode = .balanced
         }
         self.settingsStore.model.startAtLogin = startupService.isEnabled
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
@@ -178,7 +213,11 @@ final class AppViewModel: ObservableObject {
         refreshSafetyAuditEvents()
         bindRunnerState()
         bindSettingsState()
+        ABTestingService.shared.setFlags(settingsStore.model.activeExperiments)
         refreshLocalRecommendation()
+        if ProcessInfo.processInfo.arguments.contains("--uitest-reset-history") {
+            historyStore.clear()
+        }
         if let errorMessage = defaultJobStoreResolution.errorMessage {
             self.lastErrorMessage = errorMessage
             self.lastErrorCategory = .disk
@@ -196,7 +235,7 @@ final class AppViewModel: ObservableObject {
     }
 
     deinit {
-        preflightTask?.cancel()
+        preflightTasksByURL.values.forEach { $0.cancel() }
         snapshotTimer?.invalidate()
     }
 
@@ -344,7 +383,7 @@ final class AppViewModel: ObservableObject {
             )
         }
 
-        let blockedCount = settingsStore.model.safetyMode == .off ? 0 : latestInputAnalysis.blockedLinks.count
+        let blockedCount = latestInputAnalysis.blockedLinks.count
         if blockedCount > 0 {
             let suffix = blockedCount == 1 ? "URL" : "URLs"
             let canRecover = !latestInputAnalysis.readyLinks.isEmpty
@@ -423,81 +462,32 @@ final class AppViewModel: ObservableObject {
     }
 
     func requestBalancedOverrideOnce() {
-        guard settingsStore.model.safetyMode == .balanced else { return }
-        allowBalancedOverrideForNextStart = true
-        strictOverrideStatusMessage = "Balanced override armed for the next start."
-        recordSafetyAudit(
-            decision: .warn,
-            reasonCode: .none,
-            domain: nil,
-            extractorKey: siteCapabilities.extractorKey,
-            overrideUsed: true,
-            note: "Balanced override requested"
-        )
+        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
     }
 
     var isStrictPINConfigured: Bool {
-        pinService.isConfigured
+        false
     }
 
     var isStrictOverrideActive: Bool {
-        pinService.isOverrideActive(now: nowProvider())
+        false
     }
 
     @discardableResult
     func configureStrictPIN(_ pin: String) -> Bool {
-        let configured = pinService.setPIN(pin)
-        strictOverrideStatusMessage = configured
-            ? "Strict PIN configured."
-            : "PIN must contain at least 4 digits."
-        return configured
+        _ = pin
+        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
+        return false
     }
 
     func requestStrictOverride(pin: String) {
-        guard settingsStore.model.safetyMode == .strictAllowlistOnly else {
-            strictOverrideStatusMessage = "Strict override is only available in Strict mode."
-            return
-        }
-        switch pinService.verify(pin: pin, now: nowProvider()) {
-        case .success:
-            strictOverrideStatusMessage = "Strict override granted for 10 minutes."
-            recordSafetyAudit(
-                decision: .warn,
-                reasonCode: .none,
-                domain: siteCapabilities.domain,
-                extractorKey: siteCapabilities.extractorKey,
-                overrideUsed: true,
-                note: "Strict override granted"
-            )
-        case .invalid(let remainingAttempts):
-            strictOverrideStatusMessage = "Invalid PIN. \(remainingAttempts) attempts remaining."
-        case .locked(let remainingSeconds):
-            strictOverrideStatusMessage = "PIN locked. Try again in \(formatDuration(remainingSeconds))."
-        case .notConfigured:
-            strictOverrideStatusMessage = "Set a strict PIN first."
-        }
+        _ = pin
+        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
     }
 
     func addBlockedURLDomainToAllowlist(_ url: String) {
-        guard let host = safetyPolicyEngine.normalizedDomain(fromURLString: url) else { return }
-        let canonicalHost = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        var policy = settingsStore.model.safetyPolicy
-        if policy.allowlistDomains.contains(where: { $0.caseInsensitiveCompare(canonicalHost) == .orderedSame }) {
-            strictOverrideStatusMessage = "Domain already in allowlist."
-            return
-        }
-        policy.allowlistDomains.append(canonicalHost)
-        settingsStore.model.safetyPolicy = policy
-        strictOverrideStatusMessage = "Added \(canonicalHost) to strict allowlist."
-        recordSafetyAudit(
-            decision: .warn,
-            reasonCode: .none,
-            domain: canonicalHost,
-            extractorKey: siteCapabilities.extractorKey,
-            overrideUsed: false,
-            note: "Added blocked domain to strict allowlist"
-        )
-        syncInputAnalysis(raw: latestInputAnalysis.rows.map(\.token).joined(separator: "\n"))
+        _ = url
+        strictOverrideStatusMessage = "Allowlist actions are not available in the UI. Edit policy through managed configuration."
     }
 
     func safetyReason(for url: String) -> String {
@@ -548,7 +538,7 @@ final class AppViewModel: ObservableObject {
 
     func syncInputAnalysis(raw: String) {
         let rawAnalysis = URLParser.analyze(raw: raw)
-        if rawAnalysis.readyLinks.first != preflightURLToken {
+        if rawAnalysis.readyLinks.first != primaryPreflightURLToken {
             hasConfirmedLargePlaylistStart = false
         }
         triggerPreflightIfNeeded(for: rawAnalysis)
@@ -557,43 +547,70 @@ final class AppViewModel: ObservableObject {
     }
 
     private func triggerPreflightIfNeeded(for analysis: URLInputAnalysis) {
-        guard let firstURL = analysis.readyLinks.first else {
-            preflightTask?.cancel()
-            preflightTask = nil
-            preflightURLToken = nil
+        let readyLinks = analysis.readyLinks
+        guard let firstURL = readyLinks.first else {
+            preflightTasksByURL.values.forEach { $0.cancel() }
+            preflightTasksByURL.removeAll()
+            preflightSnapshotsByURL.removeAll()
+            trackedPreflightURLs.removeAll()
+            primaryPreflightURLToken = nil
             preflightInProgress = false
             siteCapabilities = .unknown
             largePlaylistConfirmationRequired = false
             return
         }
-        guard firstURL != preflightURLToken || siteCapabilities.confidence == .unknown else {
-            return
+        let readySet = Set(readyLinks)
+        trackedPreflightURLs = readySet
+        primaryPreflightURLToken = firstURL
+
+        for (url, task) in preflightTasksByURL where !readySet.contains(url) {
+            task.cancel()
+            preflightTasksByURL[url] = nil
         }
-        preflightTask?.cancel()
-        preflightURLToken = firstURL
-        preflightInProgress = true
+        preflightSnapshotsByURL.keys
+            .filter { !readySet.contains($0) }
+            .forEach { preflightSnapshotsByURL.removeValue(forKey: $0) }
+
+        if let snapshot = preflightSnapshot(for: firstURL) {
+            siteCapabilities = snapshot
+            if snapshot.isPlaylistDetected, settingsStore.model.playlistMode == .single {
+                settingsStore.model.playlistMode = .full
+            }
+        } else {
+            siteCapabilities = .unknown
+        }
 
         let scanned = toolLocator.scan()
         let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
         let ytDlpURL = FileManager.default.isExecutableFile(atPath: managedURL.path) ? managedURL : scanned.ytDlp
-        preflightTask = Task { [weak self] in
-            guard let self else { return }
-            let snapshot = await preflightService.probe(url: firstURL, ytDlpURL: ytDlpURL)
-            await MainActor.run {
-                guard self.preflightURLToken == firstURL else { return }
-                self.siteCapabilities = snapshot
-                self.preflightInProgress = false
-                if snapshot.isPlaylistDetected, self.settingsStore.model.playlistMode == .single {
-                    self.settingsStore.model.playlistMode = .full
+        for url in readyLinks where preflightSnapshot(for: url) == nil && preflightTasksByURL[url] == nil {
+            preflightTasksByURL[url] = Task { [weak self] in
+                guard let self else { return }
+                let snapshot = await preflightService.probe(url: url, ytDlpURL: ytDlpURL)
+                await MainActor.run {
+                    self.preflightTasksByURL[url] = nil
+                    guard self.trackedPreflightURLs.contains(url) else {
+                        self.preflightInProgress = !self.preflightTasksByURL.isEmpty
+                        return
+                    }
+                    self.preflightSnapshotsByURL[url] = snapshot
+                    if url == self.primaryPreflightURLToken {
+                        self.siteCapabilities = snapshot
+                        if snapshot.isPlaylistDetected, self.settingsStore.model.playlistMode == .single {
+                            self.settingsStore.model.playlistMode = .full
+                        }
+                    }
+                    self.preflightInProgress = !self.preflightTasksByURL.isEmpty
+                    let refreshedTokens = self.latestInputAnalysis.rows.map(\.token)
+                    if !refreshedTokens.isEmpty {
+                        let refreshedAnalysis = URLParser.analyze(tokens: refreshedTokens)
+                        self.latestInputAnalysis = self.applySafetyPolicyPreview(to: refreshedAnalysis)
+                    }
+                    self.updateLargePlaylistRequirement()
                 }
-                let refreshedTokens = self.latestInputAnalysis.rows.map(\.token)
-                if !refreshedTokens.isEmpty {
-                    let refreshedAnalysis = URLParser.analyze(tokens: refreshedTokens)
-                    self.latestInputAnalysis = self.applySafetyPolicyPreview(to: refreshedAnalysis)
-                }
-                self.updateLargePlaylistRequirement()
             }
         }
+        preflightInProgress = !preflightTasksByURL.isEmpty
     }
 
     private func updateLargePlaylistRequirement() {
@@ -603,6 +620,13 @@ final class AppViewModel: ObservableObject {
             settingsStore.model.playlistMode == .full &&
             playlistCount > 50 &&
             !hasConfirmedLargePlaylistStart
+    }
+
+    private func preflightSnapshot(for url: String) -> SiteCapabilitySnapshot? {
+        guard let snapshot = preflightSnapshotsByURL[url], snapshot.confidence != .unknown else {
+            return nil
+        }
+        return snapshot
     }
 
     func startDownload(urls: [String]) {
@@ -619,13 +643,8 @@ final class AppViewModel: ObservableObject {
         let policyAnalysis = applySafetyPolicyPreview(to: rawAnalysis)
         latestInputAnalysis = policyAnalysis
         updateLargePlaylistRequirement()
-        let strictOverrideActive = settingsStore.model.safetyMode == .strictAllowlistOnly &&
-            pinService.isOverrideActive(now: nowProvider())
-        let bypassBlocked = settingsStore.model.safetyMode == .off || allowBalancedOverrideForNextStart || strictOverrideActive
-        let effectiveBlockedLinks = bypassBlocked ? [] : policyAnalysis.blockedLinks
-        let effectiveReadyLinks = bypassBlocked
-            ? (rawAnalysis.readyLinks + rawAnalysis.blockedLinks)
-            : policyAnalysis.readyLinks
+        let effectiveBlockedLinks = policyAnalysis.blockedLinks
+        let effectiveReadyLinks = policyAnalysis.readyLinks
 
         guard !effectiveReadyLinks.isEmpty else {
             if !effectiveBlockedLinks.isEmpty && rawAnalysis.invalidLinks.isEmpty {
@@ -640,12 +659,12 @@ final class AppViewModel: ObservableObject {
                     decision: blockingOutcome.decision,
                     reasonCode: blockingOutcome.reasonCode,
                     domain: firstBlockedURL.flatMap { safetyPolicyEngine.normalizedDomain(fromURLString: $0) },
-                    extractorKey: siteCapabilities.extractorKey,
+                    extractorKey: firstBlockedURL.flatMap { preflightSnapshot(for: $0)?.extractorKey },
                     overrideUsed: false,
                     note: "All queued URLs blocked by safety policy: \(blockingOutcome.message)"
                 )
                 pendingInteractionEvent = .showMissingDependency(
-                    message: "All URLs are blocked by current safety policy. Review Safety settings or remove blocked entries."
+                    message: "All URLs are blocked by the adult-content safety policy. Remove blocked URLs and retry."
                 )
             } else if effectiveBlockedLinks.isEmpty {
                 pendingInteractionEvent = .showMissingDependency(
@@ -660,18 +679,16 @@ final class AppViewModel: ObservableObject {
         }
 
         if !rawAnalysis.invalidLinks.isEmpty || !effectiveBlockedLinks.isEmpty {
-            if !bypassBlocked {
-                for blockedURL in effectiveBlockedLinks {
-                    let outcome = evaluateSafety(for: blockedURL)
-                    recordSafetyAudit(
-                        decision: outcome.decision,
-                        reasonCode: outcome.reasonCode,
-                        domain: safetyPolicyEngine.normalizedDomain(fromURLString: blockedURL),
-                        extractorKey: siteCapabilities.extractorKey,
-                        overrideUsed: false,
-                        note: outcome.message
-                    )
-                }
+            for blockedURL in effectiveBlockedLinks {
+                let outcome = evaluateSafety(for: blockedURL)
+                recordSafetyAudit(
+                    decision: outcome.decision,
+                    reasonCode: outcome.reasonCode,
+                    domain: safetyPolicyEngine.normalizedDomain(fromURLString: blockedURL),
+                    extractorKey: preflightSnapshot(for: blockedURL)?.extractorKey,
+                    overrideUsed: false,
+                    note: outcome.message
+                )
             }
             pendingInteractionEvent = .confirmInvalidURLs
             return
@@ -683,17 +700,11 @@ final class AppViewModel: ObservableObject {
             return
         }
         do {
-            let tools = try toolLocator.locate()
-            let preferredTools = applyManagedEnginePreference(tools: tools)
-            self.toolPaths = preferredTools
+            let resolvedTools = try resolveToolPathsForExecution()
+            self.toolPaths = resolvedTools
             let autoStart = settingsStore.model.jobStartPolicy == .autoAfterValidation
-            enqueue(urls: effectiveReadyLinks, tools: preferredTools, autoStart: autoStart)
-            if strictOverrideActive {
-                strictOverrideStatusMessage = "Strict override in effect."
-            } else {
-                strictOverrideStatusMessage = nil
-            }
-            allowBalancedOverrideForNextStart = false
+            enqueue(urls: effectiveReadyLinks, tools: resolvedTools, autoStart: autoStart)
+            strictOverrideStatusMessage = nil
         } catch {
             lastErrorMessage = error.localizedDescription
             lastErrorCategory = .missingTool
@@ -704,9 +715,6 @@ final class AppViewModel: ObservableObject {
 
     private func applySafetyPolicyPreview(to analysis: URLInputAnalysis) -> URLInputAnalysis {
         safetyBlockReasonsByURL.removeAll()
-        guard settingsStore.model.safetyMode != .off else {
-            return analysis
-        }
 
         var blockedSet = Set(analysis.blockedLinks)
         for blocked in analysis.blockedLinks {
@@ -751,13 +759,13 @@ final class AppViewModel: ObservableObject {
     }
 
     private func evaluateSafety(for url: String) -> SafetyEvaluationOutcome {
-        let hasPreflightContext = (url == preflightURLToken && siteCapabilities.confidence != .unknown)
-        let extractorKey = hasPreflightContext ? siteCapabilities.extractorKey : nil
-        let resolvedDomain = hasPreflightContext ? siteCapabilities.domain : nil
-        let title = hasPreflightContext ? siteCapabilities.title : nil
-        let description = hasPreflightContext ? siteCapabilities.descriptionText : nil
-        let tags = hasPreflightContext ? siteCapabilities.tags : []
-        let ageLimit = hasPreflightContext ? siteCapabilities.ageLimit : nil
+        let snapshot = preflightSnapshot(for: url)
+        let extractorKey = snapshot?.extractorKey
+        let resolvedDomain = snapshot?.domain
+        let title = snapshot?.title
+        let description = snapshot?.descriptionText
+        let tags = snapshot?.tags ?? []
+        let ageLimit = snapshot?.ageLimit
         let usedGenericExtractor = (extractorKey?.lowercased() == "generic")
         let context = SafetyEvaluationContext(
             url: url,
@@ -770,10 +778,14 @@ final class AppViewModel: ObservableObject {
             usedGenericExtractor: usedGenericExtractor
         )
         return safetyPolicyEngine.evaluate(
-            mode: settingsStore.model.safetyMode,
+            mode: enforcedSafetyMode(settingsStore.model.safetyMode),
             policy: settingsStore.model.safetyPolicy,
             context: context
         )
+    }
+
+    private func enforcedSafetyMode(_ configured: SafetyMode) -> SafetyMode {
+        configured == .off ? .balanced : configured
     }
 
     private func recordSafetyAudit(
@@ -831,6 +843,18 @@ final class AppViewModel: ObservableObject {
         return Array(Set(domains)).sorted()
     }
 
+    func filteredHistoryEntries(query: String) -> [DownloadHistoryEntry] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return historyEntries }
+        let needle = trimmed.lowercased()
+        return historyEntries.filter { entry in
+            entry.sourceURL.lowercased().contains(needle) ||
+            entry.outputFolder.lowercased().contains(needle) ||
+            (entry.finalFilePath?.lowercased().contains(needle) ?? false) ||
+            (entry.errorMessage?.lowercased().contains(needle) ?? false)
+        }
+    }
+
     func clearHistory() {
         historyStore.clear()
         refreshHistory()
@@ -838,9 +862,9 @@ final class AppViewModel: ObservableObject {
 
     func revealHistoryItem(_ entry: DownloadHistoryEntry) {
         if let finalFilePath = entry.finalFilePath, !finalFilePath.isEmpty {
-            NSWorkspace.shared.open(URL(fileURLWithPath: finalFilePath))
+            historyURLOpener(URL(fileURLWithPath: finalFilePath))
         } else {
-            NSWorkspace.shared.open(URL(fileURLWithPath: entry.outputFolder))
+            historyURLOpener(URL(fileURLWithPath: entry.outputFolder))
         }
     }
 
@@ -855,8 +879,19 @@ final class AppViewModel: ObservableObject {
 
     func copyHistoryCommand(_ entry: DownloadHistoryEntry) {
         guard let command = entry.commandSummary, !command.isEmpty else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
+        historyClipboardWriter(command)
+    }
+
+    func allowDomainInStrict(_ domain: String) {
+        let normalized = domain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        var policy = settingsStore.model.safetyPolicy
+        let alreadyAllowed = policy.allowlistDomains.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(normalized) == .orderedSame
+        }
+        guard !alreadyAllowed else { return }
+        policy.allowlistDomains.append(normalized)
+        settingsStore.model.safetyPolicy = policy
     }
 
     func refreshSafetyAuditEvents(limit: Int = 100) {
@@ -1047,7 +1082,7 @@ final class AppViewModel: ObservableObject {
     func performErrorAction(for category: DownloadErrorCategory) {
         switch category {
         case .auth:
-            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")!)
+            openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")
         case .network:
             settingsStore.model.concurrentDownloads = 1
             settingsStore.model.fragments = min(settingsStore.model.fragments, 8)
@@ -1055,7 +1090,7 @@ final class AppViewModel: ObservableObject {
         case .extractor:
             Task { await checkForEngineUpdate() }
         case .disk:
-            NSWorkspace.shared.open(URL(fileURLWithPath: settingsStore.model.outputFolder))
+            openDownloadsFolder()
         case .postprocess:
             if let bundle = exportSupportBundle() {
                 NSWorkspace.shared.open(bundle)
@@ -1073,9 +1108,18 @@ final class AppViewModel: ObservableObject {
     }
 
     func startFromClipboard() {
-        let paste = NSPasteboard.general.string(forType: .string) ?? ""
+        let paste = readClipboardText()
         let urls = URLParser.split(raw: paste)
         startDownload(urls: urls)
+    }
+
+    func readClipboardText() -> String {
+        NSPasteboard.general.string(forType: .string) ?? ""
+    }
+
+    func writeClipboardText(_ value: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(value, forType: .string)
     }
 
     func startFromPasteURLDialog() {
@@ -1216,7 +1260,9 @@ final class AppViewModel: ObservableObject {
     }
 
     func removeAndDeletePartialFiles(for itemID: UUID) {
+        let partialPaths = discoverPartialPaths(jobID: itemID)
         removeQueueItem(itemID)
+        deletePartialFiles(atPaths: partialPaths)
         cleanupTemporaryArtifacts(for: itemID)
     }
 
@@ -1275,8 +1321,7 @@ final class AppViewModel: ObservableObject {
 
     func copyDebugInfoToClipboard() {
         let payload = debugInfoPayload()
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(payload, forType: .string)
+        writeClipboardText(payload)
     }
 
     @discardableResult
@@ -1294,8 +1339,19 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    @discardableResult
+    func exportAndOpenSupportBundle() -> Bool {
+        guard let bundleURL = exportSupportBundle() else { return false }
+        externalURLOpener(bundleURL)
+        return true
+    }
+
     func requestOnboarding() {
         NotificationCenter.default.post(name: AppViewModel.openOnboardingNotification, object: nil)
+    }
+
+    func openDownloadsFolder() {
+        downloadsFolderOpener(URL(fileURLWithPath: settingsStore.model.outputFolder))
     }
 
     func checkForAppUpdates() {
@@ -1303,9 +1359,45 @@ final class AppViewModel: ObservableObject {
         appUpdateService.checkForUpdates()
     }
 
+    func runUpdateAll() {
+        runUpdateAll(forceImmediate: false)
+    }
+
+    private func runUpdateAll(forceImmediate: Bool) {
+        if updateAllInFlight || installState == .running {
+            updateAllStatus = "Update all already running"
+            return
+        }
+
+        if updateActionsDeferredUntilQueueIdle, !forceImmediate {
+            deferredUpdateAllAction = true
+            let queuedMessage = "Update all queued until queue is idle"
+            updateAllStatus = queuedMessage
+            installLastLine = queuedMessage
+            return
+        }
+
+        deferredUpdateAllAction = false
+        updateAllInFlight = true
+        updateAllLastSummary = ""
+        updateAllStatus = "Running update all..."
+
+        let appSummary: String
+        if appUpdateReady {
+            checkForAppUpdates()
+            appSummary = "Triggered app update check (Sparkle handles prompt/apply)."
+        } else {
+            appSummary = "App updates unavailable: \(appUpdateStatus)"
+        }
+
+        updateAllRunSession = UpdateAllRunSession(startedAt: nowProvider(), appSummary: appSummary)
+        updateAllLastSummary = "App: \(appSummary)"
+        executeManagedDependencyAction(.updateAll, forceImmediate: true)
+    }
+
     func triggerEngineUpdateCheck() {
-        guard !hasActiveDownloadExecution else {
-            pendingEngineUpdateCheckUntilIdle = true
+        if updateActionsDeferredUntilQueueIdle {
+            deferredEngineUpdateAction = .check
             engineUpdateStatus = "Engine update check queued until queue is idle"
             return
         }
@@ -1313,12 +1405,8 @@ final class AppViewModel: ObservableObject {
     }
 
     func triggerEngineUpdateApply() {
-        guard pendingEngineRelease != nil, pendingEngineChannel != nil else {
-            engineUpdateStatus = "No pending engine update"
-            return
-        }
-        guard !hasActiveDownloadExecution else {
-            pendingEngineUpdateApplyUntilIdle = true
+        if updateActionsDeferredUntilQueueIdle {
+            deferredEngineUpdateAction = .apply
             engineUpdateStatus = "Engine update install queued until queue is idle"
             return
         }
@@ -1326,6 +1414,10 @@ final class AppViewModel: ObservableObject {
     }
 
     private func checkForEngineUpdate() async {
+        if updateActionsDeferredUntilQueueIdle {
+            engineUpdateStatus = "Engine update check deferred until queue is idle"
+            return
+        }
         guard let engineUpdateService else {
             engineUpdateConfigured = false
             engineUpdateStatus = "Engine updater unavailable"
@@ -1376,6 +1468,10 @@ final class AppViewModel: ObservableObject {
     }
 
     private func applyPendingEngineUpdate() async {
+        if updateActionsDeferredUntilQueueIdle {
+            engineUpdateStatus = "Engine update application deferred until queue is idle"
+            return
+        }
         guard let engineUpdateService,
               let release = pendingEngineRelease,
               let pendingChannel = pendingEngineChannel
@@ -1425,7 +1521,37 @@ final class AppViewModel: ObservableObject {
         guard FileManager.default.isExecutableFile(atPath: managedURL.path) else {
             return tools
         }
-        return ToolPaths(ytDlp: managedURL, ffmpeg: tools.ffmpeg, aria2c: tools.aria2c)
+        return ToolPaths(
+            ytDlp: managedURL,
+            ffmpeg: tools.ffmpeg,
+            aria2c: tools.aria2c,
+            deno: tools.deno,
+            node: tools.node
+        )
+    }
+
+    private func resolveToolPathsForExecution() throws -> ToolPaths {
+        do {
+            let located = try toolLocator.locate()
+            return applyManagedEnginePreference(tools: located)
+        } catch {
+            let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+            guard FileManager.default.isExecutableFile(atPath: managedURL.path) else {
+                throw error
+            }
+
+            let scan = currentToolScan(forceRefresh: true)
+            guard let ffmpeg = scan.ffmpeg else {
+                throw error
+            }
+            return ToolPaths(
+                ytDlp: managedURL,
+                ffmpeg: ffmpeg,
+                aria2c: scan.aria2c,
+                deno: toolLocator.locateDeno(),
+                node: toolLocator.locateNode()
+            )
+        }
     }
 
     private func restorePersistedQueue() {
@@ -1567,7 +1693,7 @@ final class AppViewModel: ObservableObject {
             if alreadyQueued {
                 continue
             }
-            if siteCapabilities.isPlaylistDetected && settingsStore.model.playlistMode == .single {
+            if preflightSnapshot(for: url)?.isPlaylistDetected == true && settingsStore.model.playlistMode == .single {
                 settingsStore.model.playlistMode = .full
             }
             let job = JobFactory.makeJob(urls: [url], settings: settingsStore.model)
@@ -1674,17 +1800,33 @@ final class AppViewModel: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] snapshot in
                 guard let self else { return }
-                let mode = snapshot.mode
-                if mode != .balanced {
-                    self.allowBalancedOverrideForNextStart = false
+                if snapshot.mode == .off {
+                    self.settingsStore.model.safetyMode = .balanced
                 }
-                if mode != .strictAllowlistOnly {
-                    self.strictOverrideStatusMessage = nil
-                    self.pinService.clearOverride()
-                }
+                self.strictOverrideStatusMessage = nil
+                self.pinService.clearOverride()
                 let tokens = self.latestInputAnalysis.rows.map(\.token)
                 let refreshed = URLParser.analyze(tokens: tokens)
                 self.latestInputAnalysis = self.applySafetyPolicyPreview(to: refreshed)
+            }
+            .store(in: &cancellables)
+
+        settingsStore.$model
+            .map(\.appMode)
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                // appMode affects panelVisibility, so we trigger a refresh.
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        settingsStore.$model
+            .map(\.activeExperiments)
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { experiments in
+                ABTestingService.shared.setFlags(experiments)
             }
             .store(in: &cancellables)
     }
@@ -1718,6 +1860,7 @@ final class AppViewModel: ObservableObject {
                 stopQueueAfterCurrent = false
                 isQueuePaused = false
                 settingsStore.model.pauseQueueAfterCurrent = false
+                runDeferredDependencyActionIfNeeded()
             }
             isQueueRunning = false
             return
@@ -1731,6 +1874,7 @@ final class AppViewModel: ObservableObject {
             isQueueRunning = false
             isQueuePaused = false
             settingsStore.model.pauseQueueAfterCurrent = false
+            runDeferredDependencyActionIfNeeded()
             return
         }
         guard ensureToolPathsForQueue() else { return }
@@ -1781,8 +1925,7 @@ final class AppViewModel: ObservableObject {
             return true
         }
         do {
-            let tools = try toolLocator.locate()
-            toolPaths = applyManagedEnginePreference(tools: tools)
+            toolPaths = try resolveToolPathsForExecution()
             return true
         } catch {
             isQueueRunning = false
@@ -1800,7 +1943,6 @@ final class AppViewModel: ObservableObject {
             hasPersistedPostProcessingForActiveJob = false
             scheduleSnapshotTimerIfNeeded()
             startNextQueuedJobIfNeeded()
-            processQueuedUpdatesIfIdle()
         }
 
         guard let index = queueItems.firstIndex(where: { $0.id == id }) else { return }
@@ -2032,12 +2174,25 @@ final class AppViewModel: ObservableObject {
         try? FileManager.default.removeItem(at: jobTempDirectory)
     }
 
-    func cleanupTemporaryArtifactsForTesting(jobID: UUID) {
-        cleanupTemporaryArtifacts(for: jobID)
+    private func deletePartialFiles(atPaths paths: [String]) {
+        for path in paths where !path.isEmpty {
+            try? FileManager.default.removeItem(atPath: path)
+        }
     }
 
     private func refreshHistory() {
-        historyEntries = historyStore.load()
+        historyPage = 0
+        let firstPage = historyStore.loadPage(page: historyPage, pageSize: historyPageSize)
+        historyEntries = firstPage
+        hasMoreHistory = firstPage.count == historyPageSize
+    }
+
+    func loadMoreHistory() {
+        guard hasMoreHistory else { return }
+        historyPage += 1
+        let nextPage = historyStore.loadPage(page: historyPage, pageSize: historyPageSize)
+        historyEntries.append(contentsOf: nextPage)
+        hasMoreHistory = nextPage.count == historyPageSize
     }
 
     private func recordHistoryEntry(
@@ -2366,12 +2521,6 @@ final class AppViewModel: ObservableObject {
             engineUpdateStatus = "Not checked"
         }
     }
-
-#if DEBUG
-    var toolPathsForTesting: ToolPaths? {
-        toolPaths
-    }
-#endif
 }
 
 extension AppViewModel {
@@ -2468,7 +2617,7 @@ extension AppViewModel {
         guard let record = persistedJobRecords[jobID] else { return false }
         guard record.resumeEnabled else { return false }
         guard record.lastRun.wasUserPaused else { return false }
-        if record.url == preflightURLToken, siteCapabilities.isLive {
+        if preflightSnapshot(for: record.url)?.isLive == true {
             return false
         }
         let discovered = discoverPartialPaths(jobID: jobID)
@@ -2543,11 +2692,17 @@ extension AppViewModel {
     private func persistAllSnapshots() {
         let records = persistedJobRecords.values
             .sorted(by: { $0.createdAt < $1.createdAt })
-        do {
-            try jobSnapshotStore.save(records)
-        } catch {
-            lastErrorMessage = "Job snapshot persistence failed: \(error.localizedDescription)"
-            lastErrorCategory = .disk
+        
+        Task.detached(priority: .background) { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.jobSnapshotStore.save(records)
+            } catch {
+                await MainActor.run {
+                    self.lastErrorMessage = "Job snapshot persistence failed: \(error.localizedDescription)"
+                    self.lastErrorCategory = .disk
+                }
+            }
         }
     }
 
@@ -2573,38 +2728,6 @@ extension AppViewModel {
     private func refreshQueueRunningState() {
         isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
         scheduleSnapshotTimerIfNeeded()
-        processQueuedUpdatesIfIdle()
-    }
-
-    private var hasActiveDownloadExecution: Bool {
-        activeQueueID != nil || queueItems.contains(where: { $0.state == .running || $0.state == .canceling })
-    }
-
-    private func processQueuedUpdatesIfIdle() {
-        guard !hasActiveDownloadExecution else { return }
-
-        let shouldCheckEngine = pendingEngineUpdateCheckUntilIdle
-        let shouldApplyEngine = pendingEngineUpdateApplyUntilIdle
-        let installMode = pendingDependencyInstallModeUntilIdle
-        let updateMode = pendingDependencyUpdateModeUntilIdle
-
-        pendingEngineUpdateCheckUntilIdle = false
-        pendingEngineUpdateApplyUntilIdle = false
-        pendingDependencyInstallModeUntilIdle = nil
-        pendingDependencyUpdateModeUntilIdle = nil
-
-        if shouldCheckEngine {
-            triggerEngineUpdateCheck()
-        }
-        if shouldApplyEngine {
-            triggerEngineUpdateApply()
-        }
-        if let installMode {
-            installDependencies(mode: installMode)
-        }
-        if let updateMode {
-            updateDependencies(mode: updateMode)
-        }
     }
 
     private func showCompletionDialog(path: String) {
@@ -2670,14 +2793,15 @@ extension AppViewModel {
             .appendingPathComponent(job.id.uuidString, isDirectory: true)
             .path
         let partialPaths = discoverPartialPaths(jobID: job.id)
+        let snapshot = job.urls.first.flatMap { preflightSnapshot(for: $0) }
 
         return DownloadJobPersistenceRecord(
             id: job.id,
             createdAt: job.createdAt,
             url: job.urls.first ?? "",
-            title: current?.title ?? (job.urls.first == preflightURLToken ? siteCapabilities.title : nil),
-            extractorKey: current?.extractorKey ?? (job.urls.first == preflightURLToken ? siteCapabilities.extractorKey : nil),
-            domain: current?.domain ?? (job.urls.first == preflightURLToken ? siteCapabilities.domain : nil),
+            title: current?.title ?? snapshot?.title,
+            extractorKey: current?.extractorKey ?? snapshot?.extractorKey,
+            domain: current?.domain ?? snapshot?.domain,
             status: queueItem?.state.rawValue ?? current?.status ?? QueueItemState.queued.rawValue,
             lastError: queueItem?.lastErrorMessage ?? current?.lastError,
             playlistMode: job.playlistMode,
@@ -2725,7 +2849,11 @@ extension AppViewModel {
         }
         if let outputFolder = queueItems.first(where: { $0.id == jobID })?.outputFolder,
            let files = try? FileManager.default.contentsOfDirectory(atPath: outputFolder) {
-            for name in files where name.lowercased().contains(".part") {
+            for name in files {
+                let lower = name.lowercased()
+                guard lower.contains(".part") || lower.contains(".frag") || lower.hasSuffix(".ytdl") else {
+                    continue
+                }
                 collected.append(URL(fileURLWithPath: outputFolder).appendingPathComponent(name).path)
             }
         }
@@ -2887,7 +3015,7 @@ private final class DownloadJobSnapshotStore {
         return []
     }
 
-    func save(_ records: [DownloadJobPersistenceRecord]) throws {
+    func save(_ records: [DownloadJobPersistenceRecord]) async throws {
         let payload = Payload(schema: 3, jobs: records)
         let data = try encoder.encode(payload)
         try data.write(to: fileURL, options: .atomic)
@@ -2912,302 +3040,288 @@ extension AppViewModel {
         missingRequiredTools.isEmpty ? .idle : .partial(missingRequiredTools)
     }
 
-    private struct DependencyInstallPlan {
-        var brewPackages: [String]
-        var installYtDlpEjs: Bool
-
-        var hasWork: Bool {
-            !brewPackages.isEmpty || installYtDlpEjs
-        }
-    }
-
-    private struct DependencyUpdatePlan {
-        var brewPackages: [String]
-        var manageYtDlpEjs: Bool
-
-        var hasWork: Bool {
-            !brewPackages.isEmpty || manageYtDlpEjs
-        }
-    }
-
     func installDependencies(mode: InstallMode) {
         if installState == .running { return }
-        if hasActiveDownloadExecution {
-            pendingDependencyInstallModeUntilIdle = mode
-            installLastLine = "Dependency install queued until queue is idle"
-            appendInstallDiagnostic(level: .info, message: installLastLine, suggestedAction: nil)
-            return
-        }
 
         invalidateToolScanCache()
-        let installPlan = dependencyInstallPlan()
-
-        guard installPlan.hasWork else {
+        guard !missingManagedDependenciesForInstall().isEmpty else {
             let alert = NSAlert()
-            alert.messageText = "All dependencies are already installed"
+            alert.messageText = "All managed dependencies are already installed"
             alert.informativeText = "Nothing to install."
             alert.addButton(withTitle: "OK")
             alert.runModal()
             return
         }
 
-        var brewExecutablePath: String?
-        if !installPlan.brewPackages.isEmpty {
-            guard let brew = toolLocator.locateBrew() else {
-                installState = .failed("Homebrew not found")
-                appendInstallDiagnostic(level: .error, message: "Homebrew not found", suggestedAction: "Install Homebrew from brew.sh.")
-                let alert = NSAlert()
-                alert.messageText = "Homebrew not found"
-                alert.informativeText = "Install Homebrew first from brew.sh, then retry installing dependencies."
-                alert.addButton(withTitle: "Open brew.sh")
-                alert.addButton(withTitle: "Cancel")
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
-                }
-                return
-            }
-            brewExecutablePath = brew.path
-        }
-
-        let command = dependencyInstallCommand(plan: installPlan, brewExecutablePath: brewExecutablePath)
-
         switch mode {
         case .prefilledTerminal:
-            openTerminalPrefilled(command: command)
+            openTerminalPrefilled(command: installCommandPreview())
         case .missingOnly:
-            runDependencyCommand(command, actionName: "Install")
+            executeManagedDependencyAction(.installMissing)
         }
     }
 
     func updateDependencies(mode: InstallMode) {
         if installState == .running { return }
-        if hasActiveDownloadExecution {
-            pendingDependencyUpdateModeUntilIdle = mode
-            installLastLine = "Dependency update queued until queue is idle"
-            appendInstallDiagnostic(level: .info, message: installLastLine, suggestedAction: nil)
-            return
-        }
 
         invalidateToolScanCache()
-        let updatePlan = dependencyUpdatePlan()
-
-        guard updatePlan.hasWork else {
-            let alert = NSAlert()
-            alert.messageText = "No managed dependencies available for update"
-            alert.informativeText = "Install dependencies first, then run update."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
-            return
-        }
-
-        var brewExecutablePath: String?
-        if !updatePlan.brewPackages.isEmpty {
-            guard let brew = toolLocator.locateBrew() else {
-                installState = .failed("Homebrew not found")
-                appendInstallDiagnostic(level: .error, message: "Homebrew not found", suggestedAction: "Install Homebrew from brew.sh.")
-                let alert = NSAlert()
-                alert.messageText = "Homebrew not found"
-                alert.informativeText = "Install Homebrew first from brew.sh, then retry updating dependencies."
-                alert.addButton(withTitle: "Open brew.sh")
-                alert.addButton(withTitle: "Cancel")
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(URL(string: "https://brew.sh")!)
-                }
-                return
-            }
-            brewExecutablePath = brew.path
-        }
-
-        let command = dependencyUpdateCommand(plan: updatePlan, brewExecutablePath: brewExecutablePath)
-
         switch mode {
         case .prefilledTerminal:
-            openTerminalPrefilled(command: command)
+            openTerminalPrefilled(command: updateCommandPreview())
         case .missingOnly:
-            runDependencyCommand(command, actionName: "Dependency update")
+            executeManagedDependencyAction(.updateAll)
         }
     }
 
     func installCommandPreview() -> String {
-        let plan = dependencyInstallPlan()
-        guard plan.hasWork else { return "All dependencies are installed" }
-        let brewPath = toolLocator.locateBrew()?.path
-        return dependencyInstallCommand(plan: plan, brewExecutablePath: brewPath)
+        let missing = missingManagedDependenciesForInstall()
+        guard !missing.isEmpty else { return "All managed dependencies are installed" }
+        let names = missing.map(\.displayName).joined(separator: ", ")
+        return "Managed install from app bundle: \(names)"
     }
 
     func updateCommandPreview() -> String {
-        let plan = dependencyUpdatePlan()
-        guard plan.hasWork else { return "No managed dependencies available for update" }
-        let brewPath = toolLocator.locateBrew()?.path
-        return dependencyUpdateCommand(plan: plan, brewExecutablePath: brewPath)
+        return "Managed update-all from app bundle, then signed yt-dlp update check/apply."
     }
 
-    private func dependencyInstallPlan() -> DependencyInstallPlan {
-        var brewPackages: [String] = []
-        for toolName in missingInstallableTools() {
-            let packageName = brewPackageName(for: toolName)
-            if !brewPackages.contains(packageName) {
-                brewPackages.append(packageName)
-            }
-        }
+    private func missingManagedDependenciesForInstall() -> [ManagedDependencyIdentifier] {
+        let toolScan = currentToolScan(forceRefresh: true)
         let dependencyScan = toolLocator.scanYtDlpRecommendedDependencies()
+        let managedEngineURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+        var missing: [ManagedDependencyIdentifier] = []
 
-        let needsYtDlpEjs = dependencyScan.ytDlpEjs == nil
-        let needsNodeRuntime = dependencyScan.node == nil
-        if (needsYtDlpEjs || needsNodeRuntime) && !brewPackages.contains("node") {
-            brewPackages.append("node")
+        if toolScan.ytDlp == nil && !FileManager.default.isExecutableFile(atPath: managedEngineURL.path) {
+            missing.append(.ytDlp)
+        }
+        if toolScan.ffmpeg == nil {
+            missing.append(.ffmpeg)
+        }
+        if dependencyScan.ffprobe == nil {
+            missing.append(.ffprobe)
+        }
+        if dependencyScan.deno == nil {
+            missing.append(.deno)
+        }
+        if dependencyScan.node == nil {
+            missing.append(.node)
+        }
+        if toolScan.aria2c == nil {
+            missing.append(.aria2c)
+        }
+        if dependencyRuntimeManager.managedBinaryURL(for: .atomicParsley) == nil {
+            missing.append(.atomicParsley)
         }
 
-        return DependencyInstallPlan(
-            brewPackages: brewPackages,
-            installYtDlpEjs: needsYtDlpEjs
-        )
+        return missing
     }
 
-    private func brewPackageName(for toolName: String) -> String {
-        switch toolName {
-        case "aria2c":
-            return "aria2"
-        default:
-            return toolName
+    private func executeManagedDependencyAction(_ action: DeferredDependencyAction, forceImmediate: Bool = false) {
+        if forceImmediate {
+            deferredDependencyAction = nil
         }
-    }
-
-    private func dependencyUpdatePlan() -> DependencyUpdatePlan {
-        let brewPackages: [String] = ["yt-dlp", "ffmpeg", "aria2", "node"]
-
-        return DependencyUpdatePlan(
-            brewPackages: Array(Set(brewPackages)).sorted(),
-            manageYtDlpEjs: true
-        )
-    }
-
-    private func dependencyInstallCommand(plan: DependencyInstallPlan, brewExecutablePath: String?) -> String {
-        var commands: [String] = []
-        if !plan.brewPackages.isEmpty {
-            let brewCommand = brewExecutablePath ?? "brew"
-            commands.append("\(brewCommand) install " + plan.brewPackages.joined(separator: " "))
-        }
-        if plan.installYtDlpEjs {
-            if let npmPath = toolLocator.locateNpm()?.path {
-                commands.append("\(npmPath) install --global yt-dlp-ejs@latest")
-            } else {
-                commands.append("/opt/homebrew/bin/npm install --global yt-dlp-ejs@latest || /usr/local/bin/npm install --global yt-dlp-ejs@latest || npm install --global yt-dlp-ejs@latest")
+        if updateActionsDeferredUntilQueueIdle, !forceImmediate {
+            deferredDependencyAction = action
+            switch action {
+            case .installMissing:
+                installLastLine = "Dependency install queued until queue is idle"
+            case .updateAll:
+                installLastLine = "Dependency update queued until queue is idle"
             }
-        }
-        return commands.joined(separator: " && ")
-    }
-
-    private func dependencyUpdateCommand(plan: DependencyUpdatePlan, brewExecutablePath: String?) -> String {
-        var commands: [String] = []
-        let brewCommand = brewExecutablePath ?? "brew"
-
-        if !plan.brewPackages.isEmpty {
-            commands.append("\(brewCommand) update")
-            let packageList = plan.brewPackages.joined(separator: " ")
-            commands.append("\(brewCommand) install \(packageList)")
-            commands.append("\(brewCommand) upgrade \(packageList)")
-        }
-
-        if plan.manageYtDlpEjs {
-            if let npmPath = toolLocator.locateNpm()?.path {
-                commands.append("\(npmPath) install --global --force yt-dlp-ejs@latest")
-            } else {
-                commands.append("/opt/homebrew/bin/npm install --global --force yt-dlp-ejs@latest || /usr/local/bin/npm install --global --force yt-dlp-ejs@latest || npm install --global --force yt-dlp-ejs@latest")
-            }
-        }
-
-        return commands.joined(separator: " && ")
-    }
-
-    private func runDependencyCommand(_ command: String, actionName: String) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        process.arguments = ["-lc", command]
-        let pipe = Pipe()
-        let readHandle = pipe.fileHandleForReading
-        process.standardOutput = pipe
-        process.standardError = pipe
-
-        installState = .running
-        installLastLine = ""
-        installDiagnostics = []
-        installProcess = process
-        let logURL = installLogURL()
-        let diagnosticsService = InstallDiagnosticsService(logURL: logURL)
-        installDiagnosticsService = diagnosticsService
-        let header = "===== \(ISO8601DateFormatter().string(from: Date())) ====="
-        diagnosticsService.startSession(header: header)
-        appendInstallDiagnostic(level: .info, message: "Running \(actionName.lowercased()): \(command)", suggestedAction: nil)
-
-        readHandle.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty else { return }
-            diagnosticsService.append(data: data)
-            if let output = String(data: data, encoding: .utf8) {
-                DispatchQueue.main.async {
-                    let lines = output.split(separator: "\n")
-                    if let last = lines.last {
-                        let message = String(last)
-                        self?.installLastLine = message
-                        self?.appendInstallDiagnostic(level: self?.diagnosticLevel(for: message) ?? .info, message: message, suggestedAction: nil)
-                    }
-                }
-            }
-        }
-
-        do {
-            try process.run()
-        } catch {
-            readHandle.readabilityHandler = nil
-            installState = .failed(error.localizedDescription)
-            appendInstallDiagnostic(level: .error, message: error.localizedDescription, suggestedAction: "View install log for details.")
-            installProcess = nil
-            installDiagnosticsService?.finishSession()
-            installDiagnosticsService = nil
+            appendInstallDiagnostic(level: .info, message: installLastLine, suggestedAction: nil)
             return
         }
 
-        process.terminationHandler = { [weak self] proc in
-            readHandle.readabilityHandler = nil
-            let remaining = readHandle.readDataToEndOfFile()
-            if !remaining.isEmpty {
-                diagnosticsService.append(data: remaining)
+        deferredDependencyAction = nil
+        installState = .running
+        installLastLine = ""
+        installDiagnostics = []
+
+        let diagnosticsService = InstallDiagnosticsService(logURL: installLogURL())
+        installDiagnosticsService = diagnosticsService
+        let header = "===== \(ISO8601DateFormatter().string(from: Date())) ====="
+        diagnosticsService.startSession(header: header)
+
+        let actionLabel = managedDependencyActionLabel(for: action)
+        let modeMessage = (action == .installMissing)
+            ? installCommandPreview()
+            : updateCommandPreview()
+        appendInstallDiagnostic(level: .info, message: "Running \(actionLabel.lowercased()): \(modeMessage)", suggestedAction: nil)
+        diagnosticsService.append(line: "Running \(actionLabel.lowercased()): \(modeMessage)")
+
+        let selectedChannel = settingsStore.model.engineChannel
+        let managedDependencyService = self.managedDependencyService
+        DispatchQueue.global(qos: .userInitiated).async {
+            let report: ManagedDependencyOperationReport
+            switch action {
+            case .installMissing:
+                report = managedDependencyService.installMissing(channel: selectedChannel)
+            case .updateAll:
+                report = managedDependencyService.updateAll(channel: selectedChannel)
             }
-            diagnosticsService.finishSession()
-            DispatchQueue.main.async {
+
+            DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                if proc.terminationStatus == 0 {
-                    self.invalidateToolScanCache()
-                    let scan = self.currentToolScan(forceRefresh: true)
-                    let missingRequired = self.missingRequiredTools(from: scan)
-                    let missingOptional = self.missingOptionalTools(from: scan)
-                    let recommendedMissing = self.missingYtDlpDependencies()
-                    self.installState = AppViewModel.installCompletionState(missingRequiredTools: missingRequired)
-                    if missingRequired.isEmpty && missingOptional.isEmpty && recommendedMissing.isEmpty {
-                        self.appendInstallDiagnostic(level: .info, message: "\(actionName) finished successfully.", suggestedAction: nil)
-                    } else if missingRequired.isEmpty && missingOptional.isEmpty {
-                        self.appendInstallDiagnostic(
-                            level: .warning,
-                            message: "\(actionName) finished. Remaining yt-dlp dependencies: \(recommendedMissing.joined(separator: ", "))",
-                            suggestedAction: "Re-run install or install the remaining dependencies manually."
-                        )
-                    } else if missingRequired.isEmpty {
-                        self.appendInstallDiagnostic(level: .warning, message: "\(actionName) finished. Additional tools still missing: \(missingOptional.joined(separator: ", "))", suggestedAction: "Install remaining tools for full feature coverage.")
-                    } else {
-                        self.appendInstallDiagnostic(level: .warning, message: "\(actionName) finished but missing required tools: \(missingRequired.joined(separator: ", "))", suggestedAction: "Retry install missing tools.")
-                    }
-                } else {
-                    self.installState = .failed("\(actionName.lowercased()) exited with \(proc.terminationStatus)")
-                    self.appendInstallDiagnostic(level: .error, message: "\(actionName.lowercased()) exited with \(proc.terminationStatus)", suggestedAction: "Open install log and retry.")
-                }
-                self.installProcess = nil
-                self.installDiagnosticsService = nil
+                self.handleManagedDependencyReport(
+                    report,
+                    action: action,
+                    actionLabel: actionLabel,
+                    diagnosticsService: diagnosticsService
+                )
             }
         }
     }
 
+    private func handleManagedDependencyReport(
+        _ report: ManagedDependencyOperationReport,
+        action: DeferredDependencyAction,
+        actionLabel: String,
+        diagnosticsService: InstallDiagnosticsService
+    ) {
+        for result in report.results {
+            switch result.status {
+            case .installed:
+                let message = "Installed \(result.dependency.displayName) at \(result.destinationURL?.path ?? "managed location")."
+                appendInstallDiagnostic(level: .info, message: message, suggestedAction: nil)
+                diagnosticsService.append(line: message)
+            case .updated:
+                let message = "Updated \(result.dependency.displayName) at \(result.destinationURL?.path ?? "managed location")."
+                appendInstallDiagnostic(level: .info, message: message, suggestedAction: nil)
+                diagnosticsService.append(line: message)
+            case .skippedAlreadyPresent:
+                let message = "Skipped \(result.dependency.displayName); already installed."
+                appendInstallDiagnostic(level: .info, message: message, suggestedAction: nil)
+                diagnosticsService.append(line: message)
+            case .unavailableInBundle:
+                let message = "Bundled dependency missing: \(result.dependency.displayName)."
+                appendInstallDiagnostic(level: .warning, message: message, suggestedAction: "Reinstall the app build that includes bundled tools.")
+                diagnosticsService.append(line: message)
+            case .failed(let reason):
+                let message = "Failed to install \(result.dependency.displayName): \(reason)"
+                appendInstallDiagnostic(level: .error, message: message, suggestedAction: "Open install log and retry.")
+                diagnosticsService.append(line: message)
+            }
+        }
+
+        if action == .updateAll {
+            Task { [weak self] in
+                guard let self else { return }
+                let engineSummary = await self.performOneClickEngineUpdateIfPossible()
+                await MainActor.run {
+                    self.finalizeManagedDependencyAction(
+                        report: report,
+                        action: action,
+                        actionLabel: actionLabel,
+                        diagnosticsService: diagnosticsService,
+                        engineSummary: engineSummary
+                    )
+                }
+            }
+            return
+        }
+
+        finalizeManagedDependencyAction(
+            report: report,
+            action: action,
+            actionLabel: actionLabel,
+            diagnosticsService: diagnosticsService,
+            engineSummary: nil
+        )
+    }
+
+    private func performOneClickEngineUpdateIfPossible() async -> String? {
+        updateEngineUpdateConfiguration(for: settingsStore.model.engineChannel, resetStatus: false)
+        guard engineUpdateConfigured else {
+            return "Engine update skipped: not configured for \(settingsStore.model.engineChannel.rawValue)."
+        }
+        await checkForEngineUpdate()
+        guard pendingEngineRelease != nil else {
+            return "Engine update check: \(engineUpdateStatus)"
+        }
+        await applyPendingEngineUpdate()
+        return "Engine update: \(engineUpdateStatus)"
+    }
+
+    private func finalizeManagedDependencyAction(
+        report: ManagedDependencyOperationReport,
+        action: DeferredDependencyAction,
+        actionLabel: String,
+        diagnosticsService: InstallDiagnosticsService,
+        engineSummary: String?
+    ) {
+        if let engineSummary {
+            appendInstallDiagnostic(level: .info, message: engineSummary, suggestedAction: nil)
+            diagnosticsService.append(line: engineSummary)
+        }
+
+        invalidateToolScanCache()
+        let scan = currentToolScan(forceRefresh: true)
+        let missingRequired = missingRequiredTools(from: scan)
+        let missingOptional = missingOptionalTools(from: scan)
+        let recommendedMissing = missingYtDlpDependencies()
+
+        let failures = report.failedDependencies
+        if !failures.isEmpty {
+            let summary = failures
+                .map { "\($0.0.displayName): \($0.1)" }
+                .joined(separator: "; ")
+            installState = .failed(summary)
+            appendInstallDiagnostic(level: .error, message: "\(actionLabel.lowercased()) completed with failures: \(summary)", suggestedAction: "Open install log and retry.")
+        } else {
+            installState = AppViewModel.installCompletionState(missingRequiredTools: missingRequired)
+            if missingRequired.isEmpty && missingOptional.isEmpty && recommendedMissing.isEmpty {
+                appendInstallDiagnostic(level: .info, message: "\(actionLabel) finished successfully.", suggestedAction: nil)
+            } else if missingRequired.isEmpty && missingOptional.isEmpty {
+                appendInstallDiagnostic(
+                    level: .warning,
+                    message: "\(actionLabel) finished. Remaining yt-dlp dependencies: \(recommendedMissing.joined(separator: ", "))",
+                    suggestedAction: "Re-run install to provision remaining dependencies from this app build."
+                )
+            } else if missingRequired.isEmpty {
+                appendInstallDiagnostic(
+                    level: .warning,
+                    message: "\(actionLabel) finished. Additional tools still missing: \(missingOptional.joined(separator: ", "))",
+                    suggestedAction: "Re-run install for full feature coverage."
+                )
+            } else {
+                appendInstallDiagnostic(
+                    level: .warning,
+                    message: "\(actionLabel) finished but missing required tools: \(missingRequired.joined(separator: ", "))",
+                    suggestedAction: "Install missing tools before starting downloads."
+                )
+            }
+        }
+
+        diagnosticsService.finishSession()
+        installDiagnosticsService = nil
+
+        guard action == .updateAll, let session = updateAllRunSession else { return }
+        updateAllRunSession = nil
+        updateAllInFlight = false
+
+        let dependenciesSummary = summarizeManagedDependencyReport(report)
+        let engineSummaryText = engineSummary ?? "Engine update: \(engineUpdateStatus)"
+        let durationSummary = formatDuration(nowProvider().timeIntervalSince(session.startedAt))
+        let completedWithFailures = !report.failedDependencies.isEmpty || engineUpdateStatus.localizedCaseInsensitiveContains("failed")
+
+        updateAllStatus = completedWithFailures ? "Update all completed with issues" : "Update all completed"
+        updateAllLastSummary = "App: \(session.appSummary) | Dependencies: \(dependenciesSummary) | \(engineSummaryText) | Duration: \(durationSummary)"
+    }
+
+    private func summarizeManagedDependencyReport(_ report: ManagedDependencyOperationReport) -> String {
+        let installed = report.installedDependencies.count
+        let updated = report.updatedDependencies.count
+        let skipped = report.skippedDependencies.count
+        let unavailable = report.unavailableDependencies.count
+        let failed = report.failedDependencies.count
+        return "installed \(installed), updated \(updated), skipped \(skipped), unavailable \(unavailable), failed \(failed)"
+    }
+
     private func openTerminalPrefilled(command: String) {
+        let managedNote = """
+        # Managed dependencies are installed/updated inside the app.
+        # Preview:
+        # \(command)
+        """
         let escaped = command
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
@@ -3232,19 +3346,84 @@ extension AppViewModel {
             if error == nil { return }
         }
 
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
+        writeClipboardText(command)
         let alert = NSAlert()
-        alert.messageText = "Command copied to clipboard"
-        alert.informativeText = "Open Terminal and paste to run:\n\(command)"
+        alert.messageText = "Preview copied to clipboard"
+        alert.informativeText = "Dependency management is in-app. Reference preview:\n\(managedNote)"
         alert.addButton(withTitle: "OK")
         alert.runModal()
     }
 
-    func openBrewWebsite() {
-        if let url = URL(string: "https://brew.sh") {
-            NSWorkspace.shared.open(url)
+    private func managedDependencyActionLabel(for action: DeferredDependencyAction) -> String {
+        switch action {
+        case .installMissing:
+            return "Install"
+        case .updateAll:
+            return "Dependency update"
         }
+    }
+
+    private func runDeferredDependencyActionIfNeeded() {
+        guard !updateActionsDeferredUntilQueueIdle else { return }
+        guard installState != .running else { return }
+        if deferredUpdateAllAction {
+            deferredUpdateAllAction = false
+            runUpdateAll(forceImmediate: true)
+            return
+        }
+        if let action = deferredDependencyAction {
+            deferredDependencyAction = nil
+            executeManagedDependencyAction(action, forceImmediate: true)
+            return
+        }
+        guard let action = deferredEngineUpdateAction else { return }
+        deferredEngineUpdateAction = nil
+        switch action {
+        case .check:
+            Task { await checkForEngineUpdate() }
+        case .apply:
+            Task { await applyPendingEngineUpdate() }
+        }
+    }
+
+    func openBrewWebsite() {
+        openYtDlpRepositoryWebsite()
+    }
+
+    func openYtDlpRepositoryWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp")
+    }
+
+    func openYtDlpDependenciesWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#dependencies")
+    }
+
+    func openSupportedSitesWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md")
+    }
+
+    func openYtDlpExtractorsWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/Extractors")
+    }
+
+    func openYtDlpFAQWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/FAQ")
+    }
+
+    func openYtDlpPluginsWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/Plugins")
+    }
+
+    func openYtDlpEJSWebsite() {
+        openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/EJS")
+    }
+
+    var updateActionsDeferredUntilQueueIdle: Bool {
+        activeQueueID != nil || queueItems.contains(where: { $0.state == .running || $0.state == .canceling })
+    }
+
+    var dependencyCommandInFlight: Bool {
+        installState == .running
     }
 
     func panelVisibility(showAdvanced: Bool, showAuthAdvanced: Bool, forcePlaylistUI: Bool) -> PanelVisibility {
@@ -3261,19 +3440,19 @@ extension AppViewModel {
         )
     }
 
-    private func missingInstallableTools() -> [String] {
-        let scan = currentToolScan()
-        return missingRequiredTools(from: scan) + missingOptionalTools(from: scan)
+    private func openExternalURL(_ rawValue: String) {
+        guard let url = URL(string: rawValue) else { return }
+        externalURLOpener(url)
     }
 
     private func missingYtDlpDependencies() -> [String] {
         let scan = toolLocator.scanYtDlpRecommendedDependencies()
         var missing: [String] = []
-        if scan.ytDlpEjs == nil {
-            missing.append("yt-dlp-ejs")
+        if scan.deno == nil {
+            missing.append("deno runtime (preferred)")
         }
         if scan.node == nil {
-            missing.append("node runtime")
+            missing.append("node runtime (fallback)")
         }
         return missing
     }
@@ -3297,7 +3476,12 @@ extension AppViewModel {
             return cachedToolScan.scan
         }
 
-        let scan = toolLocator.scan()
+        let rawScan = toolLocator.scan()
+        let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+        let ytDlp = (rawScan.ytDlp != nil || !FileManager.default.isExecutableFile(atPath: managedURL.path))
+            ? rawScan.ytDlp
+            : managedURL
+        let scan = (ytDlp: ytDlp, ffmpeg: rawScan.ffmpeg, aria2c: rawScan.aria2c)
         cachedToolScan = (timestamp: Date(), scan: scan)
         return scan
     }
@@ -3341,14 +3525,21 @@ extension AppViewModel {
         }
     }
 
-    private func diagnosticLevel(for message: String) -> InstallDiagnosticLevel {
-        let lower = message.lowercased()
-        if lower.contains("error") || lower.contains("failed") {
-            return .error
-        }
-        if lower.contains("warning") || lower.contains("missing") {
-            return .warning
-        }
-        return .info
+#if DEBUG
+    var toolPathsForTesting: ToolPaths? {
+        toolPaths
     }
+
+    func cleanupTemporaryArtifactsForTesting(jobID: UUID) {
+        cleanupTemporaryArtifacts(for: jobID)
+    }
+
+    func setTestToolScan(_ scan: ToolScan?) {
+        if let scan {
+            cachedToolScan = (timestamp: Date(), scan: scan)
+        } else {
+            cachedToolScan = nil
+        }
+    }
+#endif
 }

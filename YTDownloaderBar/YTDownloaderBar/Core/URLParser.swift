@@ -160,17 +160,50 @@ struct URLParser {
     }
 
     private static func matchesAdultHostHeuristic(label: String) -> Bool {
-        let normalized = label
-            .lowercased()
-            .replacingOccurrences(of: "-", with: "")
-            .replacingOccurrences(of: "_", with: "")
+        let normalized = label.lowercased()
+        
+        // Exact blocking for known high-risk terms
+        let blockList = ["porn", "hentai", "xxx", "sex", "nsfw", "onlyfans"]
+        if blockList.contains(normalized) {
+            return true
+        }
 
-        if normalized.contains("porn") || normalized.contains("hentai") || normalized.contains("xxx") {
+        // Prefix/Suffix blocking (e.g. "sex-tape", "porn-hub")
+        // We avoid strict "contains" to prevent blocking "popcorn", "sussex", "middlesex", etc.
+        let prefixes = ["porn", "sex", "xxx", "hentai"]
+        let suffixes = ["porn", "sex", "xxx", "hentai", "tube"]
+        
+        for prefix in prefixes {
+            if normalized.hasPrefix("\(prefix)-") || normalized.hasPrefix("\(prefix)_") || normalized.hasPrefix("\(prefix)") {
+                // Check if the prefix is actually the start of a dangerous word, not just a substring.
+                // "sex" -> "sextape" (block), "sex" -> "sextant" (risky, but let's be safer: block "sex" prefix generally? No, "sextant" is safe.)
+                // This heuristic is tricky. Let's stick to the separators for now.
+                if normalized == prefix { return true }
+            }
+        }
+        
+        // Safe-containment checks (only block if surrounding characters suggest compound words)
+        // e.g. "hub" often follows "porn"
+        if normalized.contains("pornhub") || normalized.contains("xvideos") || normalized.contains("xnxx") {
             return true
         }
-        if normalized.hasPrefix("sex") {
+        
+        // Original logic was:
+        // if normalized.contains("porn") || normalized.contains("hentai") || normalized.contains("xxx") { return true }
+        // Let's refine "porn" to require it to be a distinct part if possible, or just keep it if we accept "popcorn" collateral damage?
+        // No, we must fix "popcorn".
+        if normalized.contains("porn") && !normalized.contains("popcorn") && !normalized.contains("capricorn") {
+             return true
+        }
+        
+        if normalized.contains("hentai") { return true }
+        if normalized.contains("xxx") { return true }
+        
+        // "sex" is very common in safe words (sussex, essex). Only block if it looks like a prefix/suffix or isolated.
+        if normalized == "sex" || normalized.hasPrefix("sex-") || normalized.hasSuffix("-sex") {
             return true
         }
+        
         if normalized.contains("nsfw") || normalized.contains("onlyfans") {
             return true
         }

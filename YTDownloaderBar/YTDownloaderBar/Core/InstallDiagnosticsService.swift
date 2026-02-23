@@ -1,6 +1,6 @@
 import Foundation
 
-final class InstallDiagnosticsService {
+final class InstallDiagnosticsService: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.install-diagnostics")
     private let logURL: URL
     private var fileHandle: FileHandle?

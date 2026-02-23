@@ -1,5 +1,4 @@
 import SwiftUI
-import AppKit
 
 struct AdvancedTabView: View {
     @ObservedObject var viewModel: AppViewModel
@@ -7,10 +6,11 @@ struct AdvancedTabView: View {
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
+        let updatesDeferred = viewModel.updateActionsDeferredUntilQueueIdle
 
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                DSSectionCard(title: "App Updates", subtitle: "Sparkle app update channel") {
+                DSSectionCard(title: "App Updates", subtitle: "Sparkle app update channel", icon: "app.badge.fill") {
                     HStack {
                         Text("App version")
                         Spacer()
@@ -24,7 +24,7 @@ struct AdvancedTabView: View {
                             .font(DS.Typography.caption)
                     }
                     HStack {
-                        Button("Check app updates") {
+                        DSButton(title: "Check app updates", icon: "arrow.down.app.fill", style: .secondary) {
                             viewModel.checkForAppUpdates()
                         }
                         .accessibilityIdentifier("advanced-check-app-updates")
@@ -35,151 +35,244 @@ struct AdvancedTabView: View {
                         ? "App updates are managed separately from yt-dlp engine updates."
                         : "App updates are disabled until Sparkle feed URL and EdDSA key are configured.")
                 }
+                .accessibilityIdentifier("advanced-app-updates-card")
 
-                DSSectionCard(title: "Engine Updates", subtitle: "Signed manifest + atomic install") {
+                DSSectionCard(title: "Engine Updates", subtitle: "Signed manifest + atomic install", icon: "engine.combustion.fill") {
                     Picker("Engine channel", selection: settings.engineChannel) {
                         Text("Stable").tag(EngineChannel.stable)
                         Text("Nightly").tag(EngineChannel.nightly)
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("advanced-engine-channel-picker")
 
                     Picker("Engine update policy", selection: settings.engineUpdatePolicy) {
                         Text("Auto check + apply prompt").tag(EngineUpdatePolicy.autoCheckPromptApply)
                         Text("Manual check").tag(EngineUpdatePolicy.manualCheck)
                     }
+                    .accessibilityIdentifier("advanced-engine-policy-picker")
 
                     HStack {
                         Text("Installed engine")
                         Spacer()
                         Text(viewModel.engineVersion)
                             .font(DS.Typography.caption)
+                            .accessibilityIdentifier("advanced-engine-version-value")
                     }
                     HStack {
                         Text("Status")
                         Spacer()
                         Text(viewModel.engineUpdateStatus)
                             .font(DS.Typography.caption)
+                            .accessibilityIdentifier("advanced-engine-status-value")
                     }
 
-                    HStack {
-                        Button("Check engine update") {
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(title: "Check engine update", icon: "magnifyingglass", style: .secondary) {
                             viewModel.triggerEngineUpdateCheck()
                         }
                         .accessibilityIdentifier("advanced-check-engine-update")
-                        .disabled(!viewModel.engineUpdateConfigured)
-                        Button("Apply pending update") {
+                        .disabled(!viewModel.engineUpdateConfigured || updatesDeferred)
+                        
+                        DSButton(title: "Apply pending update", icon: "arrow.up.circle.fill", style: .primary) {
                             viewModel.triggerEngineUpdateApply()
                         }
                         .accessibilityIdentifier("advanced-apply-pending-update")
-                        .disabled(!viewModel.engineUpdateConfigured)
+                        .disabled(!viewModel.engineUpdateConfigured || updatesDeferred)
                         Spacer()
+                    }
+                    .accessibilityIdentifier("advanced-engine-actions")
+                    
+                    if updatesDeferred {
+                        HStack(spacing: DS.Spacing.xs) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(DS.Colors.warning)
+                            Text("Engine updates are deferred while downloads are active and will run when the queue is idle.")
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(DS.Colors.secondaryText)
+                        }
+                        .padding(DS.Spacing.xs)
+                        .background(DS.Colors.warning.opacity(0.1))
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                        .accessibilityIdentifier("advanced-engine-mutation-lock-helper")
                     }
                     if !viewModel.engineUpdateConfigured {
                         DSHelperText(text: "This channel has no signed manifest entries in the current build.")
+                            .accessibilityIdentifier("advanced-engine-unconfigured-helper")
                     }
                 }
+                .accessibilityIdentifier("advanced-engine-updates-card")
 
-                DSSectionCard(title: "Tooling", subtitle: "Installer and diagnostics") {
+                DSSectionCard(title: "Tooling", subtitle: "Installer and diagnostics", icon: "wrench.and.screwdriver.fill") {
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(
+                            title: viewModel.updateAllInFlight ? "Updating..." : "Update All (App + Engine + Dependencies)",
+                            icon: "arrow.triangle.2.circlepath.circle.fill",
+                            style: .primary
+                        ) {
+                            viewModel.runUpdateAll()
+                        }
+                        .accessibilityIdentifier("advanced-update-all")
+                        .disabled(viewModel.updateAllInFlight || viewModel.dependencyCommandInFlight)
+                        Spacer()
+                    }
+
                     HStack {
-                        Button("Install Only Missing Tools") {
+                        Text("Update-all status")
+                        Spacer()
+                        Text(viewModel.updateAllStatus)
+                            .font(DS.Typography.caption)
+                            .accessibilityIdentifier("advanced-update-all-status")
+                    }
+
+                    if !viewModel.updateAllLastSummary.isEmpty {
+                        Text(viewModel.updateAllLastSummary)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.secondaryText)
+                            .accessibilityIdentifier("advanced-update-all-summary")
+                    }
+
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(title: "Install Only Missing", icon: "plus.circle", style: .primary) {
                             viewModel.installDependencies(mode: .missingOnly)
                         }
-                        .accessibilityIdentifier("settings-install-only-missing-tools")
-                        Button("Update Dependencies") {
+                        .accessibilityIdentifier("advanced-install-only-missing-tools")
+                        .disabled(viewModel.dependencyCommandInFlight || updatesDeferred)
+                        
+                        DSButton(title: "Update All Dependencies", icon: "arrow.clockwise", style: .secondary) {
                             viewModel.updateDependencies(mode: .missingOnly)
                         }
-                        .accessibilityIdentifier("settings-update-dependencies")
+                        .accessibilityIdentifier("advanced-update-dependencies")
+                        .disabled(viewModel.dependencyCommandInFlight || updatesDeferred)
                         Spacer()
                     }
-                    HStack {
-                        Button("Open Command…") {
+                    
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(title: "Open Install Preview…", icon: "terminal", style: .secondary) {
                             viewModel.installDependencies(mode: .prefilledTerminal)
                         }
-                        .accessibilityIdentifier("open-install-command")
-                        Button("Open Update Command…") {
+                        .accessibilityIdentifier("advanced-open-install-command")
+                        .disabled(viewModel.dependencyCommandInFlight || updatesDeferred)
+                        
+                        DSButton(title: "Open Update Preview…", icon: "terminal.fill", style: .secondary) {
                             viewModel.updateDependencies(mode: .prefilledTerminal)
                         }
-                        .accessibilityIdentifier("open-update-command")
-                        Spacer()
-                        Button("View Install Log") {
+                        .accessibilityIdentifier("advanced-open-update-command")
+                        .disabled(viewModel.dependencyCommandInFlight || updatesDeferred)
+                        
+                        DSButton(title: "View Log", icon: "doc.text", style: .link) {
                             viewModel.viewInstallLog()
                         }
+                        .accessibilityIdentifier("advanced-view-install-log")
+                        Spacer()
                     }
+                    
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        Text("Install command")
+                        Text("Install preview")
                             .font(DS.Typography.caption)
                             .foregroundStyle(DS.Colors.secondaryText)
                         Text(viewModel.installCommandPreview())
                             .font(DS.Typography.mono)
                             .lineLimit(2)
-                        Text("Update command")
+                            .accessibilityIdentifier("advanced-install-command-preview")
+                        Text("Update preview")
                             .font(DS.Typography.caption)
                             .foregroundStyle(DS.Colors.secondaryText)
                         Text(viewModel.updateCommandPreview())
                             .font(DS.Typography.mono)
                             .lineLimit(2)
+                            .accessibilityIdentifier("advanced-update-command-preview")
                     }
-                    DSHelperText(text: "Dependencies can be installed or updated independently from app updates. Commands use Homebrew/npm and write full output to install.log.")
+                    
+                    if updatesDeferred {
+                        HStack(spacing: DS.Spacing.xs) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(DS.Colors.warning)
+                            Text("Update actions are deferred while downloads are active and will resume automatically when the queue is idle.")
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(DS.Colors.secondaryText)
+                        }
+                        .padding(DS.Spacing.xs)
+                        .background(DS.Colors.warning.opacity(0.1))
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                        .accessibilityIdentifier("advanced-tooling-mutation-lock-helper")
+                    }
+                    DSHelperText(text: "Dependencies are managed in-app from bundled binaries and write full output to install.log. One-click Update All also triggers Sparkle app update check and signed yt-dlp engine update flow.")
                 }
+                .accessibilityIdentifier("advanced-tooling-card")
 
-                DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended") {
+                DSSectionCard(title: "yt-dlp Dependency Readiness", subtitle: "Upstream strongly recommended", icon: "checklist") {
                     dependencyRow(title: "ffmpeg", path: dependencyScan.ffmpeg)
+                        .accessibilityIdentifier("advanced-readiness-ffmpeg")
                     dependencyRow(title: "ffprobe", path: dependencyScan.ffprobe)
-                    dependencyRow(title: "yt-dlp-ejs", path: dependencyScan.ytDlpEjs)
-                    if let runtime = dependencyScan.javaScriptRuntime {
-                        dependencyRow(title: "JavaScript runtime (\(runtime.name))", path: runtime.url)
-                    } else {
-                        dependencyRow(title: "JavaScript runtime (node/deno/bun/quickjs)", path: nil)
-                    }
+                        .accessibilityIdentifier("advanced-readiness-ffprobe")
+                    dependencyRow(title: "Deno runtime (preferred)", path: dependencyScan.deno)
+                        .accessibilityIdentifier("advanced-readiness-runtime")
+                    dependencyRow(title: "Node runtime (fallback)", path: dependencyScan.node)
+                        .accessibilityIdentifier("advanced-readiness-runtime-fallback")
                     dependencyRow(title: "aria2c (optional transfer manager)", path: dependencyScan.aria2c)
+                        .accessibilityIdentifier("advanced-readiness-aria2c")
 
-                    HStack {
-                        Button("Refresh dependency scan") {
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(title: "Refresh scan", icon: "arrow.clockwise.circle", style: .secondary) {
                             refreshDependencyScan()
                         }
-                        Button("Open yt-dlp dependencies") {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp?tab=readme-ov-file#dependencies")!)
+                        .accessibilityIdentifier("advanced-refresh-dependency-scan")
+                        
+                        DSButton(title: "Open dependencies info", icon: "info.circle", style: .secondary) {
+                            viewModel.openYtDlpDependenciesWebsite()
                         }
+                        .accessibilityIdentifier("advanced-open-ytdlp-dependencies")
                     }
 
-                    Text("brew install yt-dlp ffmpeg aria2 node")
+                    Text(viewModel.installCommandPreview())
                         .font(DS.Typography.mono)
-                        .padding(.top, DS.Spacing.xs)
-                    Text("npm install --global yt-dlp-ejs@latest")
-                        .font(DS.Typography.mono)
+                        .padding(DS.Spacing.xs)
+                        .background(DS.Colors.secondaryBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                        .accessibilityIdentifier("advanced-readiness-brew-command")
 
-                    DSHelperText(text: "For full yt-dlp YouTube coverage, install yt-dlp-ejs with Node runtime available. In-app install/update actions manage these dependencies without requiring an app update.")
+                    DSHelperText(text: "For full yt-dlp YouTube coverage, keep Deno installed and use remote EJS components (`--remote-components ejs:github`). Node is used only as runtime fallback. No npm package is required.")
                 }
+                .accessibilityIdentifier("advanced-dependency-readiness-card")
 
-                DSSectionCard(title: "yt-dlp References", subtitle: "Extractor/FAQ/Plugins/EJS docs") {
-                    HStack {
-                        Button("Extractors") {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/Extractors")!)
+                DSSectionCard(title: "yt-dlp References", subtitle: "Extractor/FAQ/Plugins/EJS docs", icon: "link") {
+                    HStack(spacing: DS.Spacing.md) {
+                        DSButton(title: "Extractors", style: .secondary) {
+                            viewModel.openYtDlpExtractorsWebsite()
                         }
-                        Button("FAQ") {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/FAQ")!)
+                        .accessibilityIdentifier("advanced-reference-extractors")
+                        
+                        DSButton(title: "FAQ", style: .secondary) {
+                            viewModel.openYtDlpFAQWebsite()
                         }
-                        Button("Plugins") {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/Plugins")!)
+                        .accessibilityIdentifier("advanced-reference-faq")
+                        
+                        DSButton(title: "Plugins", style: .secondary) {
+                            viewModel.openYtDlpPluginsWebsite()
                         }
-                        Button("EJS") {
-                            NSWorkspace.shared.open(URL(string: "https://github.com/yt-dlp/yt-dlp/wiki/EJS")!)
+                        .accessibilityIdentifier("advanced-reference-plugins")
+                        
+                        DSButton(title: "EJS", style: .secondary) {
+                            viewModel.openYtDlpEJSWebsite()
                         }
+                        .accessibilityIdentifier("advanced-reference-ejs")
                         Spacer()
                     }
                     DSHelperText(text: "Use these upstream pages when tuning site-specific extractors, resolving failures, and validating EJS runtime behavior.")
                 }
+                .accessibilityIdentifier("advanced-references-card")
 
-                DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags") {
+                DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags", icon: "terminal.fill") {
                     TextField(
                         "--proxy socks5://127.0.0.1:1080 --download-sections \"*00:10-00:30\"",
                         text: settings.extraYtDlpArguments
                     )
+                    .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("extra-ytdlp-args")
                     DSHelperText(text: "Any valid yt-dlp flags can be entered here. They are appended to each run and support single/double quoted values.")
                 }
 
-                DSSectionCard(title: "Feature Flags", subtitle: "Rollout and troubleshooting") {
+                DSSectionCard(title: "Feature Flags", subtitle: "Rollout and troubleshooting", icon: "flag.fill") {
                     Toggle("Use new settings UI", isOn: settings.newSettingsUI)
                     DSHelperText(text: "Temporary rollout flag. Disable to return to the legacy panel for one release cycle.")
 

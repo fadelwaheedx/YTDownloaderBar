@@ -118,4 +118,56 @@ final class EngineInstallCoordinatorTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: previous), first)
         XCTAssertGreaterThanOrEqual(quarantineCalls.count, 2)
     }
+
+    func testRollbackThrowsWhenPreviousBinaryMissing() throws {
+        let appSupport = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: appSupport) }
+
+        let coordinator = EngineInstallCoordinator(
+            appSupportURL: appSupport,
+            removeQuarantineAttribute: { _ in true }
+        )
+
+        XCTAssertThrowsError(try coordinator.rollback(channel: .stable)) { error in
+            guard case EngineInstallError.rollbackUnavailable = error else {
+                return XCTFail("Expected rollbackUnavailable, got \(error)")
+            }
+        }
+    }
+
+    func testRollbackPromotesPreviousBinaryToActive() throws {
+        let appSupport = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: appSupport) }
+
+        let coordinator = EngineInstallCoordinator(
+            appSupportURL: appSupport,
+            removeQuarantineAttribute: { _ in true }
+        )
+        let active = coordinator.activeBinaryURL(for: .stable)
+        let previous = coordinator.previousBinaryURL(for: .stable)
+        try FileManager.default.createDirectory(at: active.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("active".utf8).write(to: active)
+        try Data("previous".utf8).write(to: previous)
+
+        try coordinator.rollback(channel: .stable)
+
+        XCTAssertEqual(try String(contentsOf: active), "previous")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path))
+    }
+
+    func testHealthCheckFailsWhenVersionProbeTimesOut() throws {
+        let script = try makeExecutableScript(contents: """
+        #!/bin/sh
+        if [ "$1" = "--version" ]; then
+          sleep 10
+          exit 0
+        fi
+        exit 0
+        """)
+
+        let coordinator = EngineInstallCoordinator()
+        let passed = coordinator.performHealthCheck(binaryURL: script, smokeURL: URL(string: "https://example.com")!)
+
+        XCTAssertFalse(passed)
+    }
 }

@@ -66,4 +66,33 @@ final class PINServiceTests: XCTestCase {
         let service = PINService(defaults: makeDefaults())
         XCTAssertEqual(service.verify(pin: "1234"), .notConfigured)
     }
+
+    func testClearPINRemovesConfigurationAndOverrideState() {
+        let defaults = makeDefaults()
+        let service = PINService(defaults: defaults, overrideTTL: 120)
+        XCTAssertTrue(service.setPIN("1234"))
+        XCTAssertEqual(service.verify(pin: "1234", now: Date(timeIntervalSince1970: 10)), .success)
+        XCTAssertTrue(service.isConfigured)
+        XCTAssertTrue(service.isOverrideActive(now: Date(timeIntervalSince1970: 11)))
+
+        service.clearPIN()
+
+        XCTAssertFalse(service.isConfigured)
+        XCTAssertFalse(service.isOverrideActive(now: Date(timeIntervalSince1970: 11)))
+        XCTAssertEqual(service.verify(pin: "1234", now: Date(timeIntervalSince1970: 12)), .notConfigured)
+    }
+
+    func testOverrideRemainingReturnsNilWhenExpired() {
+        let defaults = makeDefaults()
+        let service = PINService(defaults: defaults, overrideTTL: 5)
+        XCTAssertTrue(service.setPIN("1234"))
+        XCTAssertEqual(service.verify(pin: "1234", now: Date(timeIntervalSince1970: 100)), .success)
+
+        let activeRemaining = service.overrideRemaining(now: Date(timeIntervalSince1970: 102))
+        XCTAssertNotNil(activeRemaining)
+        XCTAssertGreaterThan(activeRemaining ?? 0, 0)
+
+        XCTAssertNil(service.overrideRemaining(now: Date(timeIntervalSince1970: 106)))
+        XCTAssertFalse(service.isOverrideActive(now: Date(timeIntervalSince1970: 106)))
+    }
 }

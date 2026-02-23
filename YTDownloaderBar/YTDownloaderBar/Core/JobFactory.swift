@@ -91,13 +91,14 @@ struct BatteryDetector {
     private static let cacheLock = NSLock()
 
     static func isOnBattery() -> Bool {
-        // Keep profile behavior deterministic inside XCTest runs.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
-            ProcessInfo.processInfo.environment["XCTestBundlePath"] != nil ||
-            NSClassFromString("XCTestCase") != nil {
+        #if DEBUG
+        if let override = testOverride {
+            return override
+        }
+        if NSClassFromString("XCTest") != nil && !bypassXCTestDetection {
             return false
         }
-
+        #endif
         cacheLock.lock()
         if let cached, Date().timeIntervalSince(cached.timestamp) < cacheTTL {
             let value = cached.onBattery
@@ -105,6 +106,20 @@ struct BatteryDetector {
             return value
         }
         cacheLock.unlock()
+
+        #if DEBUG
+        if let provider = probeOutputProvider {
+            do {
+                let text = try provider() ?? ""
+                let result = text.contains("Battery Power")
+                cacheResult(result)
+                return result
+            } catch {
+                cacheResult(false)
+                return false
+            }
+        }
+        #endif
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
@@ -155,4 +170,28 @@ struct BatteryDetector {
         cached = (Date(), value)
         cacheLock.unlock()
     }
+
+    #if DEBUG
+    private static var bypassXCTestDetection = false
+    private static var probeOutputProvider: (() throws -> String?)?
+    private static var testOverride: Bool?
+
+    static func testSetBypassXCTestDetection(_ value: Bool) {
+        bypassXCTestDetection = value
+    }
+
+    static func testSetProbeOutputProvider(_ provider: (() throws -> String?)?) {
+        probeOutputProvider = provider
+    }
+
+    static func testSetOverride(_ value: Bool?) {
+        testOverride = value
+    }
+
+    static func testClearCache() {
+        cacheLock.lock()
+        cached = nil
+        cacheLock.unlock()
+    }
+    #endif
 }

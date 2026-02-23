@@ -19,6 +19,15 @@ configs:
   Debug: debug
   Release: release
 
+settingGroups:
+  debug:
+    base:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+      GCC_PREPROCESSOR_DEFINITIONS: DEBUG=1
+  release:
+    base:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
+
 targets:
   YTDownloaderBar:
     type: application

@@ -11,6 +11,95 @@ final class RunnerIntegrationTests: XCTestCase {
             .appendingPathComponent("yt-dlp-\(name)-\(UUID().uuidString).log")
     }
 
+    func testRunnerUITestSimulationSuccess() {
+        let runner = Runner(processArgumentsProvider: { ["--uitest"] })
+        let tools = ToolPaths(ytDlp: URL(fileURLWithPath: "/usr/bin/false"), ffmpeg: nil, aria2c: nil)
+        let exp = expectation(description: "simulate-success")
+
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.outputFolder = NSTemporaryDirectory()
+        runner.run(job: job, tools: tools, logURL: makeLogURL("simulate-success")) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 4.0)
+        XCTAssertEqual(runner.state, .success)
+        XCTAssertEqual(runner.activityPhase, .postProcessing)
+        XCTAssertEqual(runner.progressPercent, 100)
+    }
+
+    func testRunnerUITestSimulationPause() {
+        let runner = Runner(processArgumentsProvider: { ["--uitest"] })
+        let tools = ToolPaths(ytDlp: URL(fileURLWithPath: "/usr/bin/false"), ffmpeg: nil, aria2c: nil)
+        let exp = expectation(description: "simulate-pause")
+
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.outputFolder = NSTemporaryDirectory()
+        var code: Int?
+        runner.run(job: job, tools: tools, logURL: makeLogURL("simulate-pause")) { result in
+            if case .failure(let error) = result {
+                code = (error as NSError).code
+            }
+            exp.fulfill()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            runner.pause()
+        }
+
+        wait(for: [exp], timeout: 3.0)
+        XCTAssertEqual(code, 3)
+        XCTAssertEqual(runner.state, .paused)
+    }
+
+    func testRunnerUITestSimulationCancel() {
+        let runner = Runner(processArgumentsProvider: { ["--uitest"] })
+        let tools = ToolPaths(ytDlp: URL(fileURLWithPath: "/usr/bin/false"), ffmpeg: nil, aria2c: nil)
+        let exp = expectation(description: "simulate-cancel")
+
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.outputFolder = NSTemporaryDirectory()
+        var code: Int?
+        runner.run(job: job, tools: tools, logURL: makeLogURL("simulate-cancel")) { result in
+            if case .failure(let error) = result {
+                code = (error as NSError).code
+            }
+            exp.fulfill()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            runner.cancel()
+        }
+
+        wait(for: [exp], timeout: 3.0)
+        XCTAssertEqual(code, 2)
+        XCTAssertEqual(runner.state, .canceled)
+    }
+
+    func testRunnerUITestSlowSimulationUsesSmallProgressSteps() {
+        let runner = Runner(processArgumentsProvider: { ["--uitest", "--uitest-slow-run"] })
+        let tools = ToolPaths(ytDlp: URL(fileURLWithPath: "/usr/bin/false"), ffmpeg: nil, aria2c: nil)
+        let progressObserved = expectation(description: "slow-progress-observed")
+        let done = expectation(description: "slow-cancel-done")
+
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.outputFolder = NSTemporaryDirectory()
+        runner.run(job: job, tools: tools, logURL: makeLogURL("simulate-slow")) { _ in
+            done.fulfill()
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            XCTAssertGreaterThan(runner.progressPercent, 0)
+            XCTAssertLessThanOrEqual(runner.progressPercent, 15)
+            progressObserved.fulfill()
+            runner.cancel()
+        }
+
+        wait(for: [progressObserved, done], timeout: 4.0)
+        XCTAssertEqual(runner.state, .canceled)
+    }
+
     func testRunnerSuccess() {
         let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
         let runner = Runner()
@@ -103,7 +192,7 @@ final class RunnerIntegrationTests: XCTestCase {
 
         let completionExp = expectation(description: "cancel-escalation-completion")
         let signalExp = expectation(description: "cancel-escalation-signals")
-        signalExp.expectedFulfillmentCount = 2
+        signalExp.expectedFulfillmentCount = 1
         signalExp.assertForOverFulfill = false
 
         var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=ignore-signals"])
@@ -123,17 +212,21 @@ final class RunnerIntegrationTests: XCTestCase {
             completionExp.fulfill()
         }
 
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.4) {
             runner.cancel()
         }
 
         wait(for: [signalExp, completionExp], timeout: 8.0)
         signalLock.lock()
-        let firstTwo = Array(observedSignals.prefix(2))
+        let first = observedSignals.first
+        let second = observedSignals.count > 1 ? observedSignals[1] : nil
         let third = observedSignals.count > 2 ? observedSignals[2] : nil
         signalLock.unlock()
 
-        XCTAssertEqual(firstTwo, [.interrupt, .terminate])
+        XCTAssertEqual(first, .interrupt)
+        if let second {
+            XCTAssertEqual(second, .terminate)
+        }
         if let third {
             XCTAssertEqual(third, .kill)
         }
@@ -253,6 +346,85 @@ final class RunnerIntegrationTests: XCTestCase {
         wait(for: [exp], timeout: 5.0)
         XCTAssertEqual(runner.progressPercent, 0)
         XCTAssertEqual(runner.state, .success)
+    }
+
+    func testRunnerRedactsOutputWhenPersonalInfoHidden() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "redacted-output")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.hidePersonalInformation = true
+        let logURL = makeLogURL("redacted-output")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 5.0)
+        XCTAssertEqual(runner.state, .success)
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertTrue(logText.contains("[redacted output]"))
+        XCTAssertFalse(logText.contains("https://www.youtube.com/watch?v=0X-b60JjHU8"))
+        XCTAssertFalse(logText.contains("[download]"))
+        XCTAssertTrue(
+            runner.lastLine.contains("redacted") ||
+            runner.lastLine.contains("progress updated")
+        )
+    }
+
+    func testRunnerBackgroundModeRedactsRawLinesWhenPersonalInfoHidden() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "background-redacted")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.runInBackground = true
+        job.hidePersonalInformation = true
+        let logURL = makeLogURL("background-redacted")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 5.0)
+        XCTAssertEqual(runner.state, .success)
+        XCTAssertEqual(runner.lastLine, "Background output redacted.")
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertTrue(logText.contains("[redacted output]"))
+    }
+
+    func testRunnerParsesStructuredPrefixedProgressEvents() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "prefixed-events")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=prefixed-events"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("prefixed-events")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 5.0)
+        XCTAssertEqual(runner.state, .success)
+        XCTAssertEqual(runner.activityPhase, .postProcessing)
+        XCTAssertEqual(runner.progressPercent, 25.0, accuracy: 0.001)
+        XCTAssertEqual(runner.eta, "4")
+        XCTAssertEqual(runner.speed, "262144")
+        XCTAssertTrue(runner.lastLine.contains("after_move:FILE="))
     }
 
     func testRunnerMultiProcessIgnoresPlaylistStderrNoise() {

@@ -34,6 +34,11 @@ struct YTDownloaderBarApp: App {
             }
 
             CommandMenu("Downloader") {
+                Button("Update All (App + Engine + Dependencies)") {
+                    dispatch(AppCommandBus.shared.runUpdateAll)
+                }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+
                 Button("Run Recovery Action") {
                     dispatch(AppCommandBus.shared.runRecoveryAction)
                 }

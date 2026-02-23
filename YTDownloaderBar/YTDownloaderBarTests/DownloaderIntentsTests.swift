@@ -18,6 +18,7 @@ final class DownloaderIntentsTests: XCTestCase {
         bus.startDownloadFromClipboard = nil
         bus.openPanel = nil
         bus.installMissingTools = nil
+        bus.runUpdateAll = nil
         bus.startDownloadWithURL = nil
         bus.runRecoveryAction = nil
         bus.readMenuBarStatus = nil
@@ -55,6 +56,17 @@ final class DownloaderIntentsTests: XCTestCase {
         }
 
         _ = try await InstallMissingToolsIntent().perform()
+
+        await fulfillment(of: [exp], timeout: 1.0)
+    }
+
+    func testUpdateAllIntentDispatches() async throws {
+        let exp = expectation(description: "update-all")
+        AppCommandBus.shared.runUpdateAll = {
+            exp.fulfill()
+        }
+
+        _ = try await UpdateAllIntent().perform()
 
         await fulfillment(of: [exp], timeout: 1.0)
     }

@@ -77,4 +77,23 @@ final class ProgressEventParserTests: XCTestCase {
         }
         XCTAssertEqual(payload.progress, "end")
     }
+
+    func testFlushRemainingParsesTrailingEventWithoutDelimiter() {
+        let parser = ProgressEventParser()
+        XCTAssertTrue(parser.append(chunk: "download:dl=1:tot=2:eta=3:spd=4:pc=50%").isEmpty)
+
+        let flushed = parser.flushRemaining()
+        XCTAssertEqual(flushed.count, 1)
+        guard case .download(let payload) = flushed[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 50)
+    }
+
+    func testFlushRemainingClearsParserBuffer() {
+        let parser = ProgressEventParser()
+        _ = parser.append(chunk: "meta:hello")
+        XCTAssertEqual(parser.flushRemaining().count, 1)
+        XCTAssertTrue(parser.flushRemaining().isEmpty)
+    }
 }
