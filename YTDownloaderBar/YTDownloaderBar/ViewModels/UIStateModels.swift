@@ -9,6 +9,13 @@ enum InstallerUIState: Equatable {
     case failed(String)
 }
 
+enum InstallState: Equatable {
+    case idle
+    case running
+    case partial([String])
+    case failed(String)
+}
+
 enum InstallerActionSet: Equatable {
     case hidden
     case blockingRequired

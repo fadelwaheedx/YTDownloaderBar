@@ -27,6 +27,198 @@ protocol EngineUpdating {
     func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult
 }
 
+struct EngineLifecycleCheckResult: Equatable {
+    var configured: Bool
+    var status: String
+    var persistedETag: String?
+    var shouldIncrementFailureMetric: Bool
+}
+
+struct EngineLifecycleApplyResult: Equatable {
+    var configured: Bool
+    var status: String
+    var appliedVersion: String?
+    var persistedChannel: EngineChannel?
+    var persistedETag: String?
+    var shouldIncrementFailureMetric: Bool
+}
+
+protocol EngineLifecycleManaging {
+    var pendingRelease: EngineReleaseDescriptor? { get }
+    var pendingChannel: EngineChannel? { get }
+    func clearPending()
+    func checkForUpdate(channel: EngineChannel, currentVersion: String, etag: String?) async -> EngineLifecycleCheckResult
+    func applyPendingUpdate(selectedChannel: EngineChannel) async -> EngineLifecycleApplyResult
+}
+
+final class EngineLifecycleManager: EngineLifecycleManaging {
+    private let engineUpdateService: EngineUpdating?
+    private(set) var pendingRelease: EngineReleaseDescriptor?
+    private(set) var pendingChannel: EngineChannel?
+
+    init(engineUpdateService: EngineUpdating?) {
+        self.engineUpdateService = engineUpdateService
+    }
+
+    func clearPending() {
+        pendingRelease = nil
+        pendingChannel = nil
+    }
+
+    func checkForUpdate(
+        channel: EngineChannel,
+        currentVersion: String,
+        etag: String?
+    ) async -> EngineLifecycleCheckResult {
+        _ = currentVersion
+        guard let engineUpdateService else {
+            clearPending()
+            return EngineLifecycleCheckResult(
+                configured: false,
+                status: "Engine updater unavailable",
+                persistedETag: nil,
+                shouldIncrementFailureMetric: false
+            )
+        }
+
+        do {
+            let result = try await engineUpdateService.checkLatestRelease(channel: channel, etag: etag)
+            switch result {
+            case .upToDate(let refreshedETag):
+                clearPending()
+                return EngineLifecycleCheckResult(
+                    configured: true,
+                    status: "Engine is up to date",
+                    persistedETag: refreshedETag,
+                    shouldIncrementFailureMetric: false
+                )
+            case .updateAvailable(let descriptor):
+                pendingRelease = descriptor
+                pendingChannel = channel
+                return EngineLifecycleCheckResult(
+                    configured: true,
+                    status: "Engine update available (\(channel.rawValue)): \(descriptor.version)",
+                    persistedETag: nil,
+                    shouldIncrementFailureMetric: false
+                )
+            }
+        } catch EngineUpdateError.manifestUnconfigured(let channel) {
+            clearPending()
+            return EngineLifecycleCheckResult(
+                configured: false,
+                status: "Engine updates are not configured for \(channel.rawValue) in this build.",
+                persistedETag: nil,
+                shouldIncrementFailureMetric: false
+            )
+        } catch EngineUpdateError.throttled(let retryAfter) {
+            let status: String
+            if let retryAfter {
+                status = "Engine update check throttled. Retry in \(Int(retryAfter.rounded()))s."
+            } else {
+                status = "Engine update check throttled"
+            }
+            return EngineLifecycleCheckResult(
+                configured: true,
+                status: status,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        } catch {
+            return EngineLifecycleCheckResult(
+                configured: true,
+                status: "Engine update check failed",
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        }
+    }
+
+    func applyPendingUpdate(selectedChannel: EngineChannel) async -> EngineLifecycleApplyResult {
+        guard let engineUpdateService else {
+            clearPending()
+            return EngineLifecycleApplyResult(
+                configured: false,
+                status: "Engine updater unavailable",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: false
+            )
+        }
+
+        guard let release = pendingRelease, let pendingChannel else {
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "No pending engine update",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: false
+            )
+        }
+
+        guard pendingChannel == selectedChannel else {
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "Pending update is for \(pendingChannel.rawValue). Re-check \(selectedChannel.rawValue).",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: false
+            )
+        }
+
+        do {
+            _ = try await engineUpdateService.applyUpdate(release, channel: pendingChannel)
+            clearPending()
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "Engine updated to \(release.version)",
+                appliedVersion: release.version,
+                persistedChannel: pendingChannel,
+                persistedETag: release.etag,
+                shouldIncrementFailureMetric: false
+            )
+        } catch EngineUpdateError.manifestUnconfigured(let channel) {
+            return EngineLifecycleApplyResult(
+                configured: false,
+                status: "Engine updates are not configured for \(channel.rawValue) in this build.",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        } catch EngineUpdateError.verificationFailed {
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "Engine update rejected (manifest verification failed)",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        } catch EngineUpdateError.healthCheckFailed {
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "Engine update failed health checks and was rolled back",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        } catch {
+            return EngineLifecycleApplyResult(
+                configured: true,
+                status: "Engine update failed",
+                appliedVersion: nil,
+                persistedChannel: nil,
+                persistedETag: nil,
+                shouldIncrementFailureMetric: true
+            )
+        }
+    }
+}
+
 final class EngineUpdateService {
     private static let maxReleaseCheckAttempts = 3
 

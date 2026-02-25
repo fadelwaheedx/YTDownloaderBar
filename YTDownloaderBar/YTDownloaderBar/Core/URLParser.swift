@@ -77,8 +77,25 @@ struct URLParser {
     }
 
     private static func isValidURLToken(_ token: String) -> Bool {
+        // Hardened Validation
         guard !token.isEmpty else { return false }
-        guard !token.hasPrefix("-") else { return false }
+        
+        // 1. Reject flag-like inputs
+        if token.hasPrefix("-") { return false }
+        
+        // 2. Reject shell metacharacters (Blocklist)
+        if containsDisallowedShellSyntax(token) { return false }
+        
+        // 3. Strict Character Allowlist (Regex)
+        // Allow: alphanumeric, - . _ ~ : / ? # [ ] @ ! $ & ' ( ) * + , ; = %
+        // This covers standard RFC 3986 characters.
+        // We use a negated set to find invalid characters.
+        let allowedPattern = "^[a-zA-Z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+$"
+        guard token.range(of: allowedPattern, options: .regularExpression) != nil else {
+            return false
+        }
+        
+        // 4. Scheme & Host Validation via URLComponents
         guard let components = URLComponents(string: token),
               let scheme = components.scheme?.lowercased(),
               let host = components.host,
@@ -87,6 +104,19 @@ struct URLParser {
         }
 
         return scheme == "http" || scheme == "https"
+    }
+
+    private static func containsDisallowedShellSyntax(_ token: String) -> Bool {
+        // Check for control characters
+        if token.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
+            return true
+        }
+
+        // Explicit blocklist for dangerous shell markers
+        let blockedMarkers = [
+            ";", "`", "|", "<", ">", "\\", "$(", "${", "&&", "||", "\n", "\r", "\t"
+        ]
+        return blockedMarkers.contains { token.contains($0) }
     }
 
     static func duplicateKey(for token: String) -> String {
@@ -138,6 +168,7 @@ struct URLParser {
         ]
         .compactMap { $0 }
         .joined(separator: " ")
+        // Removing percent encoding might reveal keywords hidden in encoding
         let content = contentRaw.removingPercentEncoding ?? contentRaw
         let contentTokens = tokenizedWords(in: content.lowercased())
         return contentTokens.contains(where: { blockedContentKeywords.contains($0) })
@@ -162,36 +193,24 @@ struct URLParser {
     private static func matchesAdultHostHeuristic(label: String) -> Bool {
         let normalized = label.lowercased()
         
-        // Exact blocking for known high-risk terms
         let blockList = ["porn", "hentai", "xxx", "sex", "nsfw", "onlyfans"]
         if blockList.contains(normalized) {
             return true
         }
 
-        // Prefix/Suffix blocking (e.g. "sex-tape", "porn-hub")
-        // We avoid strict "contains" to prevent blocking "popcorn", "sussex", "middlesex", etc.
         let prefixes = ["porn", "sex", "xxx", "hentai"]
-        let suffixes = ["porn", "sex", "xxx", "hentai", "tube"]
         
         for prefix in prefixes {
-            if normalized.hasPrefix("\(prefix)-") || normalized.hasPrefix("\(prefix)_") || normalized.hasPrefix("\(prefix)") {
-                // Check if the prefix is actually the start of a dangerous word, not just a substring.
-                // "sex" -> "sextape" (block), "sex" -> "sextant" (risky, but let's be safer: block "sex" prefix generally? No, "sextant" is safe.)
-                // This heuristic is tricky. Let's stick to the separators for now.
-                if normalized == prefix { return true }
+            if normalized.hasPrefix("\(prefix)-") || normalized.hasPrefix("\(prefix)_") {
+                return true
             }
+            if normalized == prefix { return true }
         }
         
-        // Safe-containment checks (only block if surrounding characters suggest compound words)
-        // e.g. "hub" often follows "porn"
         if normalized.contains("pornhub") || normalized.contains("xvideos") || normalized.contains("xnxx") {
             return true
         }
         
-        // Original logic was:
-        // if normalized.contains("porn") || normalized.contains("hentai") || normalized.contains("xxx") { return true }
-        // Let's refine "porn" to require it to be a distinct part if possible, or just keep it if we accept "popcorn" collateral damage?
-        // No, we must fix "popcorn".
         if normalized.contains("porn") && !normalized.contains("popcorn") && !normalized.contains("capricorn") {
              return true
         }
@@ -199,7 +218,6 @@ struct URLParser {
         if normalized.contains("hentai") { return true }
         if normalized.contains("xxx") { return true }
         
-        // "sex" is very common in safe words (sussex, essex). Only block if it looks like a prefix/suffix or isolated.
         if normalized == "sex" || normalized.hasPrefix("sex-") || normalized.hasSuffix("-sex") {
             return true
         }
@@ -217,115 +235,33 @@ struct URLParser {
     }
 
     private static let adultTopLevelDomains: Set<String> = [
-        "adult",
-        "porn",
-        "sex",
-        "xxx"
+        "adult", "porn", "sex", "xxx"
     ]
 
     private static let blockedHostLabels: Set<String> = [
-        "adult",
-        "onlyfans",
-        "nsfw",
-        "porn",
-        "porno",
-        "sexy",
-        "sex",
-        "xxx",
-        "hentai"
+        "adult", "onlyfans", "nsfw", "porn", "porno", "sexy", "sex", "xxx", "hentai"
     ]
 
     private static let blockedContentKeywords: Set<String> = [
-        "18plus",
-        "adult",
-        "bdsm",
-        "camgirl",
-        "camgirls",
-        "erotic",
-        "fetish",
-        "hentai",
-        "nude",
-        "nudes",
-        "nsfw",
-        "onlyfans",
-        "porn",
-        "porno",
-        "pornhub",
-        "sex",
-        "sexual",
-        "strip",
-        "xxx"
+        "18plus", "adult", "bdsm", "camgirl", "camgirls", "erotic", "fetish", "hentai", 
+        "nude", "nudes", "nsfw", "onlyfans", "porn", "porno", "pornhub", "sex", "sexual", 
+        "strip", "xxx"
     ]
 
     private static let blockedDomainSuffixes: Set<String> = [
-        "4tube.com",
-        "alphaporno.com",
-        "beeg.com",
-        "bongacams.com",
-        "brazzers.com",
-        "cam4.com",
-        "camsoda.com",
-        "chaturbate.com",
-        "clips4sale.com",
-        "digitalplayground.com",
-        "drtuber.com",
-        "eporner.com",
-        "fakehub.com",
-        "fansly.com",
-        "faphouse.com",
-        "fapello.com",
-        "hclips.com",
-        "hellporno.com",
-        "hentaicity.com",
-        "hentaifox.com",
-        "hanime.tv",
-        "jerkmate.com",
-        "livejasmin.com",
-        "literotica.com",
-        "manyvids.com",
-        "mofos.com",
-        "motherless.com",
-        "murrtube.com",
-        "myfreecams.com",
-        "naughtyamerica.com",
-        "nhentai.net",
-        "nonktube.com",
-        "nubiles-porn.com",
-        "nuvid.com",
-        "onlyfans.com",
-        "pornbox.com",
-        "pornhd.com",
-        "pornhub.com",
-        "pornone.com",
-        "pornflip.com",
-        "pornerbros.com",
-        "pornotube.com",
-        "pornotrex.com",
-        "porntrex.com",
-        "pornoxo.com",
-        "porntop.com",
-        "redtube.com",
-        "realitykings.com",
-        "rule34.xxx",
-        "sex.com",
-        "sexu.com",
-        "sexvideos.com",
-        "spankbang.com",
-        "streamate.com",
-        "stripchat.com",
-        "sunporno.com",
-        "thumbzilla.com",
-        "tnaflix.com",
-        "tube8.com",
-        "txxx.com",
-        "twistys.com",
-        "xhamster.com",
-        "xhamsterlive.com",
-        "xlovecam.com",
-        "xnxx.com",
-        "xxxymovies.com",
-        "xvideos.com",
-        "zenporn.com",
-        "youporn.com"
+        "4tube.com", "alphaporno.com", "beeg.com", "bongacams.com", "brazzers.com",
+        "cam4.com", "camsoda.com", "chaturbate.com", "clips4sale.com", "digitalplayground.com",
+        "drtuber.com", "eporner.com", "fakehub.com", "fansly.com", "faphouse.com", "fapello.com",
+        "hclips.com", "hellporno.com", "hentaicity.com", "hentaifox.com", "hanime.tv",
+        "jerkmate.com", "livejasmin.com", "literotica.com", "manyvids.com", "mofos.com",
+        "motherless.com", "murrtube.com", "myfreecams.com", "naughtyamerica.com", "nhentai.net",
+        "nonktube.com", "nubiles-porn.com", "nuvid.com", "onlyfans.com", "pornbox.com",
+        "pornhd.com", "pornhub.com", "pornone.com", "pornflip.com", "pornerbros.com",
+        "pornotube.com", "pornotrex.com", "porntrex.com", "pornoxo.com", "porntop.com",
+        "redtube.com", "realitykings.com", "rule34.xxx", "sex.com", "sexu.com",
+        "sexvideos.com", "spankbang.com", "streamate.com", "stripchat.com", "sunporno.com",
+        "thumbzilla.com", "tnaflix.com", "tube8.com", "txxx.com", "twistys.com",
+        "xhamster.com", "xhamsterlive.com", "xlovecam.com", "xnxx.com", "xxxymovies.com",
+        "xvideos.com", "zenporn.com", "youporn.com"
     ]
 }

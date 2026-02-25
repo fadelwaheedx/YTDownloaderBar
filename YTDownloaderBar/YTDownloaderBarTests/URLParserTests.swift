@@ -22,6 +22,12 @@ final class URLParserTests: XCTestCase {
         XCTAssertFalse(URLParser.validate(["--exec"]))
     }
 
+    func testValidateRejectsShellMetacharacterPayloads() {
+        XCTAssertFalse(URLParser.validate(["https://www.youtube.com/watch?v=0X-b60JjHU8;rm -rf /"]))
+        XCTAssertFalse(URLParser.validate(["https://www.youtube.com/watch?v=$(id)"]))
+        XCTAssertFalse(URLParser.validate(["https://example.com/path`whoami`"]))
+    }
+
     func testValidateRejectsBlockedAdultURLs() {
         XCTAssertFalse(URLParser.validate(["https://www.pornhub.com/view_video.php?viewkey=abc123"]))
     }
@@ -100,5 +106,25 @@ final class URLParserTests: XCTestCase {
         ])
         XCTAssertEqual(analysis.duplicateLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
         XCTAssertEqual(analysis.rows.map(\.state), [.valid, .blocked, .blocked, .duplicate])
+    }
+
+    func testAnalyzeClassifiesShellPayloadsAsInvalid() {
+        let analysis = URLParser.analyze(tokens: [
+            "https://www.youtube.com/watch?v=0X-b60JjHU8",
+            "https://www.youtube.com/watch?v=$(id)",
+            "https://example.com/path;cat /etc/passwd",
+            "https://example.com/path`whoami`"
+        ])
+
+        XCTAssertEqual(analysis.readyLinks, ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        XCTAssertEqual(
+            analysis.invalidLinks,
+            [
+                "https://www.youtube.com/watch?v=$(id)",
+                "https://example.com/path;cat /etc/passwd",
+                "https://example.com/path`whoami`"
+            ]
+        )
+        XCTAssertEqual(analysis.rows.map(\.state), [.valid, .invalid, .invalid, .invalid])
     }
 }

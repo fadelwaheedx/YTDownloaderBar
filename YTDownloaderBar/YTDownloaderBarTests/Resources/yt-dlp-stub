@@ -62,6 +62,16 @@ if [[ "$*" == *"eof-tail"* ]]; then
   exit 0
 fi
 
+# Simulate burst progress output for throttling tests.
+if [[ "$*" == *"burst-progress"* ]]; then
+  for i in {1..80}; do
+    pct=$((i * 100 / 80))
+    echo "[download] ${pct}.0% of 10.00MiB at 3.00MiB/s ETA 00:01"
+    sleep 0.005
+  done
+  exit 0
+fi
+
 # Simulate slow vs. normal download
 if [[ "$*" == *"slow-item"* ]]; then
   for i in {1..10}; do

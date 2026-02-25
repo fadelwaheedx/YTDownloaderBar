@@ -530,4 +530,69 @@ final class RunnerIntegrationTests: XCTestCase {
         XCTAssertLessThan(startedItems.count, 12)
         XCTAssertTrue(logText.contains("Early stop"))
     }
+
+    func testRunnerThrottlesProgressStateUpdates() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        runner.progressUpdateMinimumInterval = 0.1
+
+        let exp = expectation(description: "throttle-progress-updates")
+        var updateCount = 0
+        let countLock = NSLock()
+        runner.progressStateDidUpdate = {
+            countLock.lock()
+            updateCount += 1
+            countLock.unlock()
+        }
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=burst-progress"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("throttle-progress-updates")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 10.0)
+        countLock.lock()
+        let observed = updateCount
+        countLock.unlock()
+
+        XCTAssertEqual(runner.state, .success)
+        XCTAssertLessThanOrEqual(observed, 10, "Expected throttled progress updates, got \(observed)")
+    }
+
+    func testRunnerWatchdogTracksAndClearsActivePID() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let started = expectation(description: "watchdog-tracked-pid")
+        let completed = expectation(description: "watchdog-run-completed")
+
+        var job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=slow-item"])
+        job.outputFolder = NSTemporaryDirectory()
+        let logURL = makeLogURL("watchdog-tracked-pid")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { _ in
+            completed.fulfill()
+        }
+
+        DispatchQueue.global().async {
+            let deadline = Date().addingTimeInterval(2.0)
+            while Date() < deadline {
+                if runner.watchdogTrackedPIDCount > 0 {
+                    started.fulfill()
+                    return
+                }
+                usleep(50_000)
+            }
+        }
+
+        wait(for: [started], timeout: 3.0)
+        runner.cancel()
+        wait(for: [completed], timeout: 8.0)
+        XCTAssertEqual(runner.watchdogTrackedPIDCount, 0)
+    }
 }

@@ -46,16 +46,25 @@ final class Runner: ObservableObject {
     private static let multiProcessBackoffMax: TimeInterval = 0.45
     private static let defaultCancelTerminateDelay: TimeInterval = 1.2
     private static let defaultCancelKillDelay: TimeInterval = 2.2
+    private static let defaultProgressUpdateInterval: TimeInterval = 0.1
     private var redactPersonalInfo = false
     private let processArgumentsProvider: () -> [String]
     private var simulationTimer: DispatchSourceTimer?
     private var simulationCompletion: ((Result<Void, Error>) -> Void)?
+    private let progressThrottleLock = NSLock()
+    private var lastProgressUpdateDate: Date?
+    private var pendingProgressUpdate: DispatchWorkItem?
+    private let processWatchdog = RunnerProcessWatchdog.shared
     var cancelTerminateDelay: TimeInterval = Runner.defaultCancelTerminateDelay
     var cancelKillDelay: TimeInterval = Runner.defaultCancelKillDelay
+    var progressUpdateMinimumInterval: TimeInterval = Runner.defaultProgressUpdateInterval
     var cancellationSignalObserver: ((CancellationSignal, pid_t) -> Void)?
+    var progressStateDidUpdate: (() -> Void)?
+    var watchdogTrackedPIDCount: Int { processWatchdog.trackedCount }
 
     init(processArgumentsProvider: @escaping () -> [String] = { ProcessInfo.processInfo.arguments }) {
         self.processArgumentsProvider = processArgumentsProvider
+        processWatchdog.cleanupStaleProcesses()
     }
 
     private var isUITest: Bool {
@@ -132,6 +141,11 @@ final class Runner: ObservableObject {
         streamParserLock.lock()
         streamParsers.removeAll()
         streamParserLock.unlock()
+        progressThrottleLock.lock()
+        pendingProgressUpdate?.cancel()
+        pendingProgressUpdate = nil
+        lastProgressUpdateDate = nil
+        progressThrottleLock.unlock()
 
         if shouldSimulateUITestRun {
             simulateRun(completion: completion)
@@ -186,6 +200,7 @@ final class Runner: ObservableObject {
 
         process.terminationHandler = { [weak self] proc in
             guard let self else { return }
+            self.processWatchdog.unregister(pid: proc.processIdentifier)
             readHandle.readabilityHandler = nil
             let remaining = readHandle.readDataToEndOfFile()
             if !remaining.isEmpty, let tail = String(data: remaining, encoding: .utf8) {
@@ -212,6 +227,7 @@ final class Runner: ObservableObject {
 
         do {
             try process.run()
+            processWatchdog.register(pid: process.processIdentifier)
             enforceStopIntentOnStart(for: process)
         } catch {
             setMainProcess(nil)
@@ -291,7 +307,9 @@ final class Runner: ObservableObject {
             finish(error: error, state: .error, completion: completion)
             return
         }
+        processWatchdog.register(pid: fetch.processIdentifier)
         fetch.waitUntilExit()
+        processWatchdog.unregister(pid: fetch.processIdentifier)
         stdoutHandle.readabilityHandler = nil
         stderrHandle.readabilityHandler = nil
         let remainingOut = stdoutHandle.readDataToEndOfFile()
@@ -419,7 +437,9 @@ final class Runner: ObservableObject {
         proc.standardError = pipe
         registerWorkerProcess(proc)
         defer { unregisterWorkerProcess(proc) }
+        defer { processWatchdog.unregister(pid: proc.processIdentifier) }
         do { try proc.run() } catch { return .failure(error) }
+        processWatchdog.register(pid: proc.processIdentifier)
         enforceStopIntentOnStart(for: proc)
         let sourceID = ObjectIdentifier(pipe.fileHandleForReading)
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -447,8 +467,8 @@ final class Runner: ObservableObject {
     }
 
     private func consumeOutputChunk(_ data: Data, sourceID: ObjectIdentifier, logger: LogWriter, emitProgress: Bool) {
-        guard let chunk = String(data: data, encoding: .utf8), !chunk.isEmpty else { return }
-        let events = appendEvents(chunk: chunk, sourceID: sourceID)
+        guard !data.isEmpty else { return }
+        let events = appendEvents(data: data, sourceID: sourceID)
         for event in events {
             if emitProgress {
                 handleOutputEvent(event, logger: logger)
@@ -469,7 +489,7 @@ final class Runner: ObservableObject {
         }
     }
 
-    private func appendEvents(chunk: String, sourceID: ObjectIdentifier) -> [ProgressEvent] {
+    private func appendEvents(data: Data, sourceID: ObjectIdentifier) -> [ProgressEvent] {
         streamParserLock.lock()
         defer { streamParserLock.unlock() }
         let parser: ProgressEventParser
@@ -480,7 +500,7 @@ final class Runner: ObservableObject {
             streamParsers[sourceID] = created
             parser = created
         }
-        return parser.append(chunk: chunk)
+        return parser.append(data: data)
     }
 
     private func flushEvents(sourceID: ObjectIdentifier) -> [ProgressEvent] {
@@ -495,7 +515,7 @@ final class Runner: ObservableObject {
         if redactPersonalInfo {
             logger.append("[redacted output]")
             if let update = legacyParser.parse(line: line) {
-                updateMainState {
+                updateProgressState {
                     self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
                     if let e = update.eta { self.eta = e }
@@ -503,7 +523,7 @@ final class Runner: ObservableObject {
                     self.lastLine = "Download progress updated."
                 }
             } else {
-                updateMainState {
+                updateProgressState {
                     self.lastLine = "Download output redacted."
                 }
             }
@@ -513,7 +533,7 @@ final class Runner: ObservableObject {
         logger.append(line)
         switch event {
         case .download(let payload):
-            updateMainState {
+            updateProgressState {
                 self.activityPhase = .downloading
                 if let p = payload.percent { self.progressPercent = p }
                 if let e = payload.eta { self.eta = e }
@@ -521,18 +541,19 @@ final class Runner: ObservableObject {
                 self.lastLine = payload.rawLine
             }
         case .postProcess(let payload):
-            updateMainState {
+            updateProgressState {
                 self.activityPhase = .postProcessing
                 if let s = payload.speed { self.speed = s }
                 self.lastLine = payload.raw
             }
         case .metadata(let metadata):
+            clearPendingProgressUpdate()
             updateMainState {
                 self.lastLine = metadata
             }
         case .raw(let raw):
             if let update = legacyParser.parse(line: raw) {
-                updateMainState {
+                updateProgressState {
                     self.activityPhase = .downloading
                     if let p = update.percent { self.progressPercent = p }
                     if let e = update.eta { self.eta = e }
@@ -540,6 +561,7 @@ final class Runner: ObservableObject {
                     self.lastLine = update.rawLine
                 }
             } else {
+                clearPendingProgressUpdate()
                 updateMainState {
                     if self.looksLikePostProcessing(raw) {
                         self.activityPhase = .postProcessing
@@ -554,12 +576,14 @@ final class Runner: ObservableObject {
         let line = eventLogLine(event)
         if redactPersonalInfo {
             logger.append("[redacted output]")
+            clearPendingProgressUpdate()
             updateMainState {
                 self.lastLine = "Background output redacted."
             }
             return
         }
         logger.append(line)
+        clearPendingProgressUpdate()
         updateMainState {
             self.lastLine = line
         }
@@ -586,6 +610,47 @@ final class Runner: ObservableObject {
         }
     }
 
+    private func updateProgressState(_ updates: @escaping () -> Void) {
+        let minimumInterval = max(0, progressUpdateMinimumInterval)
+        guard minimumInterval > 0 else {
+            updateMainState {
+                updates()
+                self.progressStateDidUpdate?()
+            }
+            return
+        }
+
+        let now = Date()
+        progressThrottleLock.lock()
+        let elapsed = now.timeIntervalSince(lastProgressUpdateDate ?? .distantPast)
+        if elapsed >= minimumInterval && pendingProgressUpdate == nil {
+            lastProgressUpdateDate = now
+            progressThrottleLock.unlock()
+            updateMainState {
+                updates()
+                self.progressStateDidUpdate?()
+            }
+            return
+        }
+
+        let remaining = max(0, minimumInterval - elapsed)
+        pendingProgressUpdate?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.updateMainState {
+                updates()
+                self.progressStateDidUpdate?()
+            }
+            self.progressThrottleLock.lock()
+            self.lastProgressUpdateDate = Date()
+            self.pendingProgressUpdate = nil
+            self.progressThrottleLock.unlock()
+        }
+        pendingProgressUpdate = workItem
+        progressThrottleLock.unlock()
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining, execute: workItem)
+    }
+
     private func commandLogLine(planArgs: [String], urls: [String], redactPersonalInfo: Bool) -> String {
         guard !redactPersonalInfo else {
             return "yt-dlp [redacted]"
@@ -602,6 +667,7 @@ final class Runner: ObservableObject {
     }
 
     private func finishSuccess(completion: @escaping (Result<Void, Error>) -> Void) {
+        flushPendingProgressUpdateIfNeeded()
         setStopIntent(.none)
         setCancelEscalationTargets([])
         DispatchQueue.main.async {
@@ -612,6 +678,7 @@ final class Runner: ObservableObject {
     }
 
     private func finish(error: Error, state: JobState, completion: @escaping (Result<Void, Error>) -> Void) {
+        flushPendingProgressUpdateIfNeeded()
         if state != .canceled {
             setStopIntent(.none)
             setCancelEscalationTargets([])
@@ -772,4 +839,112 @@ final class Runner: ObservableObject {
         }
     }
 
+    private func clearPendingProgressUpdate() {
+        progressThrottleLock.lock()
+        pendingProgressUpdate?.cancel()
+        pendingProgressUpdate = nil
+        lastProgressUpdateDate = nil
+        progressThrottleLock.unlock()
+    }
+
+    private func flushPendingProgressUpdateIfNeeded() {
+        var pending: DispatchWorkItem?
+        progressThrottleLock.lock()
+        pending = pendingProgressUpdate
+        pendingProgressUpdate = nil
+        lastProgressUpdateDate = nil
+        progressThrottleLock.unlock()
+
+        guard let pending else { return }
+        if Thread.isMainThread {
+            pending.perform()
+        } else {
+            DispatchQueue.main.sync {
+                pending.perform()
+            }
+        }
+    }
+
+}
+
+final class RunnerProcessWatchdog {
+    static let shared = RunnerProcessWatchdog()
+
+    private let lock = NSLock()
+    private let stateURL: URL
+    private let fileManager: FileManager
+
+    var trackedCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadTrackedPIDsLocked().count
+    }
+
+    init(fileManager: FileManager = .default, stateURL: URL? = nil) {
+        self.fileManager = fileManager
+        if let stateURL {
+            self.stateURL = stateURL
+        } else {
+            let baseDirectory = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+                .appendingPathComponent("runtime", isDirectory: true)
+                ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+                    .appendingPathComponent("YTDownloaderBar-runtime", isDirectory: true)
+            self.stateURL = baseDirectory.appendingPathComponent("runner-watchdog-pids.json")
+        }
+    }
+
+    func register(pid: pid_t) {
+        guard pid > 0 else { return }
+        lock.lock()
+        var tracked = loadTrackedPIDsLocked()
+        tracked.insert(pid)
+        saveTrackedPIDsLocked(tracked)
+        lock.unlock()
+    }
+
+    func unregister(pid: pid_t) {
+        guard pid > 0 else { return }
+        lock.lock()
+        var tracked = loadTrackedPIDsLocked()
+        tracked.remove(pid)
+        saveTrackedPIDsLocked(tracked)
+        lock.unlock()
+    }
+
+    func cleanupStaleProcesses() {
+        lock.lock()
+        let tracked = loadTrackedPIDsLocked()
+        saveTrackedPIDsLocked([])
+        lock.unlock()
+
+        for pid in tracked {
+            terminateIfLikelyYtDlpProcess(pid: pid)
+        }
+    }
+
+    private func terminateIfLikelyYtDlpProcess(pid: pid_t) {
+        guard pid > 0 else { return }
+        guard kill(pid, 0) == 0 else { return }
+
+        _ = Darwin.kill(pid, SIGTERM)
+        usleep(200_000)
+        if kill(pid, 0) == 0 {
+            _ = Darwin.kill(pid, SIGKILL)
+        }
+    }
+
+    private func loadTrackedPIDsLocked() -> Set<pid_t> {
+        guard let data = try? Data(contentsOf: stateURL) else { return [] }
+        guard let decoded = try? JSONDecoder().decode([Int32].self, from: data) else { return [] }
+        return Set(decoded.map { pid_t($0) })
+    }
+
+    private func saveTrackedPIDsLocked(_ pids: Set<pid_t>) {
+        let directory = stateURL.deletingLastPathComponent()
+        try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let payload = Array(pids.map { Int32($0) }).sorted()
+        guard let data = try? JSONEncoder().encode(payload) else { return }
+        try? data.write(to: stateURL, options: Data.WritingOptions.atomic)
+    }
 }

@@ -5,7 +5,7 @@ final class ProgressEventParserTests: XCTestCase {
     func testParsesDownloadProgressJSONLine() {
         let parser = ProgressEventParser()
 
-        let events = parser.append(chunk: "download:{\"_percent_str\":\" 10.0%\",\"speed\":\"1.00MiB/s\",\"eta\":\"00:10\"}\\n")
+        let events = parser.append(chunk: "download:{\"_percent_str\":\" 10.0%\",\"speed\":\"1.00MiB/s\",\"eta\":\"00:10\"}\n")
 
         XCTAssertEqual(events.count, 1)
         guard case .download(let payload) = events[0] else {
@@ -22,7 +22,7 @@ final class ProgressEventParserTests: XCTestCase {
         let first = parser.append(chunk: "download:{\"_percent_str\":\" 2")
         XCTAssertTrue(first.isEmpty)
 
-        let second = parser.append(chunk: "5.0%\",\"speed\":\"2MiB/s\",\"eta\":\"00:03\"}\\n")
+        let second = parser.append(chunk: "5.0%\",\"speed\":\"2MiB/s\",\"eta\":\"00:03\"}\n")
         XCTAssertEqual(second.count, 1)
         guard case .download(let payload) = second[0] else {
             return XCTFail("Expected download payload")
@@ -32,7 +32,7 @@ final class ProgressEventParserTests: XCTestCase {
 
     func testParsesFFmpegProgressEvent() {
         let parser = ProgressEventParser()
-        let events = parser.append(chunk: "ffmpeg:frame=120 out_time_ms=5000000 speed=1.4x progress=continue\\n")
+        let events = parser.append(chunk: "ffmpeg:frame=120 out_time_ms=5000000 speed=1.4x progress=continue\n")
 
         XCTAssertEqual(events.count, 1)
         guard case .postProcess(let payload) = events[0] else {
@@ -45,7 +45,7 @@ final class ProgressEventParserTests: XCTestCase {
 
     func testParsesDownloadProgressKeyValueTemplateLine() {
         let parser = ProgressEventParser()
-        let events = parser.append(chunk: "download:dl=123:tot=456:eta=7:spd=1024:pc=12.5%\\n")
+        let events = parser.append(chunk: "download:dl=123:tot=456:eta=7:spd=1024:pc=12.5%\n")
 
         XCTAssertEqual(events.count, 1)
         guard case .download(let payload) = events[0] else {
@@ -58,7 +58,7 @@ final class ProgressEventParserTests: XCTestCase {
 
     func testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix() {
         let parser = ProgressEventParser()
-        let events = parser.append(chunk: "[ffmpeg] out_time_ms=5000000\\n")
+        let events = parser.append(chunk: "[ffmpeg] out_time_ms=5000000\n")
 
         XCTAssertEqual(events.count, 1)
         guard case .postProcess(let payload) = events[0] else {
@@ -69,7 +69,7 @@ final class ProgressEventParserTests: XCTestCase {
 
     func testParsesBareFFmpegProgressKeyValueLine() {
         let parser = ProgressEventParser()
-        let events = parser.append(chunk: "progress=end\\n")
+        let events = parser.append(chunk: "progress=end\n")
 
         XCTAssertEqual(events.count, 1)
         guard case .postProcess(let payload) = events[0] else {
@@ -95,5 +95,48 @@ final class ProgressEventParserTests: XCTestCase {
         _ = parser.append(chunk: "meta:hello")
         XCTAssertEqual(parser.flushRemaining().count, 1)
         XCTAssertTrue(parser.flushRemaining().isEmpty)
+    }
+
+    func testAppendDataParsesUTF8AcrossChunkBoundaries() {
+        let parser = ProgressEventParser()
+        let line = "meta:مرحبا\n"
+        let bytes = Array(line.utf8)
+        let split = max(1, bytes.count - 3)
+        let first = Data(bytes[0..<split])
+        let second = Data(bytes[split..<bytes.count])
+
+        XCTAssertTrue(parser.append(data: first).isEmpty)
+        let events = parser.append(data: second)
+        XCTAssertEqual(events.count, 1)
+        guard case .metadata(let value) = events[0] else {
+            return XCTFail("Expected metadata payload")
+        }
+        XCTAssertEqual(value, "مرحبا")
+    }
+
+    func testAppendDataSkipsInvalidUTF8UntilDelimiter() {
+        let parser = ProgressEventParser()
+        let invalid = Data([0xC3]) // Truncated UTF-8 sequence
+        XCTAssertTrue(parser.append(data: invalid).isEmpty)
+
+        let events = parser.append(data: Data("download:dl=1:tot=2:eta=3:spd=4:pc=50%\n".utf8))
+        XCTAssertEqual(events.count, 1)
+        guard case .download(let payload) = events[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 50)
+    }
+    
+    func testParserPerformanceWithHighVolume() {
+        let parser = ProgressEventParser()
+        // Create a large chunk of data simulating rapid log output
+        let line = "download:{\"_percent_str\":\" 10.0%\",\"speed\":\"1.00MiB/s\",\"eta\":\"00:10\"}\n"
+        // 10,000 lines ~ 700KB
+        let data = Data(String(repeating: line, count: 10000).utf8)
+        
+        measure {
+            let events = parser.append(data: data)
+            XCTAssertEqual(events.count, 10000)
+        }
     }
 }

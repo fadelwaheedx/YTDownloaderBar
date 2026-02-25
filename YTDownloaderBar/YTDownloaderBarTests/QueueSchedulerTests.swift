@@ -110,4 +110,68 @@ final class QueueSchedulerTests: XCTestCase {
         try scheduler.markCanceled(jobID: job.id)
         XCTAssertTrue(try scheduler.restorePendingQueueItems().isEmpty)
     }
+
+    func testRapidConcurrentStartCancelCyclesRemainConsistent() throws {
+        let store = try makeStore()
+        let scheduler = QueueScheduler(store: store)
+        let job = DownloadJob(urls: ["https://example.com/stress"])
+        try scheduler.enqueue(job)
+
+        let queue = DispatchQueue(label: "QueueSchedulerTests.stress", attributes: .concurrent)
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var errors: [Error] = []
+
+        for index in 0..<120 {
+            group.enter()
+            queue.async {
+                defer { group.leave() }
+                do {
+                    try scheduler.markRunning(jobID: job.id)
+                    if index.isMultiple(of: 3) {
+                        try scheduler.markCanceled(jobID: job.id)
+                    }
+                    try scheduler.markQueuedIfAvailable(jobID: job.id)
+                } catch {
+                    lock.lock()
+                    errors.append(error)
+                    lock.unlock()
+                }
+            }
+        }
+
+        XCTAssertEqual(group.wait(timeout: .now() + 5), .success)
+        XCTAssertTrue(errors.isEmpty, "Expected no transition errors, got \(errors)")
+
+        let pending = try scheduler.nextRunnableJob()
+        XCTAssertEqual(pending?.job.id, job.id)
+        XCTAssertEqual(pending?.state, .queued)
+    }
+
+    func testDownloadQueueManagerBeginRunAttemptPersistsAttemptAndRunningState() throws {
+        let store = try makeStore()
+        let scheduler = QueueScheduler(store: store)
+        let manager = DownloadQueueManager(scheduler: scheduler)
+        let job = DownloadJob(urls: ["https://example.com/managed"])
+        try manager.enqueue(job)
+
+        try manager.beginRunAttempt(jobID: job.id)
+
+        let pending = try manager.fetchPendingJobs()
+        XCTAssertEqual(pending.first?.job.id, job.id)
+        XCTAssertEqual(pending.first?.attemptCount, 1)
+        XCTAssertEqual(pending.first?.state, .downloading)
+    }
+
+    func testDownloadQueueManagerUsesStoreAsSourceOfTruthForRestore() throws {
+        let store = try makeStore()
+        let scheduler = QueueScheduler(store: store)
+        let manager = DownloadQueueManager(scheduler: scheduler)
+        let job = DownloadJob(urls: ["https://example.com/restore"])
+        try manager.enqueue(job)
+        try manager.markCanceled(jobID: job.id)
+
+        let pending = try manager.fetchPendingJobs()
+        XCTAssertTrue(pending.isEmpty)
+    }
 }

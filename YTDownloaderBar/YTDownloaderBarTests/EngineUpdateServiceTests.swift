@@ -542,6 +542,66 @@ final class EngineUpdateServiceTests: XCTestCase {
         }
     }
 
+    func testEngineLifecycleManagerReportsUnavailableWhenUpdaterMissing() async {
+        let manager = EngineLifecycleManager(engineUpdateService: nil)
+
+        let outcome = await manager.checkForUpdate(
+            channel: .stable,
+            currentVersion: "managed",
+            etag: nil
+        )
+
+        XCTAssertFalse(outcome.configured)
+        XCTAssertEqual(outcome.status, "Engine updater unavailable")
+        XCTAssertNil(manager.pendingRelease)
+        XCTAssertNil(manager.pendingChannel)
+    }
+
+    func testEngineLifecycleManagerTracksPendingReleaseAfterCheck() async {
+        let descriptor = EngineReleaseDescriptor(
+            version: "2026.03.01",
+            downloadURL: URL(string: "https://example.com/yt-dlp-new")!,
+            etag: "\"etag-new\""
+        )
+        let updater = StubEngineUpdater(checkResult: .updateAvailable(descriptor))
+        let manager = EngineLifecycleManager(engineUpdateService: updater)
+
+        let outcome = await manager.checkForUpdate(
+            channel: .stable,
+            currentVersion: "managed",
+            etag: nil
+        )
+
+        XCTAssertTrue(outcome.configured)
+        XCTAssertEqual(outcome.status, "Engine update available (stable): 2026.03.01")
+        XCTAssertEqual(manager.pendingRelease, descriptor)
+        XCTAssertEqual(manager.pendingChannel, .stable)
+    }
+
+    func testEngineLifecycleManagerAppliesPendingReleaseAndClearsState() async {
+        let descriptor = EngineReleaseDescriptor(
+            version: "2026.03.01",
+            downloadURL: URL(string: "https://example.com/yt-dlp-new")!,
+            etag: "\"etag-new\""
+        )
+        let updater = StubEngineUpdater(
+            checkResult: .updateAvailable(descriptor),
+            applyResult: EngineInstallResult(binaryURL: URL(fileURLWithPath: "/tmp/yt-dlp"), previousBinaryURL: nil)
+        )
+        let manager = EngineLifecycleManager(engineUpdateService: updater)
+        _ = await manager.checkForUpdate(channel: .stable, currentVersion: "managed", etag: nil)
+
+        let apply = await manager.applyPendingUpdate(selectedChannel: .stable)
+
+        XCTAssertTrue(apply.configured)
+        XCTAssertEqual(apply.status, "Engine updated to 2026.03.01")
+        XCTAssertEqual(apply.appliedVersion, "2026.03.01")
+        XCTAssertEqual(apply.persistedChannel, .stable)
+        XCTAssertEqual(apply.persistedETag, "\"etag-new\"")
+        XCTAssertNil(manager.pendingRelease)
+        XCTAssertNil(manager.pendingChannel)
+    }
+
     private func makeService(
         sleep: @escaping @Sendable (TimeInterval) async -> Void = { _ in },
         manifest: EngineManifest? = nil,
@@ -586,5 +646,37 @@ final class EngineUpdateServiceTests: XCTestCase {
             nowProvider: { Date(timeIntervalSince1970: 0) },
             sleep: sleep
         )
+    }
+
+    private final class StubEngineUpdater: EngineUpdating {
+        var checkResult: EngineCheckResult
+        var applyResult: EngineInstallResult
+        var checkError: Error?
+        var applyError: Error?
+
+        init(
+            checkResult: EngineCheckResult,
+            applyResult: EngineInstallResult = EngineInstallResult(
+                binaryURL: URL(fileURLWithPath: "/tmp/yt-dlp"),
+                previousBinaryURL: nil
+            ),
+            checkError: Error? = nil,
+            applyError: Error? = nil
+        ) {
+            self.checkResult = checkResult
+            self.applyResult = applyResult
+            self.checkError = checkError
+            self.applyError = applyError
+        }
+
+        func checkLatestRelease(channel: EngineChannel, etag: String?) async throws -> EngineCheckResult {
+            if let checkError { throw checkError }
+            return checkResult
+        }
+
+        func applyUpdate(_ descriptor: EngineReleaseDescriptor, channel: EngineChannel) async throws -> EngineInstallResult {
+            if let applyError { throw applyError }
+            return applyResult
+        }
     }
 }

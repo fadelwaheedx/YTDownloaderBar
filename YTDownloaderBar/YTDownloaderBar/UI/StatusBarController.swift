@@ -263,10 +263,20 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     private func configureOnboarding() {
         onboardingWindowController.window?.title = "Get Started"
-        if processArguments.contains("--uitest-open-panel") {
+        let shouldOpenPanelForUITest = processArguments.contains("--uitest-open-panel")
+        let shouldOpenPopoverForUITest = processArguments.contains("--uitest-open-popover")
+
+        if shouldOpenPanelForUITest || shouldOpenPopoverForUITest {
             viewModel.settingsStore.didCompleteOnboarding = true
+        }
+
+        if shouldOpenPanelForUITest {
             DispatchQueue.main.async { [weak self] in
                 self?.openPanel()
+            }
+        } else if shouldOpenPopoverForUITest {
+            DispatchQueue.main.async { [weak self] in
+                self?.openPopoverForUITesting()
             }
         } else if !viewModel.settingsStore.didCompleteOnboarding {
             DispatchQueue.main.async { [weak self] in
@@ -382,6 +392,32 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             popover.performClose(nil)
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
+    }
+
+    private func openPopoverForUITesting(maxAttempts: Int = 12) {
+        guard processArguments.contains("--uitest-open-popover") else { return }
+
+        func attempt(_ remaining: Int) {
+            guard remaining > 0 else { return }
+            guard let button = statusItem?.button else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    attempt(remaining - 1)
+                }
+                return
+            }
+            if !popover.isShown {
+                popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            }
+            if !popover.isShown {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    attempt(remaining - 1)
+                }
+            }
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            attempt(maxAttempts)
         }
     }
 
