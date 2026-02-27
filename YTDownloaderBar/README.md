@@ -211,6 +211,21 @@ Downloader risk-contract gate (also runs via `make test-release`):
 ./scripts/check_downloader_risk_contract.sh
 ```
 
+Risk-contract normalization rules enforced by the gate:
+- Edge-case status values must be exactly `PASS`, `FAIL`, or `WAIVED`.
+- Owner values must be explicit (`Team` or `Team + Team`), never placeholders.
+- `PASS` rows require due `-`; non-`PASS` rows require UTC due format `YYYY-MM-DDTHH:MM:SSZ`.
+- Closure rules are mandatory and status-specific:
+  - `PASS STAYS CLOSED WHEN: ...`
+  - `WAIVER CLOSES WHEN: ...`
+  - `FAIL CLOSES WHEN: ...`
+- Inventory mitigation `Exit Signal` rows must start with `CLOSE WHEN: ...`.
+
+Run both release-risk gates together:
+```
+make check-release-risk-gates
+```
+
 Then use the profile with the skill release script:
 ```
 $CODEX_HOME/skills/macos-app-testing/scripts/build_sign_notarize.sh \

@@ -1,6 +1,6 @@
 # Test Inventory Checklist
 
-Last updated: 2026-02-18
+Last updated: 2026-02-27
 
 ## Scope
 - App project: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar`
@@ -100,8 +100,13 @@ xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -de
 
 ## Remaining Risk Mitigation Plan
 
+Contract rules for release gating:
+- `Owner` must use canonical format: `Team` or `Team + Team` (no placeholders).
+- `Due (UTC)` must use UTC timestamp format: `YYYY-MM-DDTHH:MM:SSZ`.
+- `Exit Signal` must start with `CLOSE WHEN:` and define objective closure evidence.
+
 | Risk | Mitigation | Owner | Due (UTC) | Exit Signal |
 |---|---|---|---|---|
-| Live website/extractor drift | Run scheduled real-URL smoke lane and archive extractor/version drift report with redacted logs. | QA | 2026-03-15T00:00:00Z | Latest run includes drift delta + explicit PASS/WAIVED decision. |
-| Finder interruption during UI automation | Keep deterministic modal dismissal/retry helper and capture interruption evidence in UI run artifacts. | QA + Engineering | 2026-03-15T00:00:00Z | UI suite stable for 3 consecutive non-parallel runs with no interruption-caused failure. |
-| Conditional popover step-chip skip | Add fallback host-agnostic assertion path and retain conditional skip only behind explicit host capability check evidence. | Engineering | 2026-03-15T00:00:00Z | Test passes or skip reason includes capability probe artifact path. |
+| Live website/extractor drift | Run scheduled real-URL smoke lane and archive extractor/version drift report with redacted logs. | QA | 2026-03-15T00:00:00Z | CLOSE WHEN: Latest run includes extractor/version drift delta and explicit PASS/WAIVED release decision with artifact path. |
+| Finder interruption during UI automation | Keep deterministic modal dismissal/retry helper and capture interruption evidence in UI run artifacts. | QA + Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: UI suite is stable for 3 consecutive non-parallel runs with no interruption-caused failure and archived evidence. |
+| Conditional popover step-chip skip | Add fallback host-agnostic assertion path and retain conditional skip only behind explicit host capability check evidence. | Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: Test passes, or conditional skip includes host capability probe artifact path and review sign-off. |
