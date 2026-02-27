@@ -119,7 +119,7 @@ struct URLParser {
         return blockedMarkers.contains { token.contains($0) }
     }
 
-    static func duplicateKey(for token: String) -> String {
+    static func canonicalURLKey(for token: String) -> String {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return trimmed }
         guard var components = URLComponents(string: trimmed),
@@ -130,7 +130,28 @@ struct URLParser {
 
         components.scheme = scheme.lowercased()
         components.host = host.lowercased()
+        components.fragment = nil
+
+        if let queryItems = components.queryItems {
+            let filtered = queryItems
+                .filter { item in
+                    let name = item.name.lowercased()
+                    if name.hasPrefix("utm_") { return false }
+                    return !trackingQueryItemNames.contains(name)
+                }
+                .sorted { lhs, rhs in
+                    if lhs.name == rhs.name {
+                        return (lhs.value ?? "") < (rhs.value ?? "")
+                    }
+                    return lhs.name < rhs.name
+                }
+            components.queryItems = filtered.isEmpty ? nil : filtered
+        }
         return components.string ?? trimmed
+    }
+
+    static func duplicateKey(for token: String) -> String {
+        canonicalURLKey(for: token)
     }
 
     static func isBlockedURLToken(_ token: String) -> Bool {
@@ -263,5 +284,9 @@ struct URLParser {
         "thumbzilla.com", "tnaflix.com", "tube8.com", "txxx.com", "twistys.com",
         "xhamster.com", "xhamsterlive.com", "xlovecam.com", "xnxx.com", "xxxymovies.com",
         "xvideos.com", "zenporn.com", "youporn.com"
+    ]
+
+    private static let trackingQueryItemNames: Set<String> = [
+        "si", "feature", "fbclid", "gclid"
     ]
 }

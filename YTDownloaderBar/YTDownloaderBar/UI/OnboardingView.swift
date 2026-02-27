@@ -275,7 +275,4 @@ private struct ToolStatus {
         ToolPolicy.optionalTools.compactMap { path(for: $0) == nil ? $0.rawValue : nil }
     }
 
-    var missingInstallable: [String] {
-        ToolPolicy.installableTools.compactMap { path(for: $0) == nil ? $0.rawValue : nil }
-    }
 }

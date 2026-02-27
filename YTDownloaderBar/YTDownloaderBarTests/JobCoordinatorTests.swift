@@ -47,7 +47,8 @@ final class JobCoordinatorTests: XCTestCase {
     
     func testEnqueueAddsJob() async throws {
         let urls = ["https://example.com/video"]
-        let settings = SettingsModel.default()
+        var settings = SettingsModel.default()
+        settings.jobStartPolicy = .manual
         
         try await coordinator.enqueue(urls: urls, settings: settings)
         
@@ -57,7 +58,8 @@ final class JobCoordinatorTests: XCTestCase {
     
     func testCancelRemovesFromQueue() async throws {
         let urls = ["https://example.com/video"]
-        let settings = SettingsModel.default()
+        var settings = SettingsModel.default()
+        settings.jobStartPolicy = .manual
         
         try await coordinator.enqueue(urls: urls, settings: settings)
         

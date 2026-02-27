@@ -25,13 +25,25 @@ final class SitePreflightService: SitePreflighting, @unchecked Sendable {
     }
 
     private func runProbe(url: String, ytDlpURL: URL) -> SiteCapabilitySnapshot {
+        if let snapshot = runProbeOnce(url: url, ytDlpURL: ytDlpURL) {
+            return snapshot
+        }
+        Thread.sleep(forTimeInterval: 0.2)
+        if let snapshot = runProbeOnce(url: url, ytDlpURL: ytDlpURL) {
+            return snapshot
+        }
+        return heuristicSnapshot(for: url)
+    }
+
+    private func runProbeOnce(url: String, ytDlpURL: URL) -> SiteCapabilitySnapshot? {
         let process = Process()
         process.executableURL = ytDlpURL
         process.arguments = ["--dump-single-json", "--skip-download", "--no-color", "--no-warnings", "--", url]
 
-        let outputPipe = Pipe()
-        process.standardOutput = outputPipe
-        process.standardError = outputPipe
+        let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
+        process.standardOutput = stdoutPipe
+        process.standardError = stderrPipe
 
         let completion = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in completion.signal() }
@@ -39,7 +51,7 @@ final class SitePreflightService: SitePreflighting, @unchecked Sendable {
         do {
             try process.run()
         } catch {
-            return heuristicSnapshot(for: url)
+            return nil
         }
 
         let timedOut = completion.wait(timeout: .now() + timeoutSeconds) == .timedOut
@@ -55,15 +67,24 @@ final class SitePreflightService: SitePreflighting, @unchecked Sendable {
             process.waitUntilExit()
         }
 
-        let data = outputPipe.fileHandleForReading.readDataToEndOfFile()
+        let data = stdoutPipe.fileHandleForReading.readDataToEndOfFile()
+        _ = stderrPipe.fileHandleForReading.readDataToEndOfFile()
         guard !data.isEmpty else {
-            return heuristicSnapshot(for: url)
+            return nil
         }
-        return parseSnapshot(data: data, fallbackURL: url) ?? heuristicSnapshot(for: url)
+        return parseSnapshot(data: data, fallbackURL: url)
     }
 
     private func parseSnapshot(data: Data, fallbackURL: String) -> SiteCapabilitySnapshot? {
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        let object: [String: Any]
+        if let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            object = parsed
+        } else if
+            let text = String(data: data, encoding: .utf8),
+            let parsed = parseLastJSONObject(from: text)
+        {
+            object = parsed
+        } else {
             return nil
         }
 
@@ -199,5 +220,19 @@ final class SitePreflightService: SitePreflighting, @unchecked Sendable {
     private func hostFromURLString(_ raw: String?) -> String? {
         guard let raw, let components = URLComponents(string: raw) else { return nil }
         return components.host?.lowercased()
+    }
+
+    private func parseLastJSONObject(from text: String) -> [String: Any]? {
+        let lines = text.split(whereSeparator: \.isNewline)
+        for line in lines.reversed() {
+            let trimmed = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            guard let data = trimmed.data(using: .utf8) else { continue }
+            guard let json = try? JSONSerialization.jsonObject(with: data) else { continue }
+            if let object = json as? [String: Any] {
+                return object
+            }
+        }
+        return nil
     }
 }

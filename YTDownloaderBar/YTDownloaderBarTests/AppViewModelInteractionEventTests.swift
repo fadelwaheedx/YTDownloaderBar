@@ -3,6 +3,22 @@ import XCTest
 
 @MainActor
 final class AppViewModelInteractionEventTests: XCTestCase {
+    private final class InMemoryPINStore: PINStore {
+        var pinHash: String?
+
+        func loadPINHash() -> String? {
+            pinHash
+        }
+
+        func savePINHash(_ hash: String) throws {
+            pinHash = hash
+        }
+
+        func clearPINHash() throws {
+            pinHash = nil
+        }
+    }
+
     private final class StubPreflightService: SitePreflighting {
         let snapshot: SiteCapabilitySnapshot
         let snapshotsByURL: [String: SiteCapabilitySnapshot]
@@ -96,6 +112,18 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         return SafetyAuditStore(fileURL: fileURL, maxEntries: 500)
     }
 
+    private func makePINService(maxAttempts: Int = 5, lockoutDuration: TimeInterval = 15 * 60) -> PINService {
+        let suite = "AppViewModelInteractionEventTests.PIN.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return PINService(
+            defaults: defaults,
+            store: InMemoryPINStore(),
+            maxAttempts: maxAttempts,
+            lockoutDuration: lockoutDuration
+        )
+    }
+
     func testMissingToolEmitsOpenOnboardingEvent() {
         let vm = makeViewModelWithMissingYTDlp()
         vm.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
@@ -117,6 +145,48 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertTrue(vm.isQueuePaused)
         XCTAssertEqual(vm.queueReadyCount, 1)
         XCTAssertEqual(vm.queueRunningCount, 0)
+    }
+
+    func testDuplicateBlockedWithExplainMessage() {
+        let vm = makeViewModelWithToolsPresent()
+        vm.settingsStore.model.jobStartPolicy = .manual
+        let first = "https://www.youtube.com/watch?v=0X-b60JjHU8&utm_source=chat"
+        let duplicate = "https://www.youtube.com/watch?v=0X-b60JjHU8&feature=share"
+
+        vm.startDownload(urls: [first])
+        vm.startDownload(urls: [duplicate], source: .clipboardMonitor)
+
+        XCTAssertEqual(vm.queueReadyCount, 1)
+        if case .some(.showMissingDependency(let message)) = vm.pendingInteractionEvent {
+            XCTAssertTrue(message.localizedCaseInsensitiveContains("already in queue"))
+        } else {
+            XCTFail("Expected duplicate blocked explanation")
+        }
+    }
+
+    func testHistoryRerunBypassesDuplicateBlock() {
+        let vm = makeViewModelWithToolsPresent()
+        vm.settingsStore.model.jobStartPolicy = .manual
+        let url = "https://www.youtube.com/watch?v=0X-b60JjHU8"
+
+        vm.startDownload(urls: [url])
+        let entry = DownloadHistoryEntry(
+            id: UUID(),
+            createdAt: Date(timeIntervalSince1970: 1),
+            finishedAt: Date(timeIntervalSince1970: 2),
+            sourceURL: url,
+            outputFolder: vm.settingsStore.model.outputFolder,
+            finalFilePath: nil,
+            lifecycleState: .completed,
+            errorMessage: nil,
+            commandSummary: "yt-dlp -- \(url)",
+            durationSeconds: 1,
+            fileSizeBytes: 123
+        )
+
+        vm.redownloadHistoryItem(entry)
+
+        XCTAssertEqual(vm.queueReadyCount, 2)
     }
 
     func testSafetyModeOffIsEnforcedAsBalancedAndBlocksAdultURL() {
@@ -168,6 +238,42 @@ final class AppViewModelInteractionEventTests: XCTestCase {
 
         XCTAssertEqual(vm.settingsStore.model.playlistMode, .full)
         XCTAssertTrue(vm.largePlaylistConfirmationRequired)
+    }
+
+    func testUnknownConfidenceSnapshotStillSurfacesDomain() async {
+        let snapshot = SiteCapabilitySnapshot(
+            siteName: "www.youtube.com",
+            extractorKey: nil,
+            domain: "www.youtube.com",
+            isPlaylistDetected: false,
+            playlistCount: nil,
+            isLive: false,
+            hasFormats: false,
+            hasSeparateAV: false,
+            hasSubtitles: false,
+            hasAutoCaptions: false,
+            hasChapters: false,
+            hasThumbnails: false,
+            hasMetadataFields: true,
+            authLikelyRequired: false,
+            confidence: .unknown
+        )
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            preflightService: StubPreflightService(snapshot: snapshot)
+        )
+
+        vm.syncInputAnalysis(raw: "https://www.youtube.com/watch?v=0X-b60JjHU8")
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(vm.siteCapabilities.domain, "www.youtube.com")
+        XCTAssertEqual(vm.siteCapabilities.confidence, .unknown)
     }
 
     func testConfirmLargePlaylistDownloadClearsConfirmationGateAndAllowsQueueing() async {
@@ -444,79 +550,114 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         XCTAssertEqual(vm.queueReadyCount, 1)
     }
 
-    func testStrictOverrideWithPINIsDisabledByCoreOnlyPolicy() {
-        let vm = makeViewModelWithToolsPresent()
+    func testStrictOverrideWithPINAllowsStrictDownloadTemporarily() {
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            pinService: makePINService()
+        )
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
         vm.settingsStore.model.jobStartPolicy = .manual
 
-        XCTAssertFalse(vm.configureStrictPIN("1234"))
+        XCTAssertTrue(vm.configureStrictPIN("1234"))
         vm.requestStrictOverride(pin: "1234")
+        XCTAssertTrue(vm.isStrictOverrideActive)
+        XCTAssertTrue(vm.strictOverrideStatusMessage?.localizedCaseInsensitiveContains("active") == true)
         vm.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
 
-        XCTAssertEqual(vm.queueReadyCount, 0)
-        XCTAssertFalse(vm.isStrictOverrideActive)
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertEqual(vm.queueReadyCount, 1)
+        XCTAssertTrue(vm.isStrictOverrideActive)
     }
 
-    func testBalancedOverrideIsDisabledAndBlockedURLRemainsBlocked() {
+    func testBalancedOverrideRequestOutsideStrictModeShowsModeRequirement() {
         let vm = makeViewModelWithToolsPresent()
         vm.settingsStore.model.safetyMode = .balanced
-        vm.settingsStore.model.jobStartPolicy = .manual
-        let blockedA = "https://www.pornhub.com/view_video.php?viewkey=abc123"
-
-        vm.startDownload(urls: [blockedA])
-        XCTAssertEqual(vm.queueReadyCount, 0)
 
         vm.requestBalancedOverrideOnce()
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
-        vm.startDownload(urls: [blockedA])
-        XCTAssertEqual(vm.queueReadyCount, 0)
-        if case .some(.showMissingDependency(let message)) = vm.pendingInteractionEvent {
-            XCTAssertTrue(message.localizedCaseInsensitiveContains("blocked"))
-        } else {
-            XCTFail("Expected blocked safety warning")
-        }
+
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Strict override is only available when Safety mode is set to Strict.")
     }
 
-    func testStrictOverrideWithInvalidPINShowsOverridesDisabledMessage() {
-        let vm = makeViewModelWithToolsPresent()
+    func testStrictOverrideWithInvalidPINShowsRemainingAttempts() {
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            pinService: makePINService()
+        )
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
-        XCTAssertFalse(vm.configureStrictPIN("1234"))
+        XCTAssertTrue(vm.configureStrictPIN("1234"))
 
         vm.requestStrictOverride(pin: "0000")
 
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Invalid PIN. 4 attempts remaining.")
         XCTAssertFalse(vm.isStrictOverrideActive)
     }
 
-    func testConfigureStrictPINIsDisabledByCoreOnlyPolicy() {
-        let vm = makeViewModelWithToolsPresent()
+    func testConfigureStrictPINRejectsShortPin() {
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            pinService: makePINService()
+        )
 
         XCTAssertFalse(vm.configureStrictPIN("12"))
         XCTAssertFalse(vm.isStrictPINConfigured)
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "PIN must be at least 4 digits.")
     }
 
-    func testRequestStrictOverrideOutsideStrictModeShowsOverridesDisabledMessage() {
-        let vm = makeViewModelWithToolsPresent()
+    func testRequestStrictOverrideOutsideStrictModeShowsModeRequirement() {
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            pinService: makePINService()
+        )
         vm.settingsStore.model.safetyMode = .balanced
-        XCTAssertFalse(vm.configureStrictPIN("1234"))
+        XCTAssertTrue(vm.configureStrictPIN("1234"))
 
         vm.requestStrictOverride(pin: "1234")
 
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertEqual(vm.strictOverrideStatusMessage, "Strict override is only available when Safety mode is set to Strict.")
         XCTAssertFalse(vm.isStrictOverrideActive)
     }
 
-    func testStrictOverrideRepeatedAttemptsRemainDisabled() {
-        let vm = makeViewModelWithToolsPresent()
+    func testStrictOverrideRepeatedInvalidAttemptsLockPin() {
+        let vm = makeViewModel(
+            scan: {
+                (
+                    ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
+                    ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
+                    aria2c: URL(fileURLWithPath: "/usr/bin/true")
+                )
+            },
+            pinService: makePINService(maxAttempts: 3, lockoutDuration: 90)
+        )
         vm.settingsStore.model.safetyMode = .strictAllowlistOnly
-        XCTAssertFalse(vm.configureStrictPIN("1234"))
-        for _ in 0..<5 {
+        XCTAssertTrue(vm.configureStrictPIN("1234"))
+        for _ in 0..<3 {
             vm.requestStrictOverride(pin: "0000")
         }
 
-        XCTAssertEqual(vm.strictOverrideStatusMessage, "Overrides are disabled. Adult-content blocking is always enforced.")
+        XCTAssertTrue(vm.strictOverrideStatusMessage?.localizedCaseInsensitiveContains("locked") == true)
         XCTAssertFalse(vm.isStrictOverrideActive)
     }
 

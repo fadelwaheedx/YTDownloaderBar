@@ -34,6 +34,13 @@ final class SettingsStore: ObservableObject {
     private func processLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
         let isUITest = args.contains("--uitest")
+
+        if args.contains("--uitest-reset-settings") {
+            defaults.removeObject(forKey: key)
+            defaults.removeObject(forKey: onboardingKey)
+            model = .default()
+            didCompleteOnboarding = false
+        }
         
         // Skip launch argument processing when running unit tests, unless it's a UI test.
         if !isUITest && NSClassFromString("XCTestCase") != nil { return }

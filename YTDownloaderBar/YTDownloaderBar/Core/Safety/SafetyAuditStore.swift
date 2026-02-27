@@ -60,14 +60,15 @@ final class SafetyAuditStore {
         self.init(fileURL: fileURL)
     }
 
-    func append(_ event: SafetyAuditEvent) {
+    @discardableResult
+    func append(_ event: SafetyAuditEvent) -> Bool {
         queue.sync {
             var entries = loadAllLocked()
             entries.append(event)
             if entries.count > maxEntries {
                 entries.removeFirst(entries.count - maxEntries)
             }
-            saveAllLocked(entries)
+            return saveAllLocked(entries)
         }
     }
 
@@ -93,8 +94,13 @@ final class SafetyAuditStore {
         return (try? decoder.decode([SafetyAuditEvent].self, from: data)) ?? []
     }
 
-    private func saveAllLocked(_ entries: [SafetyAuditEvent]) {
-        guard let data = try? encoder.encode(entries) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+    private func saveAllLocked(_ entries: [SafetyAuditEvent]) -> Bool {
+        do {
+            let data = try encoder.encode(entries)
+            try data.write(to: fileURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 }

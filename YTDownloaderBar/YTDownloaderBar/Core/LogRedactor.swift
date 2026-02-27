@@ -26,6 +26,7 @@ struct LogRedactor {
 
     private static let defaultRules: [Rule] = [
         Rule(pattern: #"https?://\S+"#, replacement: "<redacted-url>"),
+        Rule(pattern: #"(?i)(https?://)([^/@\s]+)@"#, replacement: "$1<redacted>@"),
         Rule(pattern: #"/Users/[^\s]+"#, replacement: "/Users/<redacted>"),
         Rule(pattern: #"(?i)\bauthorization\s*:\s*bearer\s+\S+"#, replacement: "Authorization: <redacted>"),
         Rule(pattern: #"(?i)\bbearer\s+\S+"#, replacement: "Bearer <redacted>"),

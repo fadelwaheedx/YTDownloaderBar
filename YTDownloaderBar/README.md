@@ -192,6 +192,25 @@ Store notarization credentials in Keychain profile (recommended):
   --team-id "YOURTEAMID"
 ```
 
+CI/non-interactive setup (preferred) via App Store Connect API key:
+```
+./scripts/setup_notary_credentials.sh \
+  --profile notary-profile \
+  --key "/secure/path/AuthKey_ABC123XYZ.p8" \
+  --key-id "ABC123XYZ" \
+  --issuer "11111111-2222-3333-4444-555555555555"
+```
+
+Credential hygiene gate (also runs via `make test-release`):
+```
+./scripts/check_notary_credential_hygiene.sh
+```
+
+Downloader risk-contract gate (also runs via `make test-release`):
+```
+./scripts/check_downloader_risk_contract.sh
+```
+
 Then use the profile with the skill release script:
 ```
 $CODEX_HOME/skills/macos-app-testing/scripts/build_sign_notarize.sh \
@@ -203,6 +222,7 @@ $CODEX_HOME/skills/macos-app-testing/scripts/build_sign_notarize.sh \
 
 ## Best Practices
 - Keep signing secrets out of git and use a Keychain profile instead of plaintext password flags.
+- Do not pass `--password` or `--password-env`; the setup script rejects those flags.
 - Keep `project.yml` as source of truth and regenerate with `xcodegen` after project-level changes.
 - Keep `AllTests.xctestplan` in version control so repeated runs execute the same test matrix.
 - Run `xcodebuild -showTestPlans -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar` as a local sanity check before release.

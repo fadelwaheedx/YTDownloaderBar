@@ -107,6 +107,15 @@ final class DownloadJobStore {
         }
     }
 
+    func delete(jobID: UUID) throws {
+        let jobIDText = jobID.uuidString
+        try queue.sync {
+            try executeDelete(sql: "DELETE FROM job_events WHERE job_id = ?;", jobID: jobIDText)
+            try executeDelete(sql: "DELETE FROM job_attempts WHERE job_id = ?;", jobID: jobIDText)
+            try executeDelete(sql: "DELETE FROM jobs WHERE id = ?;", jobID: jobIDText)
+        }
+    }
+
     func fetchPendingJobs() throws -> [PersistedDownloadJob] {
         let sql = """
         SELECT payload_json, state, attempt_count, last_error, updated_at
@@ -253,6 +262,15 @@ final class DownloadJobStore {
             throw DownloadJobStoreError.prepareFailed
         }
         return stmt
+    }
+
+    private func executeDelete(sql: String, jobID: String) throws {
+        let stmt = try prepare(sql: sql)
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, index: 1, value: jobID)
+        guard sqlite3_step(stmt) == SQLITE_DONE else {
+            throw DownloadJobStoreError.stepFailed
+        }
     }
 
     private func fetchState(jobID: UUID) throws -> DownloadJobLifecycleState? {

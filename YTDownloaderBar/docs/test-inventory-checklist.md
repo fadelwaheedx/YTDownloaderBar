@@ -97,3 +97,11 @@ xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -de
 - Live website/extractor behavior can change outside test control (network/service drift).
 - Host environment can inject Finder interruption windows during UI automation; tests currently recover and still pass.
 - One popover step-selection assertion is conditionally skipped on hosts where popover step chips are not exposed in the accessibility tree.
+
+## Remaining Risk Mitigation Plan
+
+| Risk | Mitigation | Owner | Due (UTC) | Exit Signal |
+|---|---|---|---|---|
+| Live website/extractor drift | Run scheduled real-URL smoke lane and archive extractor/version drift report with redacted logs. | QA | 2026-03-15T00:00:00Z | Latest run includes drift delta + explicit PASS/WAIVED decision. |
+| Finder interruption during UI automation | Keep deterministic modal dismissal/retry helper and capture interruption evidence in UI run artifacts. | QA + Engineering | 2026-03-15T00:00:00Z | UI suite stable for 3 consecutive non-parallel runs with no interruption-caused failure. |
+| Conditional popover step-chip skip | Add fallback host-agnostic assertion path and retain conditional skip only behind explicit host capability check evidence. | Engineering | 2026-03-15T00:00:00Z | Test passes or skip reason includes capability probe artifact path. |

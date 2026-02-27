@@ -6,20 +6,18 @@ usage() {
 Store notarization credentials in Keychain using notarytool.
 
 Usage:
-  setup_notary_credentials.sh --profile <name> --apple-id <email> --team-id <team-id> [--password <app-specific-password> | --password-env <name>]
+  setup_notary_credentials.sh --profile <name> --apple-id <email> --team-id <team-id>
   setup_notary_credentials.sh --profile <name> --key <p8-path> --key-id <id> [--issuer <issuer-id>]
 
 Notes:
   - Best practice is to use --profile and then pass only --keychain-profile to release scripts.
-  - If no password flag is provided with Apple ID auth, notarytool prompts securely.
-  - Prefer --password-env over --password to avoid shell history exposure.
+  - Apple ID auth always prompts securely for the app-specific password.
+  - For CI/non-interactive flows, prefer App Store Connect API key mode.
 
 Options:
   --profile <name>      Keychain profile name (required)
   --apple-id <email>    Apple ID for notarization auth
   --team-id <team-id>   Apple Developer Team ID
-  --password <value>    App-specific password (optional)
-  --password-env <name> Environment variable containing app-specific password (optional)
   --key <path>          App Store Connect API key (.p8)
   --key-id <id>         App Store Connect API key ID
   --issuer <uuid>       API issuer ID (required for Team API keys)
@@ -33,8 +31,6 @@ USAGE
 profile=""
 apple_id=""
 team_id=""
-password=""
-password_env=""
 key_path=""
 key_id=""
 issuer=""
@@ -57,12 +53,12 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --password)
-      password="$2"
-      shift 2
+      echo "Unsupported option: --password. Omit it to use the secure prompt or use API key mode." >&2
+      exit 1
       ;;
     --password-env)
-      password_env="$2"
-      shift 2
+      echo "Unsupported option: --password-env. Omit it to use the secure prompt or use API key mode." >&2
+      exit 1
       ;;
     --key)
       key_path="$2"
@@ -107,7 +103,7 @@ if [[ -z "$profile" ]]; then
 fi
 
 use_apple_creds="NO"
-if [[ -n "$apple_id" || -n "$team_id" || -n "$password" || -n "$password_env" ]]; then
+if [[ -n "$apple_id" || -n "$team_id" ]]; then
   use_apple_creds="YES"
 fi
 
@@ -135,23 +131,8 @@ if [[ "$use_apple_creds" == "YES" ]]; then
     echo "Apple ID mode requires --apple-id and --team-id." >&2
     exit 1
   fi
-  if [[ -n "$password" && -n "$password_env" ]]; then
-    echo "Use either --password or --password-env, not both." >&2
-    exit 1
-  fi
   cmd+=(--apple-id "$apple_id" --team-id "$team_id")
   log_cmd+=(--apple-id "$apple_id" --team-id "$team_id")
-  if [[ -n "$password" ]]; then
-    cmd+=(--password "$password")
-    log_cmd+=(--password "<redacted:flag>")
-  elif [[ -n "$password_env" ]]; then
-    if [[ -z "${!password_env:-}" ]]; then
-      echo "Environment variable '$password_env' is empty or unset." >&2
-      exit 1
-    fi
-    cmd+=(--password "${!password_env}")
-    log_cmd+=(--password "<redacted:env:$password_env>")
-  fi
 else
   if [[ -z "$key_path" || -z "$key_id" ]]; then
     echo "API key mode requires --key and --key-id." >&2

@@ -5,6 +5,7 @@ protocol DownloadQueueManaging {
     func fetchPendingJobs() throws -> [PersistedDownloadJob]
     func restorePendingQueueItems() throws -> [QueueItem]
     func enqueue(_ job: DownloadJob) throws
+    func remove(jobID: UUID) throws
     func nextRunnableJob() throws -> PersistedDownloadJob?
     func beginRunAttempt(jobID: UUID) throws
     func markQueuedIfAvailable(jobID: UUID) throws
@@ -32,6 +33,10 @@ final class DownloadQueueManager: DownloadQueueManaging {
 
     func enqueue(_ job: DownloadJob) throws {
         try scheduler.enqueue(job)
+    }
+
+    func remove(jobID: UUID) throws {
+        try scheduler.remove(jobID: jobID)
     }
 
     func nextRunnableJob() throws -> PersistedDownloadJob? {
@@ -231,6 +236,12 @@ final class QueueScheduler {
     func enqueue(_ job: DownloadJob) throws {
         try perform {
             try store.enqueue(job)
+        }
+    }
+
+    func remove(jobID: UUID) throws {
+        try perform {
+            try store.delete(jobID: jobID)
         }
     }
 

@@ -290,6 +290,7 @@ struct DownloadJobPersistenceRecord: Codable, Identifiable, Equatable {
     var outputFolder: String
     var outputTemplate: String
     var finalFilePath: String?
+    var commandSummary: String?
     var expectedFileName: String?
     var overwritePolicy: OutputConflictPolicy
     var safeFilenames: Bool

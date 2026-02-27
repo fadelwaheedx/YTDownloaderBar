@@ -4,6 +4,13 @@ import Combine
 
 @MainActor
 final class AppViewModel: ObservableObject {
+    enum DownloadStartSource {
+        case userInput
+        case clipboardMonitor
+        case historyRerun
+        case appIntent
+    }
+
     private static let supportLogRedactor = LogRedactor()
     @Published var currentJob: DownloadJob?
     @Published var lastErrorMessage: String?
@@ -94,6 +101,10 @@ final class AppViewModel: ObservableObject {
     private let jobSnapshotStore = DownloadJobSnapshotStore()
     private var persistedJobRecords: [UUID: DownloadJobPersistenceRecord] = [:]
     private var runSnapshotsByJobID: [UUID: DownloadJobRunSnapshot] = [:]
+    private var removedQueueIDs: Set<UUID> = []
+    private var pendingRemovalQueueIDs: Set<UUID> = []
+    private var commandSummaryByJobID: [UUID: String] = [:]
+    private var finalFilePathByJobID: [UUID: String] = [:]
     private var snapshotTimer: Timer?
     private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
     private static let toolScanCacheTTL: TimeInterval = 2
@@ -212,11 +223,15 @@ final class AppViewModel: ObservableObject {
         refreshHistory()
         refreshSafetyAuditEvents()
         bindRunnerState()
+        bindRunnerEventStream()
         bindSettingsState()
         ABTestingService.shared.setFlags(settingsStore.model.activeExperiments)
         refreshLocalRecommendation()
         if ProcessInfo.processInfo.arguments.contains("--uitest-reset-history") {
-            historyStore.clear()
+            if !historyStore.clear() {
+                self.lastErrorMessage = "History persistence failed (clear)."
+                self.lastErrorCategory = .disk
+            }
         }
         if let errorMessage = defaultJobStoreResolution.errorMessage {
             self.lastErrorMessage = errorMessage
@@ -237,6 +252,7 @@ final class AppViewModel: ObservableObject {
     deinit {
         preflightTasksByURL.values.forEach { $0.cancel() }
         snapshotTimer?.invalidate()
+        runner.eventObserver = nil
     }
 
     var installerUIState: InstallerUIState {
@@ -462,27 +478,56 @@ final class AppViewModel: ObservableObject {
     }
 
     func requestBalancedOverrideOnce() {
-        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
+        if settingsStore.model.safetyMode != .strictAllowlistOnly {
+            strictOverrideStatusMessage = "Strict override is only available when Safety mode is set to Strict."
+            return
+        }
+        if !pinService.isConfigured {
+            strictOverrideStatusMessage = "Set a Strict PIN before requesting an override."
+            return
+        }
+        strictOverrideStatusMessage = "Enter your Strict PIN to enable a temporary override."
     }
 
     var isStrictPINConfigured: Bool {
-        false
+        pinService.isConfigured
     }
 
     var isStrictOverrideActive: Bool {
-        false
+        strictOverrideInEffect
     }
 
     @discardableResult
     func configureStrictPIN(_ pin: String) -> Bool {
-        _ = pin
-        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
-        return false
+        let configured = pinService.setPIN(pin)
+        if configured {
+            strictOverrideStatusMessage = "Strict PIN configured."
+        } else {
+            strictOverrideStatusMessage = "PIN must be at least 4 digits."
+        }
+        return configured
     }
 
     func requestStrictOverride(pin: String) {
-        _ = pin
-        strictOverrideStatusMessage = "Overrides are disabled. Adult-content blocking is always enforced."
+        guard settingsStore.model.safetyMode == .strictAllowlistOnly else {
+            strictOverrideStatusMessage = "Strict override is only available when Safety mode is set to Strict."
+            return
+        }
+
+        switch pinService.verify(pin: pin) {
+        case .success:
+            if let remaining = pinService.overrideRemaining() {
+                strictOverrideStatusMessage = "Strict override active for \(formatDuration(remaining))."
+            } else {
+                strictOverrideStatusMessage = "Strict override active."
+            }
+        case .invalid(let remainingAttempts):
+            strictOverrideStatusMessage = "Invalid PIN. \(remainingAttempts) attempts remaining."
+        case .locked(let remainingSeconds):
+            strictOverrideStatusMessage = "PIN locked. Try again in \(formatDuration(remainingSeconds))."
+        case .notConfigured:
+            strictOverrideStatusMessage = "Set a Strict PIN before requesting an override."
+        }
     }
 
     func addBlockedURLDomainToAllowlist(_ url: String) {
@@ -623,13 +668,18 @@ final class AppViewModel: ObservableObject {
     }
 
     private func preflightSnapshot(for url: String) -> SiteCapabilitySnapshot? {
-        guard let snapshot = preflightSnapshotsByURL[url], snapshot.confidence != .unknown else {
-            return nil
-        }
-        return snapshot
+        preflightSnapshotsByURL[url]
     }
 
-    func startDownload(urls: [String]) {
+    private func urlLooksLikePlaylist(_ url: String) -> Bool {
+        guard let components = URLComponents(string: url) else { return false }
+        if components.path.lowercased().contains("playlist") {
+            return true
+        }
+        return components.queryItems?.contains(where: { $0.name.caseInsensitiveCompare("list") == .orderedSame }) == true
+    }
+
+    func startDownload(urls: [String], source: DownloadStartSource = .userInput) {
         guard !urls.isEmpty else {
             latestInputAnalysis = .empty
             return
@@ -660,7 +710,7 @@ final class AppViewModel: ObservableObject {
                     reasonCode: blockingOutcome.reasonCode,
                     domain: firstBlockedURL.flatMap { safetyPolicyEngine.normalizedDomain(fromURLString: $0) },
                     extractorKey: firstBlockedURL.flatMap { preflightSnapshot(for: $0)?.extractorKey },
-                    overrideUsed: false,
+                    overrideUsed: strictOverrideInEffect,
                     note: "All queued URLs blocked by safety policy: \(blockingOutcome.message)"
                 )
                 pendingInteractionEvent = .showMissingDependency(
@@ -686,7 +736,7 @@ final class AppViewModel: ObservableObject {
                     reasonCode: outcome.reasonCode,
                     domain: safetyPolicyEngine.normalizedDomain(fromURLString: blockedURL),
                     extractorKey: preflightSnapshot(for: blockedURL)?.extractorKey,
-                    overrideUsed: false,
+                    overrideUsed: strictOverrideInEffect,
                     note: outcome.message
                 )
             }
@@ -703,7 +753,7 @@ final class AppViewModel: ObservableObject {
             let resolvedTools = try resolveToolPathsForExecution()
             self.toolPaths = resolvedTools
             let autoStart = settingsStore.model.jobStartPolicy == .autoAfterValidation
-            enqueue(urls: effectiveReadyLinks, tools: resolvedTools, autoStart: autoStart)
+            enqueue(urls: effectiveReadyLinks, tools: resolvedTools, autoStart: autoStart, source: source)
             strictOverrideStatusMessage = nil
         } catch {
             lastErrorMessage = error.localizedDescription
@@ -785,7 +835,15 @@ final class AppViewModel: ObservableObject {
     }
 
     private func enforcedSafetyMode(_ configured: SafetyMode) -> SafetyMode {
-        configured == .off ? .balanced : configured
+        let resolved = configured == .off ? .balanced : configured
+        if resolved == .strictAllowlistOnly, strictOverrideInEffect {
+            return .balanced
+        }
+        return resolved
+    }
+
+    private var strictOverrideInEffect: Bool {
+        settingsStore.model.safetyMode == .strictAllowlistOnly && pinService.isOverrideActive()
     }
 
     private func recordSafetyAudit(
@@ -797,7 +855,7 @@ final class AppViewModel: ObservableObject {
         note: String?
     ) {
         guard let safetyAuditStore else { return }
-        safetyAuditStore.append(
+        let saved = safetyAuditStore.append(
             SafetyAuditEvent(
                 timestamp: nowProvider(),
                 mode: settingsStore.model.safetyMode,
@@ -809,6 +867,10 @@ final class AppViewModel: ObservableObject {
                 note: note
             )
         )
+        if !saved {
+            lastErrorMessage = "Safety audit persistence failed."
+            lastErrorCategory = .disk
+        }
         refreshSafetyAuditEvents()
     }
 
@@ -834,10 +896,6 @@ final class AppViewModel: ObservableObject {
         queueItems.filter { $0.state == .running || $0.state == .canceling }.count
     }
 
-    var diagnosticsTabVisible: Bool {
-        settingsStore.model.appMode == .pro
-    }
-
     var recentSiteDomains: [String] {
         let domains = historyEntries.compactMap { URLComponents(string: $0.sourceURL)?.host?.lowercased() }
         return Array(Set(domains)).sorted()
@@ -856,7 +914,11 @@ final class AppViewModel: ObservableObject {
     }
 
     func clearHistory() {
-        historyStore.clear()
+        if !historyStore.clear() {
+            lastErrorMessage = "History persistence failed (clear)."
+            lastErrorCategory = .disk
+            return
+        }
         refreshHistory()
     }
 
@@ -874,7 +936,7 @@ final class AppViewModel: ObservableObject {
             model.outputFolder = entry.outputFolder
             settingsStore.model = model
         }
-        startDownload(urls: [entry.sourceURL])
+        startDownload(urls: [entry.sourceURL], source: .historyRerun)
     }
 
     func copyHistoryCommand(_ entry: DownloadHistoryEntry) {
@@ -938,37 +1000,25 @@ final class AppViewModel: ObservableObject {
     }
 
     func removeQueueItem(_ itemID: UUID) {
-        if activeQueueID == itemID,
-           queueItems.contains(where: { $0.id == itemID && ($0.state == .running || $0.state == .canceling) }) {
-            runner.cancel()
-            activeQueueID = nil
-            persistQueueMutation(action: "remove-active-item") {
-                try queueScheduler?.markCanceled(jobID: itemID)
+        let isActiveRunningItem = activeQueueID == itemID &&
+            queueItems.contains(where: { $0.id == itemID && ($0.state == .running || $0.state == .canceling) })
+
+        if isActiveRunningItem {
+            removedQueueIDs.insert(itemID)
+            pendingRemovalQueueIDs.insert(itemID)
+            if let index = queueItems.firstIndex(where: { $0.id == itemID }) {
+                queueItems[index].state = .canceling
+                queueItems[index].lastErrorMessage = nil
             }
-            queueItems.removeAll { $0.id == itemID }
-            queuedJobsByID[itemID] = nil
-            persistedJobRecords[itemID] = nil
-            runSnapshotsByJobID[itemID] = nil
-            persistAllSnapshots()
-            stopQueueAfterCurrent = false
-            isQueuePaused = false
-            settingsStore.model.pauseQueueAfterCurrent = false
-            isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
-            startNextQueuedJobIfNeeded()
+            runner.cancel()
             return
         }
+
         persistQueueMutation(action: "remove-item") {
-            try queueScheduler?.markCanceled(jobID: itemID)
+            try queueScheduler?.remove(jobID: itemID)
         }
-        queueItems.removeAll { $0.id == itemID }
-        queuedJobsByID[itemID] = nil
-        persistedJobRecords[itemID] = nil
-        runSnapshotsByJobID[itemID] = nil
-        persistAllSnapshots()
-        if activeQueueID == itemID {
-            activeQueueID = nil
-        }
-        isQueueRunning = queueItems.contains(where: { $0.state == .queued || $0.state == .running || $0.state == .canceling })
+        purgeQueueItem(itemID)
+        refreshQueueRunningState()
         if !isQueueRunning {
             stopQueueAfterCurrent = false
             isQueuePaused = false
@@ -1309,10 +1359,61 @@ final class AppViewModel: ObservableObject {
         return dir.appendingPathComponent("yt-dlp.log")
     }
 
+    private func logFileURL(forJobID jobID: UUID) -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = appSupport
+            .appendingPathComponent("YTDownloaderBar", isDirectory: true)
+            .appendingPathComponent("logs", isDirectory: true)
+            .appendingPathComponent(jobID.uuidString, isDirectory: true)
+        return dir.appendingPathComponent("yt-dlp.log")
+    }
+
+    private func latestRunLogURL() -> URL? {
+        if let currentJob {
+            let currentURL = logFileURL(for: currentJob)
+            if FileManager.default.fileExists(atPath: currentURL.path) {
+                return currentURL
+            }
+        }
+
+        if let activeQueueID {
+            let activeURL = logFileURL(forJobID: activeQueueID)
+            if FileManager.default.fileExists(atPath: activeURL.path) {
+                return activeURL
+            }
+        }
+
+        let queueCandidates = queueItems
+            .sorted(by: { $0.createdAt > $1.createdAt })
+            .map(\.id)
+        for jobID in queueCandidates {
+            let url = logFileURL(forJobID: jobID)
+            if FileManager.default.fileExists(atPath: url.path) {
+                return url
+            }
+        }
+
+        for entry in historyEntries {
+            let url = logFileURL(forJobID: entry.id)
+            if FileManager.default.fileExists(atPath: url.path) {
+                return url
+            }
+        }
+
+        return nil
+    }
+
+    var hasRunLogAvailable: Bool {
+        latestRunLogURL() != nil
+    }
+
     func viewLog() {
-        let job = currentJob ?? DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
-        let url = logFileURL(for: job)
-        NSWorkspace.shared.open(url)
+        guard let runLogURL = latestRunLogURL() else {
+            lastErrorMessage = "No run log is available yet."
+            lastErrorCategory = .unknown
+            return
+        }
+        NSWorkspace.shared.open(runLogURL)
     }
 
     func viewInstallLog() {
@@ -1327,7 +1428,7 @@ final class AppViewModel: ObservableObject {
     @discardableResult
     func exportSupportBundle() -> URL? {
         do {
-            let runLogURL = currentJob.map(logFileURL(for:))
+            let runLogURL = latestRunLogURL()
             let request = SupportBundleRequest(
                 debugInfoPayload: debugInfoPayload(),
                 installLogURL: installLogURL(),
@@ -1437,11 +1538,13 @@ final class AppViewModel: ObservableObject {
                 pendingEngineRelease = nil
                 pendingEngineChannel = nil
                 if let refreshedETag {
-                    try? jobStore?.upsertEngineUpdateState(
-                        channel: selectedChannel,
-                        version: engineVersion,
-                        etag: refreshedETag
-                    )
+                    persistJobStoreMutation(action: "engine-upsert-check") {
+                        try jobStore?.upsertEngineUpdateState(
+                            channel: selectedChannel,
+                            version: engineVersion,
+                            etag: refreshedETag
+                        )
+                    }
                 }
                 engineUpdateStatus = "Engine is up to date"
             case .updateAvailable(let descriptor):
@@ -1495,11 +1598,13 @@ final class AppViewModel: ObservableObject {
             pendingEngineChannel = nil
             engineVersion = release.version
             engineUpdateStatus = "Engine updated to \(release.version)"
-            try? jobStore?.upsertEngineUpdateState(
-                channel: pendingChannel,
-                version: release.version,
-                etag: release.etag
-            )
+            persistJobStoreMutation(action: "engine-upsert-apply") {
+                try jobStore?.upsertEngineUpdateState(
+                    channel: pendingChannel,
+                    version: release.version,
+                    etag: release.etag
+                )
+            }
         } catch EngineUpdateError.manifestUnconfigured(let channel) {
             incrementTelemetryCounterIfEnabled(named: "engine_update_failure")
             engineUpdateConfigured = false
@@ -1555,13 +1660,23 @@ final class AppViewModel: ObservableObject {
     }
 
     private func restorePersistedQueue() {
-        guard let stored = try? jobStore?.fetchPendingJobs() else { return }
+        guard let jobStore else { return }
+        let stored: [PersistedDownloadJob]
+        do {
+            stored = try jobStore.fetchPendingJobs()
+        } catch {
+            lastErrorMessage = "Queue persistence failed (restore-load): \(error.localizedDescription)"
+            lastErrorCategory = .disk
+            return
+        }
         var restoredItems: [QueueItem] = []
         for item in stored {
             var restoredJob = item.job
             if isLegacyRedactedPersistedJob(restoredJob) {
                 let restoreMessage = "Job cannot be resumed from redacted payload. Requeue the original URL."
-                try? jobStore?.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                persistJobStoreMutation(action: "restore-redacted") {
+                    try jobStore.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                }
                 restoredItems.append(
                     QueueItem(
                         id: restoredJob.id,
@@ -1577,7 +1692,9 @@ final class AppViewModel: ObservableObject {
             }
             if restoredJob.redactedSecretsForPersistence == true {
                 let restoreMessage = "Job cannot resume because sensitive credentials were excluded from persistence. Requeue and re-enter credentials."
-                try? jobStore?.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                persistJobStoreMutation(action: "restore-redacted-secrets") {
+                    try jobStore.updateState(jobID: restoredJob.id, state: .failed, lastError: restoreMessage)
+                }
                 restoredItems.append(
                     QueueItem(
                         id: restoredJob.id,
@@ -1594,7 +1711,9 @@ final class AppViewModel: ObservableObject {
             let queueState = mapLifecycleStateToQueueItemState(item.state)
             if queueState == .queued && item.state != .queued {
                 restoredJob.lifecycleState = .queued
-                try? jobStore?.updateState(jobID: restoredJob.id, state: .queued, lastError: nil)
+                persistJobStoreMutation(action: "restore-requeue") {
+                    try jobStore.updateState(jobID: restoredJob.id, state: .queued, lastError: nil)
+                }
             }
             queuedJobsByID[restoredJob.id] = restoredJob
             let queueItem = QueueItem(
@@ -1682,21 +1801,33 @@ final class AppViewModel: ObservableObject {
         return dir.appendingPathComponent("install.log")
     }
 
-    private func enqueue(urls: [String], tools: ToolPaths, autoStart: Bool) {
+    private func enqueue(urls: [String], tools: ToolPaths, autoStart: Bool, source: DownloadStartSource) {
         var queuedAny = false
+        var skippedDuplicates = 0
         for url in urls {
-            let incomingKey = URLParser.duplicateKey(for: url)
+            let incomingKey = URLParser.canonicalURLKey(for: url)
             let alreadyQueued = queueItems.contains {
-                URLParser.duplicateKey(for: $0.url) == incomingKey &&
-                ($0.state == .queued || $0.state == .running || $0.state == .canceling || $0.state == .paused)
+                URLParser.canonicalURLKey(for: $0.url) == incomingKey &&
+                ($0.state == .queued || $0.state == .running || $0.state == .canceling || $0.state == .paused || $0.state == .success)
             }
-            if alreadyQueued {
+            if alreadyQueued, source != .historyRerun {
+                skippedDuplicates += 1
                 continue
             }
-            if preflightSnapshot(for: url)?.isPlaylistDetected == true && settingsStore.model.playlistMode == .single {
-                settingsStore.model.playlistMode = .full
+            let snapshot = preflightSnapshot(for: url)
+            let playlistDetected = snapshot?.isPlaylistDetected ?? urlLooksLikePlaylist(url)
+            var effectiveSettings = settingsStore.model
+            if playlistDetected {
+                if effectiveSettings.playlistMode == .single {
+                    effectiveSettings.playlistMode = .full
+                    settingsStore.model.playlistMode = .full
+                }
+            } else if effectiveSettings.playlistMode != .single {
+                effectiveSettings.playlistMode = .single
+                effectiveSettings.playlistStart = nil
+                effectiveSettings.playlistEnd = nil
             }
-            let job = JobFactory.makeJob(urls: [url], settings: settingsStore.model)
+            let job = JobFactory.makeJob(urls: [url], settings: effectiveSettings)
             do {
                 try FileManager.default.createDirectory(atPath: job.outputFolder, withIntermediateDirectories: true)
             } catch {
@@ -1731,8 +1862,33 @@ final class AppViewModel: ObservableObject {
                 )
             )
             seedPersistenceRecord(for: mutableJob)
-            try? queueScheduler?.enqueue(mutableJob)
+            let commandSummary = makeCommandSummary(job: mutableJob, tools: tools)
+            commandSummaryByJobID[mutableJob.id] = commandSummary
+            if var record = persistedJobRecords[mutableJob.id] {
+                record.commandSummary = commandSummary
+                persistedJobRecords[mutableJob.id] = record
+            }
+            do {
+                try queueScheduler?.enqueue(mutableJob)
+            } catch {
+                let message = "Queue persistence failed (enqueue-item): \(error.localizedDescription)"
+                lastErrorMessage = message
+                lastErrorCategory = .disk
+                queueItems.removeAll { $0.id == mutableJob.id }
+                queuedJobsByID[mutableJob.id] = nil
+                persistedJobRecords[mutableJob.id] = nil
+                runSnapshotsByJobID[mutableJob.id] = nil
+                commandSummaryByJobID[mutableJob.id] = nil
+                finalFilePathByJobID[mutableJob.id] = nil
+                persistAllSnapshots()
+                continue
+            }
             queuedAny = true
+        }
+        if skippedDuplicates > 0 {
+            pendingInteractionEvent = .showMissingDependency(
+                message: "Already in queue/completed. Use Redownload for explicit rerun."
+            )
         }
         if queuedAny {
             if autoStart {
@@ -1760,6 +1916,36 @@ final class AppViewModel: ObservableObject {
                 self.persistLifecyclePhaseIfNeeded(phase)
             }
             .store(in: &cancellables)
+    }
+
+    private func bindRunnerEventStream() {
+        runner.eventObserver = { [weak self] event in
+            DispatchQueue.main.async {
+                self?.handleRunnerEvent(event)
+            }
+        }
+    }
+
+    private func handleRunnerEvent(_ event: ProgressEvent) {
+        guard let activeQueueID else { return }
+        switch event {
+        case .download(let payload):
+            guard var record = persistedJobRecords[activeQueueID] else { return }
+            if let snapshot = parseProgressSnapshot(from: payload.rawLine, fallback: record.lastProgress) {
+                record.lastProgress = snapshot
+                persistedJobRecords[activeQueueID] = record
+            }
+        case .metadata(let metadata):
+            guard let finalPath = parseAfterMovePath(from: metadata) else { return }
+            finalFilePathByJobID[activeQueueID] = finalPath
+            if var record = persistedJobRecords[activeQueueID] {
+                record.finalFilePath = finalPath
+                record.expectedFileName = URL(fileURLWithPath: finalPath).lastPathComponent
+                persistedJobRecords[activeQueueID] = record
+            }
+        case .postProcess, .raw:
+            break
+        }
     }
 
     private func bindSettingsState() {
@@ -1840,7 +2026,9 @@ final class AppViewModel: ObservableObject {
         guard phase == .postProcessing else { return }
         guard !hasPersistedPostProcessingForActiveJob else { return }
         guard let activeQueueID else { return }
-        try? queueScheduler?.markPostProcessing(jobID: activeQueueID)
+        persistQueueMutation(action: "mark-postprocessing") {
+            try queueScheduler?.markPostProcessing(jobID: activeQueueID)
+        }
         hasPersistedPostProcessingForActiveJob = true
     }
 
@@ -1849,6 +2037,16 @@ final class AppViewModel: ObservableObject {
             try mutation()
         } catch {
             let message = "Queue persistence failed (\(action)): \(error.localizedDescription)"
+            lastErrorMessage = message
+            lastErrorCategory = .disk
+        }
+    }
+
+    private func persistJobStoreMutation(action: String, _ mutation: () throws -> Void) {
+        do {
+            try mutation()
+        } catch {
+            let message = "Storage persistence failed (\(action)): \(error.localizedDescription)"
             lastErrorMessage = message
             lastErrorCategory = .disk
         }
@@ -1902,10 +2100,12 @@ final class AppViewModel: ObservableObject {
             activeQueueID = nil
             return
         }
-        try? queueScheduler?.incrementAttempt(jobID: queueItemID)
-        try? queueScheduler?.markFetchingInfo(jobID: queueItemID)
-        try? queueScheduler?.markPreparing(jobID: queueItemID)
-        try? queueScheduler?.markDownloading(jobID: queueItemID)
+        persistQueueMutation(action: "begin-run-attempt") {
+            try queueScheduler?.incrementAttempt(jobID: queueItemID)
+            try queueScheduler?.markFetchingInfo(jobID: queueItemID)
+            try queueScheduler?.markPreparing(jobID: queueItemID)
+            try queueScheduler?.markDownloading(jobID: queueItemID)
+        }
 
         currentJob = job
         recentJobs.append(job)
@@ -1945,6 +2145,18 @@ final class AppViewModel: ObservableObject {
             startNextQueuedJobIfNeeded()
         }
 
+        if removedQueueIDs.contains(id) {
+            if pendingRemovalQueueIDs.contains(id) {
+                persistQueueMutation(action: "remove-active-item") {
+                    try queueScheduler?.remove(jobID: id)
+                }
+            }
+            pendingRemovalQueueIDs.remove(id)
+            removedQueueIDs.remove(id)
+            purgeQueueItem(id)
+            return
+        }
+
         guard let index = queueItems.firstIndex(where: { $0.id == id }) else { return }
         var historyState: DownloadJobLifecycleState = .failed
         var historyErrorMessage: String?
@@ -1955,13 +2167,17 @@ final class AppViewModel: ObservableObject {
             queueItems[index].lastErrorMessage = nil
             lastErrorMessage = nil
             lastErrorCategory = nil
-            try? queueScheduler?.markCompleted(jobID: id)
+            persistQueueMutation(action: "mark-completed") {
+                try queueScheduler?.markCompleted(jobID: id)
+            }
             cleanupTemporaryArtifacts(for: id)
             if job.openFolderWhenDone {
                 NSWorkspace.shared.open(URL(fileURLWithPath: job.outputFolder))
             }
             DownloadNotificationService.shared.notifySuccess(outputFolder: job.outputFolder, logPath: logURL.path)
-            let finalPath = finalFilePathFromLog(logURL)
+            let finalPath = finalFilePathByJobID[id] ??
+                persistedJobRecords[id]?.finalFilePath ??
+                finalFilePathFromLog(logURL)
             if settingsStore.model.showCompletionDialog, let finalPath {
                 showCompletionDialog(path: finalPath)
             }
@@ -1969,6 +2185,9 @@ final class AppViewModel: ObservableObject {
                 var updated = existingRecord
                 updated.finalFilePath = finalPath ?? existingRecord.finalFilePath
                 updated.expectedFileName = (finalPath ?? existingRecord.finalFilePath).map { URL(fileURLWithPath: $0).lastPathComponent }
+                if updated.commandSummary == nil {
+                    updated.commandSummary = commandSummaryByJobID[id]
+                }
                 persistedJobRecords[id] = updated
             }
             runSnapshotsByJobID[id] = DownloadJobRunSnapshot(
@@ -1998,7 +2217,9 @@ final class AppViewModel: ObservableObject {
                     exitCode: nsError.code == 0 ? 3 : Int32(nsError.code),
                     wasUserPaused: true
                 )
-                try? queueScheduler?.markQueuedIfAvailable(jobID: id)
+                persistQueueMutation(action: "mark-queued-after-pause") {
+                    try queueScheduler?.markQueuedIfAvailable(jobID: id)
+                }
                 historyState = .canceled
                 historyErrorMessage = nil
                 persistSnapshot(for: id)
@@ -2010,7 +2231,9 @@ final class AppViewModel: ObservableObject {
                 queueItems[index].lastErrorMessage = nil
                 lastErrorMessage = nil
                 lastErrorCategory = nil
-                try? queueScheduler?.markCanceled(jobID: id)
+                persistQueueMutation(action: "mark-canceled") {
+                    try queueScheduler?.markCanceled(jobID: id)
+                }
                 runSnapshotsByJobID[id] = DownloadJobRunSnapshot(
                     startedAt: runSnapshotsByJobID[id]?.startedAt,
                     endedAt: nowProvider(),
@@ -2037,7 +2260,9 @@ final class AppViewModel: ObservableObject {
                 queueItems[index].lastErrorMessage = "Network throttling detected. Retrying with fewer connections."
                 lastErrorMessage = queueItems[index].lastErrorMessage
                 lastErrorCategory = .network
-                try? queueScheduler?.markQueuedIfAvailable(jobID: id)
+                persistQueueMutation(action: "mark-queued-after-retry") {
+                    try queueScheduler?.markQueuedIfAvailable(jobID: id)
+                }
                 runSnapshotsByJobID[id] = DownloadJobRunSnapshot(
                     startedAt: runSnapshotsByJobID[id]?.startedAt,
                     endedAt: nowProvider(),
@@ -2052,7 +2277,9 @@ final class AppViewModel: ObservableObject {
             queueItems[index].lastErrorMessage = error.localizedDescription
             lastErrorMessage = error.localizedDescription
             lastErrorCategory = category
-            try? queueScheduler?.markFailed(jobID: id, message: error.localizedDescription)
+            persistQueueMutation(action: "mark-failed") {
+                try queueScheduler?.markFailed(jobID: id, message: error.localizedDescription)
+            }
             cleanupTemporaryArtifacts(for: id)
             DownloadNotificationService.shared.notifyFailure(message: error.localizedDescription, logPath: logURL.path)
             runSnapshotsByJobID[id] = DownloadJobRunSnapshot(
@@ -2072,6 +2299,16 @@ final class AppViewModel: ObservableObject {
             errorMessage: historyErrorMessage,
             logURL: logURL
         )
+    }
+
+    private func purgeQueueItem(_ itemID: UUID) {
+        queueItems.removeAll { $0.id == itemID }
+        queuedJobsByID[itemID] = nil
+        persistedJobRecords[itemID] = nil
+        runSnapshotsByJobID[itemID] = nil
+        commandSummaryByJobID[itemID] = nil
+        finalFilePathByJobID[itemID] = nil
+        persistAllSnapshots()
     }
 
     private func categorizeError(error: Error, lastLine: String) -> DownloadErrorCategory {
@@ -2201,31 +2438,44 @@ final class AppViewModel: ObservableObject {
         errorMessage: String?,
         logURL: URL
     ) {
+        let finishedAt = nowProvider()
+        let runSnapshot = runSnapshotsByJobID[job.id]
+        let startedAt = runSnapshot?.startedAt ?? job.createdAt
+        let endedAt = runSnapshot?.endedAt ?? finishedAt
+        let finalPath = persistedJobRecords[job.id]?.finalFilePath ??
+            finalFilePathByJobID[job.id] ??
+            finalFilePathFromLog(logURL)
+        let commandSummary = persistedJobRecords[job.id]?.commandSummary ??
+            commandSummaryByJobID[job.id] ??
+            commandSummaryFromLog(logURL)
         let entry = DownloadHistoryEntry(
             id: job.id,
             createdAt: job.createdAt,
-            finishedAt: nowProvider(),
+            finishedAt: finishedAt,
             sourceURL: job.urls.first ?? "",
             outputFolder: job.outputFolder,
-            finalFilePath: finalFilePathFromLog(logURL),
+            finalFilePath: finalPath,
             lifecycleState: state,
             errorMessage: errorMessage,
-            commandSummary: commandSummaryFromLog(logURL),
-            durationSeconds: nil,
-            fileSizeBytes: nil
+            commandSummary: commandSummary,
+            durationSeconds: max(0, endedAt.timeIntervalSince(startedAt)),
+            fileSizeBytes: fileSizeBytes(atPath: finalPath)
         )
-        historyStore.append(entry)
+        if !historyStore.append(entry) {
+            lastErrorMessage = "History persistence failed (append)."
+            lastErrorCategory = .disk
+        }
+        finalFilePathByJobID[job.id] = nil
+        commandSummaryByJobID[job.id] = nil
         refreshHistory()
     }
 
     private func finalFilePathFromLog(_ logURL: URL) -> String? {
         guard let text = try? String(contentsOf: logURL, encoding: .utf8) else { return nil }
-        let marker = "after_move:FILE="
         for line in text.split(separator: "\n", omittingEmptySubsequences: false).reversed() {
-            let value = String(line)
-            guard value.hasPrefix(marker) else { continue }
-            let path = String(value.dropFirst(marker.count)).trimmingCharacters(in: .whitespacesAndNewlines)
-            return path.isEmpty ? nil : path
+            if let parsed = parseAfterMovePath(from: String(line)) {
+                return parsed
+            }
         }
         return nil
     }
@@ -2236,6 +2486,32 @@ final class AppViewModel: ObservableObject {
             let value = String(line)
             guard value.hasPrefix("Command: ") else { continue }
             return sanitizeSensitiveText(String(value.dropFirst("Command: ".count)))
+        }
+        return nil
+    }
+
+    private func makeCommandSummary(job: DownloadJob, tools: ToolPaths) -> String {
+        let builder = CommandBuilder()
+        let plan = builder.build(job: job, tools: tools)
+        let command = "yt-dlp \(plan.args.joined(separator: " ")) -- \(job.urls.joined(separator: " "))"
+        return sanitizeSensitiveText(command)
+    }
+
+    private func parseAfterMovePath(from metadataLine: String) -> String? {
+        let marker = "after_move:FILE="
+        guard metadataLine.hasPrefix(marker) else { return nil }
+        let path = String(metadataLine.dropFirst(marker.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return path.isEmpty ? nil : path
+    }
+
+    private func fileSizeBytes(atPath path: String?) -> Int64? {
+        guard let path, !path.isEmpty else { return nil }
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
+        if let number = attributes[.size] as? NSNumber {
+            return number.int64Value
+        }
+        if let value = attributes[.size] as? Int64 {
+            return value
         }
         return nil
     }
@@ -2537,6 +2813,10 @@ extension AppViewModel {
             : (progressSnapshot?.percent ?? record.lastProgress?.percent ?? 0)
         let downloadedBytes = progressSnapshot?.downloadedBytes ?? record.lastProgress?.downloadedBytes ?? 0
         let totalBytes = progressSnapshot?.totalBytes ?? record.lastProgress?.totalBytes ?? 0
+        let onDiskSize = fileSizeBytes(atPath: record.finalFilePath) ?? 0
+        let resolvedTotalBytes = max(totalBytes, onDiskSize)
+        let resolvedDownloadedBytes = max(downloadedBytes, onDiskSize)
+        let resolvedPercent = queueItem.state == .success && resolvedTotalBytes > 0 ? 100 : effectivePercent
         let speedBps = progressSnapshot?.speedBps ?? record.lastProgress?.speedBps ?? 0
         let etaSec = progressSnapshot?.etaSec ?? record.lastProgress?.etaSec
         let fileName = record.expectedFileName ??
@@ -2546,20 +2826,20 @@ extension AppViewModel {
         let stateText = queueStateTitle(queueItem.state)
         let resumable = isJobResumable(jobID: itemID)
         let connectionsCount = max(1, record.connectionsCount)
-        let segments = segmentLevels(for: effectivePercent, state: queueItem.state, connectionsCount: connectionsCount)
-        let rows = connectionRows(for: queueItem.state, connectionsCount: connectionsCount, percent: effectivePercent)
+        let segments = segmentLevels(for: resolvedPercent, state: queueItem.state, connectionsCount: connectionsCount)
+        let rows = connectionRows(for: queueItem.state, connectionsCount: connectionsCount, percent: resolvedPercent)
         let pauseOrResumeLabel: String = queueItem.state == .paused ? "Resume" : "Pause"
 
         return DownloadDetailsViewModel(
             jobID: itemID,
-            title: detailsWindowTitle(state: queueItem.state, percent: effectivePercent, fileName: fileName),
+            title: detailsWindowTitle(state: queueItem.state, percent: resolvedPercent, fileName: fileName),
             status: stateText,
-            percent: effectivePercent,
-            downloadedBytes: downloadedBytes,
-            totalBytes: totalBytes,
+            percent: resolvedPercent,
+            downloadedBytes: resolvedDownloadedBytes,
+            totalBytes: resolvedTotalBytes,
             speedBps: speedBps,
             etaSec: etaSec,
-            fileSizeDisplay: readableByteCount(totalBytes),
+            fileSizeDisplay: readableByteCount(resolvedTotalBytes),
             fileName: fileName,
             finalFilePath: record.finalFilePath,
             sourceURL: queueItem.url,
@@ -2620,8 +2900,10 @@ extension AppViewModel {
         if preflightSnapshot(for: record.url)?.isLive == true {
             return false
         }
-        let discovered = discoverPartialPaths(jobID: jobID)
-        let hasExistingPartial = (record.partialPaths + discovered)
+        let hasStarted = record.lastRun.startedAt != nil
+        let discovered = discoverPartialPaths(jobID: jobID, includeOutputFolder: hasStarted)
+        let knownPartialPaths = hasStarted ? record.partialPaths : []
+        let hasExistingPartial = (knownPartialPaths + discovered)
             .contains { FileManager.default.fileExists(atPath: $0) }
         if !hasExistingPartial {
             return false
@@ -2743,20 +3025,12 @@ extension AppViewModel {
             return fallback
         }
         let payload = String(rawLine.dropFirst("download:".count))
-        let fields = payload.split(separator: ":")
-        var values: [String: String] = [:]
-        for field in fields {
-            guard let separator = field.firstIndex(of: "=") else { continue }
-            let key = String(field[..<separator])
-            let value = String(field[field.index(after: separator)...])
-            values[key] = value
-        }
-        let percentString = (values["pc"] ?? "").replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
-        let percent = Double(percentString) ?? fallback?.percent ?? 0
-        let downloaded = Int64(values["dl"] ?? "") ?? fallback?.downloadedBytes ?? 0
-        let total = Int64(values["tot"] ?? "") ?? fallback?.totalBytes ?? 0
-        let speed = Int64(values["spd"] ?? "") ?? fallback?.speedBps ?? 0
-        let eta = Int(values["eta"] ?? "") ?? fallback?.etaSec
+        let values = parseDownloadProgressFields(from: payload)
+        let percent = parsePercent(values["pc"] ?? values["_percent_str"] ?? values["percent"]) ?? fallback?.percent ?? 0
+        let downloaded = parseInt64Value(values["dl"] ?? values["downloaded_bytes"] ?? values["downloaded"]) ?? fallback?.downloadedBytes ?? 0
+        let total = parseInt64Value(values["tot"] ?? values["total_bytes"] ?? values["total"]) ?? fallback?.totalBytes ?? 0
+        let speed = parseSpeedBps(values["spd"] ?? values["speed"] ?? values["_speed_str"]) ?? fallback?.speedBps ?? 0
+        let eta = parseETASeconds(values["eta"] ?? values["_eta_str"]) ?? fallback?.etaSec
         return DownloadJobProgressSnapshot(
             percent: percent,
             downloadedBytes: downloaded,
@@ -2765,6 +3039,105 @@ extension AppViewModel {
             etaSec: eta,
             updatedAt: nowProvider()
         )
+    }
+
+    private func parseDownloadProgressFields(from payload: String) -> [String: String] {
+        let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("{"),
+           let data = trimmed.data(using: .utf8),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            var mapped: [String: String] = [:]
+            for (key, value) in json {
+                if let string = value as? String {
+                    mapped[key] = string
+                } else if let number = value as? NSNumber {
+                    mapped[key] = number.stringValue
+                } else {
+                    mapped[key] = "\(value)"
+                }
+            }
+            return mapped
+        }
+
+        var fields: [String: String] = [:]
+        for token in payload.split(separator: ":") {
+            guard let separator = token.firstIndex(of: "=") else { continue }
+            let key = String(token[..<separator])
+            let value = String(token[token.index(after: separator)...])
+            fields[key] = value
+        }
+        return fields
+    }
+
+    private func parsePercent(_ raw: String?) -> Double? {
+        guard let raw else { return nil }
+        let normalized = raw.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return Double(normalized)
+    }
+
+    private func parseInt64Value(_ raw: String?) -> Int64? {
+        guard let raw else { return nil }
+        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let integer = Int64(normalized) {
+            return integer
+        }
+        if let floating = Double(normalized) {
+            return Int64(floating)
+        }
+        return nil
+    }
+
+    private func parseETASeconds(_ raw: String?) -> Int? {
+        guard let raw else { return nil }
+        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let seconds = Int(normalized) {
+            return max(0, seconds)
+        }
+
+        let components = normalized.split(separator: ":")
+        guard components.count == 2 || components.count == 3 else { return nil }
+        let values = components.compactMap { Int($0) }
+        guard values.count == components.count else { return nil }
+        if values.count == 2 {
+            return max(0, values[0] * 60 + values[1])
+        }
+        return max(0, values[0] * 3600 + values[1] * 60 + values[2])
+    }
+
+    private func parseSpeedBps(_ raw: String?) -> Int64? {
+        guard let raw else { return nil }
+        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.isEmpty {
+            return nil
+        }
+        if let direct = Int64(normalized) {
+            return max(0, direct)
+        }
+        if let directDouble = Double(normalized) {
+            return max(0, Int64(directDouble))
+        }
+
+        let compact = normalized.replacingOccurrences(of: " ", with: "").lowercased()
+        guard compact.hasSuffix("/s") else { return nil }
+        let suffixRemoved = String(compact.dropLast(2))
+        guard let unitStart = suffixRemoved.firstIndex(where: { $0.isLetter }) else { return nil }
+        let valuePart = String(suffixRemoved[..<unitStart])
+        let unitPart = String(suffixRemoved[unitStart...])
+        guard let value = Double(valuePart), value >= 0 else { return nil }
+
+        let multipliers: [String: Double] = [
+            "b": 1,
+            "kb": 1_000,
+            "mb": 1_000_000,
+            "gb": 1_000_000_000,
+            "tb": 1_000_000_000_000,
+            "kib": 1_024,
+            "mib": 1_048_576,
+            "gib": 1_073_741_824,
+            "tib": 1_099_511_627_776
+        ]
+        guard let multiplier = multipliers[unitPart] else { return nil }
+        return Int64(value * multiplier)
     }
 
     private func makePersistenceRecord(job: DownloadJob, current: DownloadJobPersistenceRecord?) -> DownloadJobPersistenceRecord {
@@ -2810,6 +3183,7 @@ extension AppViewModel {
             outputFolder: job.outputFolder,
             outputTemplate: job.outputTemplate,
             finalFilePath: current?.finalFilePath,
+            commandSummary: current?.commandSummary ?? commandSummaryByJobID[job.id],
             expectedFileName: expectedFileName,
             overwritePolicy: job.outputConflictPolicy,
             safeFilenames: true,
@@ -2836,7 +3210,7 @@ extension AppViewModel {
         )
     }
 
-    private func discoverPartialPaths(jobID: UUID) -> [String] {
+    private func discoverPartialPaths(jobID: UUID, includeOutputFolder: Bool = true) -> [String] {
         let workingDirectory = tempArtifactsRootURL().appendingPathComponent(jobID.uuidString, isDirectory: true)
         var collected: [String] = []
         if let enumerator = FileManager.default.enumerator(at: workingDirectory, includingPropertiesForKeys: [.isRegularFileKey]) {
@@ -2847,7 +3221,8 @@ extension AppViewModel {
                 }
             }
         }
-        if let outputFolder = queueItems.first(where: { $0.id == jobID })?.outputFolder,
+        if includeOutputFolder,
+           let outputFolder = queueItems.first(where: { $0.id == jobID })?.outputFolder,
            let files = try? FileManager.default.contentsOfDirectory(atPath: outputFolder) {
             for name in files {
                 let lower = name.lowercased()
@@ -2888,7 +3263,8 @@ extension AppViewModel {
     private func proxySummary(for job: DownloadJob) -> String? {
         guard let type = job.proxyType, type != .none else { return nil }
         guard let host = job.proxyAddress, !host.isEmpty else { return nil }
-        let port = (job.proxyPort ?? 0) > 0 ? ":\(job.proxyPort!)" : ""
+        let portValue = job.proxyPort ?? 0
+        let port = portValue > 0 ? ":\(portValue)" : ""
         return "\(type.rawValue)://\(host)\(port)"
     }
 

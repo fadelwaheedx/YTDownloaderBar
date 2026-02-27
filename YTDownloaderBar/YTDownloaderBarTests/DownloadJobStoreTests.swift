@@ -100,4 +100,38 @@ final class DownloadJobStoreTests: XCTestCase {
         XCTAssertEqual(saved.proxyPassword, "")
         XCTAssertEqual(saved.redactedSecretsForPersistence, true)
     }
+
+    func testDeleteRemovesJobAttemptsAndEvents() throws {
+        let store = try makeStore()
+        let job = DownloadJob(
+            id: UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!,
+            createdAt: Date(timeIntervalSince1970: 1),
+            urls: ["https://example.com/video"]
+        )
+        try store.enqueue(job)
+        try store.incrementAttempt(jobID: job.id)
+        try store.updateState(jobID: job.id, state: .failed, lastError: "network")
+
+        try store.delete(jobID: job.id)
+        try store.enqueue(job)
+
+        let pending = try store.fetchPendingJobs()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending[0].job.id, job.id)
+        XCTAssertEqual(pending[0].attemptCount, 0)
+        XCTAssertNil(pending[0].lastError)
+    }
+
+    func testDeleteCompletedJobDoesNotRequireStateTransition() throws {
+        let store = try makeStore()
+        let job = DownloadJob(urls: ["https://example.com/video"])
+        try store.enqueue(job)
+        try store.updateState(jobID: job.id, state: .preparing, lastError: nil)
+        try store.updateState(jobID: job.id, state: .downloading, lastError: nil)
+        try store.updateState(jobID: job.id, state: .postprocessing, lastError: nil)
+        try store.updateState(jobID: job.id, state: .completed, lastError: nil)
+
+        XCTAssertNoThrow(try store.delete(jobID: job.id))
+        XCTAssertTrue(try store.fetchPendingJobs().isEmpty)
+    }
 }

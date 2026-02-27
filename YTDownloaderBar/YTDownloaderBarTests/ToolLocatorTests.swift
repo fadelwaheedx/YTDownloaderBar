@@ -84,6 +84,24 @@ final class ToolLocatorTests: XCTestCase {
         XCTAssertEqual(scan.aria2c?.path, "/usr/bin/true")
     }
 
+    func testScanUsesRealDiscoveryWhenUITestRealRunArgumentPresent() {
+        let expected: [String: URL] = [
+            "yt-dlp": URL(fileURLWithPath: "/tmp/fake/yt-dlp"),
+            "ffmpeg": URL(fileURLWithPath: "/tmp/fake/ffmpeg"),
+            "aria2c": URL(fileURLWithPath: "/tmp/fake/aria2c"),
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in expected[name] },
+            preferredPathsOverride: noPreferredPaths,
+            argumentsProvider: { ["--uitest", "--uitest-real-run"] }
+        )
+        let scan = locator.scan()
+
+        XCTAssertEqual(scan.ytDlp, expected["yt-dlp"])
+        XCTAssertEqual(scan.ffmpeg, expected["ffmpeg"])
+        XCTAssertEqual(scan.aria2c, expected["aria2c"])
+    }
+
     func testScanReturnsNoToolsWhenUITestMissingToolsArgumentPresent() {
         let locator = ToolLocator(argumentsProvider: { ["--uitest-missing-tools"] })
         let scan = locator.scan()
@@ -143,6 +161,35 @@ final class ToolLocatorTests: XCTestCase {
         XCTAssertEqual(scan.bun?.path, "/usr/bin/true")
         XCTAssertEqual(scan.quickJS?.path, "/usr/bin/true")
         XCTAssertEqual(scan.aria2c?.path, "/usr/bin/true")
+    }
+
+    func testScanRecommendedDependenciesUsesRealDiscoveryWhenUITestRealRunArgumentPresent() {
+        let expected: [String: URL] = [
+            "yt-dlp": URL(fileURLWithPath: "/tmp/fake/yt-dlp"),
+            "ffmpeg": URL(fileURLWithPath: "/tmp/fake/ffmpeg"),
+            "aria2c": URL(fileURLWithPath: "/tmp/fake/aria2c"),
+            "ffprobe": URL(fileURLWithPath: "/tmp/fake/ffprobe"),
+            "yt-dlp-ejs": URL(fileURLWithPath: "/tmp/fake/yt-dlp-ejs"),
+            "deno": URL(fileURLWithPath: "/tmp/fake/deno"),
+            "node": URL(fileURLWithPath: "/tmp/fake/node"),
+            "bun": URL(fileURLWithPath: "/tmp/fake/bun"),
+            "qjs": URL(fileURLWithPath: "/tmp/fake/qjs"),
+        ]
+        let locator = ToolLocator(
+            whichOverride: { name in expected[name] },
+            preferredPathsOverride: noPreferredPaths,
+            argumentsProvider: { ["--uitest", "--uitest-real-run"] }
+        )
+        let scan = locator.scanYtDlpRecommendedDependencies()
+
+        XCTAssertEqual(scan.ffmpeg, expected["ffmpeg"])
+        XCTAssertEqual(scan.ffprobe, expected["ffprobe"])
+        XCTAssertEqual(scan.ytDlpEjs, expected["yt-dlp-ejs"])
+        XCTAssertEqual(scan.deno, expected["deno"])
+        XCTAssertEqual(scan.node, expected["node"])
+        XCTAssertEqual(scan.bun, expected["bun"])
+        XCTAssertEqual(scan.quickJS, expected["qjs"])
+        XCTAssertEqual(scan.aria2c, expected["aria2c"])
     }
 
     func testScanRecommendedDependenciesUsesNormalDiscoveryBranch() {

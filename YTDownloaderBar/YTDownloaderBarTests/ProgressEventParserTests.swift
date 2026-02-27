@@ -111,7 +111,7 @@ final class ProgressEventParserTests: XCTestCase {
         guard case .metadata(let value) = events[0] else {
             return XCTFail("Expected metadata payload")
         }
-        XCTAssertEqual(value, "مرحبا")
+        XCTAssertEqual(value, "meta:مرحبا")
     }
 
     func testAppendDataSkipsInvalidUTF8UntilDelimiter() {

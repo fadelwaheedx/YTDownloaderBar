@@ -124,6 +124,27 @@ final class SitePreflightServiceTests: XCTestCase {
         XCTAssertFalse(snapshot.authLikelyRequired)
     }
 
+    func testProbeUsesStdoutJSONWhenStderrContainsNoise() async {
+        let service = SitePreflightService()
+        let fixture = makeProbeFixture(
+            """
+            #!/bin/bash
+            echo "WARNING: noisy stderr line" 1>&2
+            echo '{"extractor":"youtube","extractor_key":"Youtube","webpage_url_domain":"www.youtube.com","formats":[{"vcodec":"avc1","acodec":"mp4a.40.2"}]}'
+            """
+        )
+
+        let snapshot = await service.probe(
+            url: "https://www.youtube.com/watch?v=abc123",
+            ytDlpURL: fixture
+        )
+
+        XCTAssertEqual(snapshot.confidence, .high)
+        XCTAssertEqual(snapshot.domain, "www.youtube.com")
+        XCTAssertEqual(snapshot.extractorKey, "Youtube")
+        XCTAssertTrue(snapshot.hasFormats)
+    }
+
     private func makeProbeFixture(_ script: String, file: StaticString = #filePath, line: UInt = #line) -> URL {
         let targetURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("yt-dlp-preflight-fixture-\(UUID().uuidString).sh")

@@ -127,4 +127,18 @@ final class URLParserTests: XCTestCase {
         )
         XCTAssertEqual(analysis.rows.map(\.state), [.valid, .invalid, .invalid, .invalid])
     }
+
+    func testCanonicalURLKeyStripsTrackingParams() {
+        let canonical = URLParser.canonicalURLKey(
+            for: "https://www.youtube.com/watch?v=0X-b60JjHU8&utm_source=telegram&si=abc123&feature=shared"
+        )
+        XCTAssertEqual(canonical, "https://www.youtube.com/watch?v=0X-b60JjHU8")
+    }
+
+    func testCanonicalURLKeyKeepsVideoAndPlaylistIdentifiers() {
+        let canonical = URLParser.canonicalURLKey(
+            for: "https://www.youtube.com/watch?list=PL123&v=abcDEF12&utm_campaign=test"
+        )
+        XCTAssertEqual(canonical, "https://www.youtube.com/watch?list=PL123&v=abcDEF12")
+    }
 }

@@ -58,7 +58,8 @@ final class DownloadHistoryStore {
         }
     }
 
-    func append(_ entry: DownloadHistoryEntry) {
+    @discardableResult
+    func append(_ entry: DownloadHistoryEntry) -> Bool {
         queue.sync {
             var items = loadUnlocked()
             items.removeAll { $0.id == entry.id }
@@ -66,11 +67,12 @@ final class DownloadHistoryStore {
             if items.count > maxItems {
                 items = Array(items.prefix(maxItems))
             }
-            persistUnlocked(items)
+            return persistUnlocked(items)
         }
     }
 
-    func clear() {
+    @discardableResult
+    func clear() -> Bool {
         queue.sync {
             persistUnlocked([])
         }
@@ -81,8 +83,13 @@ final class DownloadHistoryStore {
         return (try? decoder.decode([DownloadHistoryEntry].self, from: data)) ?? []
     }
 
-    private func persistUnlocked(_ entries: [DownloadHistoryEntry]) {
-        guard let data = try? encoder.encode(entries) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+    private func persistUnlocked(_ entries: [DownloadHistoryEntry]) -> Bool {
+        do {
+            let data = try encoder.encode(entries)
+            try data.write(to: fileURL, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 }

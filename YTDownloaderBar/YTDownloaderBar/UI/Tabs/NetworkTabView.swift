@@ -1,7 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct NetworkTabView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var showingCookiesFileImporter = false
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
@@ -24,11 +26,17 @@ struct NetworkTabView: View {
                 .accessibilityIdentifier("network-browser-name-field")
             }
             if settings.authMode.wrappedValue == .cookiesFile {
-                TextField("Cookies file path", text: Binding(
-                    get: { settings.cookiesFilePath.wrappedValue ?? "" },
-                    set: { settings.cookiesFilePath.wrappedValue = $0 }
-                ))
-                .accessibilityIdentifier("network-cookies-file-field")
+                HStack {
+                    TextField("Cookies file path", text: Binding(
+                        get: { settings.cookiesFilePath.wrappedValue ?? "" },
+                        set: { settings.cookiesFilePath.wrappedValue = $0.isEmpty ? nil : $0 }
+                    ))
+                    .accessibilityIdentifier("network-cookies-file-field")
+                    DSButton(title: "Choose…", icon: "doc.fill", style: .secondary) {
+                        showingCookiesFileImporter = true
+                    }
+                    .accessibilityIdentifier("network-cookies-file-choose")
+                }
             }
         }
 
@@ -84,6 +92,14 @@ struct NetworkTabView: View {
             )
             .accessibilityIdentifier("network-denylist-domains")
             DSHelperText(text: "When allowlist is not empty, only listed domains are auto-queued. Denylist is always blocked.")
+        }
+        .fileImporter(
+            isPresented: $showingCookiesFileImporter,
+            allowedContentTypes: [.plainText, .data],
+            allowsMultipleSelection: false
+        ) { result in
+            guard case .success(let urls) = result, let url = urls.first else { return }
+            viewModel.settingsStore.model.cookiesFilePath = url.path
         }
     }
 }

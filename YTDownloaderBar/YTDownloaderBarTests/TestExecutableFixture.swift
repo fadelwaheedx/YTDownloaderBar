@@ -107,6 +107,9 @@ if [[ "$*" == *"--flat-playlist"*"--print"*"url"* ]]; then
         echo "https://www.youtube.com/watch?v=burst$i&stub=burst-ok-$i"
       fi
     done
+  elif [[ "$*" == *"playlist-empty"* ]]; then
+    # Return no playlist rows to force single-item fallback behavior.
+    exit 0
   else
     echo "https://www.youtube.com/watch?v=0X-b60JjHU8&stub=v1"
     echo "https://www.youtube.com/watch?v=o62D7cX3hs4&stub=v2"
@@ -128,6 +131,11 @@ fi
 
 if [[ "$*" == *"throttle-fail"* ]]; then
   echo "ERROR: HTTP Error 429: Too Many Requests (simulated throttling)"
+  exit 1
+fi
+
+if [[ "$*" == *"playlist-selection-fail"* ]] && [[ "$*" == *"--playlist-items"* ]]; then
+  echo "ERROR: Downloading just a range is possible only for a playlist URL"
   exit 1
 fi
 

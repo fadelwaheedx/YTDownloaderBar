@@ -126,16 +126,6 @@ struct DownloadsTabView: View {
         }
     }
 
-    private func sectionHeader(title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            Text(title)
-                .font(DS.Typography.sectionTitle)
-            Text(subtitle)
-                .font(DS.Typography.caption)
-                .foregroundStyle(DS.Colors.secondaryText)
-        }
-    }
-
     private var smartPresetsCard: some View {
         DSSectionCard(title: "Smart Presets", subtitle: "Choose speed/quality profile before starting", icon: "wand.and.stars") {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {

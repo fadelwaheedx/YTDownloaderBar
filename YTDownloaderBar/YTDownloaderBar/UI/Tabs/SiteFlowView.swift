@@ -5,11 +5,6 @@ struct SiteFlowView: View {
     
     var body: some View {
         let cap = viewModel.siteCapabilities
-        let visibility = viewModel.panelVisibility(
-            showAdvanced: false, // Default context
-            showAuthAdvanced: false,
-            forcePlaylistUI: false
-        )
         
         DSSectionCard(title: "Site & Flow", subtitle: "Detected capabilities and what will happen", icon: "globe") {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {

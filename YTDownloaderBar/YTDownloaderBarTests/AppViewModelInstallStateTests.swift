@@ -1643,6 +1643,43 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertFalse(viewModel.showingCompletionDialog)
     }
 
+    func testHistoryEntryIncludesDurationAndFileSizeOnSuccess() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=emit-after-move"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.historyEntries.first?.sourceURL.contains("emit-after-move") == true
+        }
+
+        guard let entry = viewModel.historyEntries.first else {
+            return XCTFail("Expected a history entry")
+        }
+        XCTAssertNotNil(entry.durationSeconds)
+        XCTAssertGreaterThanOrEqual(entry.durationSeconds ?? -1, 0)
+        XCTAssertNotNil(entry.fileSizeBytes)
+        XCTAssertGreaterThan(entry.fileSizeBytes ?? 0, 0)
+    }
+
+    func testHistoryEntryIncludesCopyableCommandSummary() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+        let url = "https://www.youtube.com/watch?v=0X-b60JjHU8"
+
+        viewModel.startDownload(urls: [url])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.historyEntries.first?.sourceURL == url
+        }
+
+        guard let entry = viewModel.historyEntries.first else {
+            return XCTFail("Expected a history entry")
+        }
+        XCTAssertNotNil(entry.commandSummary)
+        XCTAssertFalse(entry.commandSummary?.isEmpty ?? true)
+    }
+
     func testSanitizeSensitiveTextRedactsAuthorizationAndBearerToken() {
         let input = "Authorization: Bearer super-secret-token cookies=abc123 token=def456"
         let sanitized = AppViewModel.sanitizeSensitiveTextForSupport(input)

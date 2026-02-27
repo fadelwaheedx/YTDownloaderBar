@@ -82,7 +82,8 @@ final class ToolLocator {
             return scanOverride()
         }
         let args = argumentsProvider()
-        if args.contains("--uitest") {
+        let isUITestSimulation = args.contains("--uitest") && !args.contains("--uitest-real-run")
+        if isUITestSimulation {
             return (
                 ytDlp: URL(fileURLWithPath: "/usr/bin/true"),
                 ffmpeg: URL(fileURLWithPath: "/usr/bin/true"),
@@ -154,7 +155,8 @@ final class ToolLocator {
 
     func scanYtDlpRecommendedDependencies() -> YtDlpDependencyScan {
         let args = argumentsProvider()
-        if args.contains("--uitest") {
+        let isUITestSimulation = args.contains("--uitest") && !args.contains("--uitest-real-run")
+        if isUITestSimulation {
             let trueURL = URL(fileURLWithPath: "/usr/bin/true")
             return YtDlpDependencyScan(
                 ffmpeg: trueURL,

@@ -60,6 +60,7 @@ final class Runner: ObservableObject {
     var progressUpdateMinimumInterval: TimeInterval = Runner.defaultProgressUpdateInterval
     var cancellationSignalObserver: ((CancellationSignal, pid_t) -> Void)?
     var progressStateDidUpdate: (() -> Void)?
+    var eventObserver: ((ProgressEvent) -> Void)?
     var watchdogTrackedPIDCount: Int { processWatchdog.trackedCount }
 
     init(processArgumentsProvider: @escaping () -> [String] = { ProcessInfo.processInfo.arguments }) {
@@ -172,7 +173,17 @@ final class Runner: ObservableObject {
                 if plan.useMultiProcess {
                     self.runMultiProcess(job: job, tools: tools, plan: plan, logger: logger, emitProgress: emitProgress, completion: completion)
                 } else {
-                    self.runSingleProcess(tools: tools, args: plan.args + ["--"] + job.urls, logger: logger, emitProgress: emitProgress, completion: completion)
+                    let fallbackNoPlaylistArgs: [String]? = self.shouldFallbackToNoPlaylistSingleURL(job: job, fetchedURLs: [], stderrText: "")
+                        ? plan.noPlaylistArgs + ["--"] + job.urls
+                        : nil
+                    self.runSingleProcess(
+                        tools: tools,
+                        args: plan.args + ["--"] + job.urls,
+                        logger: logger,
+                        emitProgress: emitProgress,
+                        fallbackNoPlaylistArgs: fallbackNoPlaylistArgs,
+                        completion: completion
+                    )
                 }
             } catch {
                 self.finish(error: error, state: .error, completion: completion)
@@ -180,7 +191,14 @@ final class Runner: ObservableObject {
         }
     }
 
-    private func runSingleProcess(tools: ToolPaths, args: [String], logger: LogWriter, emitProgress: Bool, completion: @escaping (Result<Void, Error>) -> Void) {
+    private func runSingleProcess(
+        tools: ToolPaths,
+        args: [String],
+        logger: LogWriter,
+        emitProgress: Bool,
+        fallbackNoPlaylistArgs: [String]? = nil,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
         let process = Process()
         process.executableURL = tools.ytDlp
         process.arguments = args
@@ -220,6 +238,18 @@ final class Runner: ObservableObject {
             if proc.terminationStatus == 0 {
                 self.finishSuccess(completion: completion)
             } else {
+                if let fallbackNoPlaylistArgs {
+                    logger.append("[playlist] Single-run failed for non-playlist URL in playlist mode; retrying with --no-playlist.")
+                    self.runSingleProcess(
+                        tools: tools,
+                        args: fallbackNoPlaylistArgs,
+                        logger: logger,
+                        emitProgress: emitProgress,
+                        fallbackNoPlaylistArgs: nil,
+                        completion: completion
+                    )
+                    return
+                }
                 let err = NSError(domain: "Runner", code: Int(proc.terminationStatus), userInfo: [NSLocalizedDescriptionKey: "yt-dlp failed"])
                 self.finish(error: err, state: .error, completion: completion)
             }
@@ -333,6 +363,17 @@ final class Runner: ObservableObject {
                 .suffix(3)
                 .joined(separator: "\n") ?? "Unknown error"
             logger.append("[playlist] \(stderrText)")
+            if shouldFallbackToNoPlaylistSingleURL(job: job, fetchedURLs: [], stderrText: stderrText) {
+                logger.append("[playlist] Falling back to single-item no-playlist mode.")
+                runSingleProcess(
+                    tools: tools,
+                    args: plan.noPlaylistArgs + ["--"] + job.urls,
+                    logger: logger,
+                    emitProgress: emitProgress,
+                    completion: completion
+                )
+                return
+            }
             finish(error: NSError(domain: "Runner", code: 1, userInfo: [NSLocalizedDescriptionKey: "Failed to list playlist"]), state: .error, completion: completion)
             return
         }
@@ -341,6 +382,18 @@ final class Runner: ObservableObject {
             .map { String($0) }
             .filter { !$0.isEmpty }
         if urls.isEmpty {
+            let stderrText = String(data: stderrData, encoding: .utf8) ?? ""
+            if shouldFallbackToNoPlaylistSingleURL(job: job, fetchedURLs: urls, stderrText: stderrText) {
+                logger.append("[playlist] No playlist entries returned; falling back to single-item no-playlist mode.")
+                runSingleProcess(
+                    tools: tools,
+                    args: plan.noPlaylistArgs + ["--"] + job.urls,
+                    logger: logger,
+                    emitProgress: emitProgress,
+                    completion: completion
+                )
+                return
+            }
             finish(error: NSError(domain: "Runner", code: 1, userInfo: [NSLocalizedDescriptionKey: "No playlist items"]), state: .error, completion: completion)
             return
         }
@@ -427,6 +480,30 @@ final class Runner: ObservableObject {
         }
     }
 
+    private func shouldFallbackToNoPlaylistSingleURL(job: DownloadJob, fetchedURLs: [String], stderrText: String) -> Bool {
+        guard job.playlistMode != .single else { return false }
+        guard job.urls.count == 1, let sourceURL = job.urls.first else { return false }
+        guard fetchedURLs.isEmpty else { return false }
+        guard !sourceURLLooksLikePlaylist(sourceURL) else { return false }
+
+        if stderrText.isEmpty {
+            return true
+        }
+
+        let lowered = stderrText.lowercased()
+        return lowered.contains("no playlist")
+    }
+
+    private func sourceURLLooksLikePlaylist(_ url: String) -> Bool {
+        guard let components = URLComponents(string: url) else {
+            return false
+        }
+        if components.path.lowercased().contains("playlist") {
+            return true
+        }
+        return components.queryItems?.contains(where: { $0.name.caseInsensitiveCompare("list") == .orderedSame }) == true
+    }
+
     private func runSync(tools: ToolPaths, args: [String], logger: LogWriter, emitProgress: Bool) -> Result<Void, Error> {
         let proc = Process()
         proc.executableURL = tools.ytDlp
@@ -511,6 +588,7 @@ final class Runner: ObservableObject {
     }
 
     private func handleOutputEvent(_ event: ProgressEvent, logger: LogWriter) {
+        eventObserver?(event)
         let line = eventLogLine(event)
         if redactPersonalInfo {
             logger.append("[redacted output]")
@@ -573,6 +651,7 @@ final class Runner: ObservableObject {
     }
 
     private func handleRawEvent(_ event: ProgressEvent, logger: LogWriter) {
+        eventObserver?(event)
         let line = eventLogLine(event)
         if redactPersonalInfo {
             logger.append("[redacted output]")

@@ -451,6 +451,57 @@ final class RunnerIntegrationTests: XCTestCase {
         XCTAssertFalse(logText.contains("Failed to list playlist"))
     }
 
+    func testRunnerMultiProcessFallsBackToSingleWhenFlatPlaylistIsEmptyForSingleURL() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "multi-empty-fallback")
+
+        var job = DownloadJob(urls: ["https://download.samplelib.com/mp4/sample-5s.mp4?stub=playlist-empty"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.playlistMode = .full
+        job.concurrentDownloads = 3
+        let logURL = makeLogURL("multi-empty-fallback")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 12.0)
+        XCTAssertEqual(runner.state, .success)
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertTrue(logText.contains("falling back to single-item no-playlist mode"))
+        XCTAssertFalse(logText.contains("No playlist items"))
+    }
+
+    func testRunnerSingleProcessRetriesWithoutPlaylistWhenRangeFailsForSingleURL() {
+        let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub"), ffmpeg: nil, aria2c: nil)
+        let runner = Runner()
+        let exp = expectation(description: "single-playlist-range-fallback")
+
+        var job = DownloadJob(urls: ["https://example.com/video?stub=playlist-selection-fail"])
+        job.outputFolder = NSTemporaryDirectory()
+        job.playlistMode = .range
+        job.playlistStart = 5
+        job.playlistEnd = 5
+        job.concurrentDownloads = 1
+        let logURL = makeLogURL("single-playlist-range-fallback")
+
+        runner.run(job: job, tools: tools, logURL: logURL) { result in
+            if case .failure(let error) = result {
+                XCTFail("unexpected failure: \(error)")
+            }
+            exp.fulfill()
+        }
+
+        wait(for: [exp], timeout: 8.0)
+        XCTAssertEqual(runner.state, .success)
+        let logText = (try? String(contentsOf: logURL)) ?? ""
+        XCTAssertTrue(logText.contains("Single-run failed for non-playlist URL in playlist mode; retrying with --no-playlist."))
+    }
+
     func testRunnerBackgroundModeMultiProcessLogRemainsReadable() {
         let tools = ToolPaths(ytDlp: executableURL(named: "yt-dlp-stub-no-concurrent"), ffmpeg: nil, aria2c: nil)
         let runner = Runner()

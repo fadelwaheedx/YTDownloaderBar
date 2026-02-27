@@ -226,6 +226,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         viewModel.$latestInputAnalysis.sink { [weak self] _ in
             self?.scheduleStatusRefresh()
         }.store(in: &cancellables)
+        viewModel.$historyEntries.sink { [weak self] _ in
+            self?.scheduleStatusRefresh()
+        }.store(in: &cancellables)
         viewModel.$pendingInteractionEvent.compactMap { $0 }.sink { [weak self] event in
             self?.handleInteractionEvent(event)
         }.store(in: &cancellables)
@@ -314,7 +317,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
         AppCommandBus.shared.startDownloadWithURL = { [weak self] url in
             DispatchQueue.main.async {
-                self?.viewModel.startDownload(urls: [url])
+                self?.viewModel.startDownload(urls: [url], source: .appIntent)
             }
         }
         AppCommandBus.shared.runRecoveryAction = { [weak self] in
@@ -546,7 +549,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         pasteItem?.isEnabled = !isRunning
         clipboardItem?.isEnabled = !isRunning
         clipboardMonitoringItem?.title = viewModel.settingsStore.model.clipboardMonitor.enabled ? "Clipboard Monitoring: On" : "Clipboard Monitoring: Off"
-        viewLogItem?.isEnabled = viewModel.currentJob != nil
+        viewLogItem?.isEnabled = viewModel.hasRunLogAvailable
         recoveryItem?.title = glance.recoveryTitle ?? "Recovery Unavailable"
         recoveryItem?.isEnabled = glance.recoveryTitle != nil
         statusSummaryItem?.title = "Status: \(glance.detailText)"
@@ -643,19 +646,24 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         lastPasteboardChangeCount = pasteboard.changeCount
 
         let raw = pasteboard.string(forType: .string) ?? ""
-        let urls = URLParser.split(raw: raw)
-        guard !urls.isEmpty else { return }
+        let tokens = URLParser.split(raw: raw)
+        guard !tokens.isEmpty else { return }
 
-        let allowedURLs = urls.filter { isClipboardURLAllowed($0, monitor: monitor) }
+        let analysis = URLParser.analyze(tokens: tokens)
+        guard !analysis.readyLinks.isEmpty else { return }
+        let allowedURLs = analysis.readyLinks.filter { isClipboardURLAllowed($0, monitor: monitor) }
         guard !allowedURLs.isEmpty else { return }
 
-        let hashInput = allowedURLs.joined(separator: "|")
+        let hashInput = allowedURLs
+            .map { URLParser.canonicalURLKey(for: $0) }
+            .sorted()
+            .joined(separator: "|")
         let hash = SHA256Hasher.hexDigest(data: Data(hashInput.utf8))
         let dedupeWindow = TimeInterval(max(1, monitor.dedupeWindowSeconds))
         if clipboardDedupeState.shouldSkip(hash: hash, now: Date(), window: dedupeWindow) {
             return
         }
-        viewModel.startDownload(urls: allowedURLs)
+        viewModel.startDownload(urls: allowedURLs, source: .clipboardMonitor)
     }
 
     private func isClipboardURLAllowed(_ urlString: String, monitor: ClipboardMonitorSettings) -> Bool {

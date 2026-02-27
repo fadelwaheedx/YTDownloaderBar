@@ -9,13 +9,6 @@ enum InstallerUIState: Equatable {
     case failed(String)
 }
 
-enum InstallState: Equatable {
-    case idle
-    case running
-    case partial([String])
-    case failed(String)
-}
-
 enum InstallerActionSet: Equatable {
     case hidden
     case blockingRequired
@@ -139,7 +132,6 @@ struct PanelVisibilityInput: Equatable {
 }
 
 struct PanelVisibility: Equatable {
-    let showSiteCard: Bool
     let showPlaylistPanel: Bool
     let showAdvancedDrawer: Bool
     let showFormatPanel: Bool
@@ -156,7 +148,6 @@ struct PanelVisibility: Equatable {
         let isPro = input.mode == .pro || ProcessInfo.processInfo.arguments.contains("--uitest-pro-mode")
         let advancedEnabled = isPro && input.showAdvanced
 
-        showSiteCard = true
         showPlaylistPanel = cap.isPlaylistDetected || (isPro && input.forcePlaylistUI)
         showAdvancedDrawer = isPro
         showFormatPanel = advancedEnabled && cap.hasFormats

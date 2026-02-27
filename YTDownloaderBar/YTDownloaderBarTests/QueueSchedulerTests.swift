@@ -174,4 +174,21 @@ final class QueueSchedulerTests: XCTestCase {
         let pending = try manager.fetchPendingJobs()
         XCTAssertTrue(pending.isEmpty)
     }
+
+    func testRemoveDelegatesToStoreDelete() throws {
+        let store = try makeStore()
+        let scheduler = QueueScheduler(store: store)
+        let job = DownloadJob(urls: ["https://example.com/remove"])
+        try scheduler.enqueue(job)
+        try scheduler.incrementAttempt(jobID: job.id)
+        try scheduler.markFailed(jobID: job.id, message: "failed")
+
+        XCTAssertNoThrow(try scheduler.remove(jobID: job.id))
+        XCTAssertTrue(try scheduler.restorePendingQueueItems().isEmpty)
+
+        try scheduler.enqueue(job)
+        let pending = try scheduler.fetchPendingJobs()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending[0].attemptCount, 0)
+    }
 }
