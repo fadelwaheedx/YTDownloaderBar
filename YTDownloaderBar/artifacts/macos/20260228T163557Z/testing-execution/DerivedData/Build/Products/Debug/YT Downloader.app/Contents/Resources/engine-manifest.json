@@ -1,0 +1,20 @@
+{
+  "payload" : {
+    "channels" : [
+      {
+        "channel" : "stable",
+        "versions" : [
+
+        ]
+      },
+      {
+        "channel" : "nightly",
+        "versions" : [
+
+        ]
+      }
+    ],
+    "generatedAt" : "2026-02-14T00:00:00Z"
+  },
+  "signature" : "fOo9Qty2H2MfLAGlXsujWdSZPStrRVExghs8yWbXDgYkGlRQtiJL3yWDUNwT8G4SLCX0fArw2lB8UycBBsJpDQ=="
+}

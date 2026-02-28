@@ -1,0 +1,70 @@
+{
+  "buildCommand" : {
+    "command" : "build",
+    "skipDependencies" : false,
+    "style" : "buildAndRun"
+  },
+  "configuredTargets" : [
+    {
+      "guid" : "018aa9370542598a1623c885dd5f67fb6ddd5b20741aead0b3f63d2acf8ae6c8"
+    },
+    {
+      "guid" : "018aa9370542598a1623c885dd5f67fbe41df055443fbc5b816db9a38980806a"
+    },
+    {
+      "guid" : "018aa9370542598a1623c885dd5f67fb858283681e963c5ba32fbd94b4ff6010"
+    }
+  ],
+  "containerPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj",
+  "continueBuildingAfterErrors" : false,
+  "dependencyScope" : "workspace",
+  "enableIndexBuildArena" : false,
+  "hideShellScriptEnvironment" : false,
+  "parameters" : {
+    "action" : "build",
+    "activeArchitecture" : "arm64",
+    "activeRunDestination" : {
+      "disableOnlyActiveArch" : false,
+      "platform" : "macosx",
+      "sdk" : "macosx26.2",
+      "sdkVariant" : "macos",
+      "supportedArchitectures" : [
+        "arm64e",
+        "arm64",
+        "x86_64"
+      ],
+      "targetArchitecture" : "arm64"
+    },
+    "arenaInfo" : {
+      "buildIntermediatesPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex",
+      "buildProductsPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Products",
+      "derivedDataPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData",
+      "indexDataStoreFolderPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Index.noindex/DataStore",
+      "indexEnableDataStore" : true,
+      "indexPCHPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Index.noindex/PrecompiledHeaders",
+      "pchPath" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/PrecompiledHeaders"
+    },
+    "configurationName" : "Debug",
+    "overrides" : {
+      "commandLine" : {
+        "table" : {
+
+        }
+      },
+      "synthesized" : {
+        "table" : {
+          "CLANG_COVERAGE_MAPPING" : "YES",
+          "CLANG_PROFILE_DATA_DIRECTORY" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/ProfileData",
+          "ENABLE_PREVIEWS" : "NO",
+          "ENABLE_XOJIT_PREVIEWS" : "YES"
+        }
+      }
+    }
+  },
+  "schemeCommand" : "test",
+  "showNonLoggedProgress" : true,
+  "useDryRun" : false,
+  "useImplicitDependencies" : true,
+  "useLegacyBuildLocations" : false,
+  "useParallelTargets" : true
+}

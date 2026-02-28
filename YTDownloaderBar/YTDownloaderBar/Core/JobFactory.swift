@@ -29,6 +29,10 @@ struct JobFactory {
         job.outputTemplate = settings.outputTemplate
         job.outputConflictPolicy = settings.outputConflictPolicy
         job.outputRecipe = settings.outputRecipe
+        job.customFormatSelector = settings.customFormatSelector
+        job.customFormatSort = settings.customFormatSort
+        job.customHTTPHeaders = settings.customHTTPHeaders
+        job.networkHeaderPolicy = settings.networkHeaderPolicy
         job.embedMetadata = settings.embedMetadata
         job.embedThumbnail = settings.embedThumbnail
         job.extraYtDlpArguments = settings.extraYtDlpArguments

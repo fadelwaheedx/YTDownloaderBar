@@ -59,6 +59,45 @@ struct DiagnosticsTabView: View {
                         .accessibilityIdentifier("diagnostics-install-console")
                 }
             }
+
+            DSSectionCard(title: "Live Run Log Tail", subtitle: "Redacted tail from latest run log") {
+                HStack {
+                    DSButton(title: "Refresh Tail", icon: "arrow.clockwise", style: .secondary) {
+                        viewModel.refreshLiveRunLogTail(limit: 80)
+                    }
+                    .accessibilityIdentifier("diagnostics-refresh-tail")
+                    Spacer()
+                }
+
+                if let path = viewModel.liveRunLogPath {
+                    Text(path)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                        .lineLimit(1)
+                }
+
+                if viewModel.liveRunLogTail.isEmpty {
+                    DSHelperText(text: "No run log tail available yet.")
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                            ForEach(Array(viewModel.liveRunLogTail.enumerated()), id: \.offset) { _, line in
+                                Text(line)
+                                    .font(DS.Typography.mono)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                    .frame(minHeight: 120, maxHeight: 220)
+                    .padding(DS.Spacing.xs)
+                    .background(DS.Colors.secondaryBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+                    .accessibilityIdentifier("diagnostics-live-tail")
+                }
+            }
+        }
+        .onAppear {
+            viewModel.refreshLiveRunLogTail(limit: 80)
         }
     }
 }

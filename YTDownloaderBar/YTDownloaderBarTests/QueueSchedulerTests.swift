@@ -191,4 +191,49 @@ final class QueueSchedulerTests: XCTestCase {
         XCTAssertEqual(pending.count, 1)
         XCTAssertEqual(pending[0].attemptCount, 0)
     }
+
+    func testDownloadQueueManagerPassThroughOperationsCoverLifecycleTransitions() throws {
+        let store = try makeStore()
+        let scheduler = QueueScheduler(store: store)
+        let manager = DownloadQueueManager(scheduler: scheduler)
+
+        let first = DownloadJob(urls: ["https://example.com/pass-through/first"])
+        try manager.enqueue(first)
+        XCTAssertEqual(try manager.fetchPendingJobs().count, 1)
+        XCTAssertEqual(try manager.restorePendingQueueItems().first?.id, first.id)
+
+        try manager.beginRunAttempt(jobID: first.id)
+        XCTAssertEqual(try manager.fetchPendingJobs().first?.attemptCount, 1)
+        XCTAssertEqual(try manager.fetchPendingJobs().first?.state, .downloading)
+
+        try manager.markPostProcessing(jobID: first.id)
+        XCTAssertEqual(try manager.fetchPendingJobs().first?.state, .postprocessing)
+
+        try manager.markFailed(jobID: first.id, message: "transient failure")
+        XCTAssertTrue(try manager.fetchPendingJobs().isEmpty)
+
+        try manager.markQueuedIfAvailable(jobID: first.id)
+        XCTAssertEqual(try manager.nextRunnableJob()?.job.id, first.id)
+
+        try manager.markCompleted(jobID: first.id)
+        XCTAssertTrue(try manager.fetchPendingJobs().isEmpty)
+
+        let second = DownloadJob(urls: ["https://example.com/pass-through/second"])
+        try manager.enqueue(second)
+        try manager.markBlocked(jobID: second.id, message: "blocked")
+        XCTAssertTrue(try manager.restorePendingQueueItems().isEmpty)
+
+        let third = DownloadJob(urls: ["https://example.com/pass-through/third"])
+        try manager.enqueue(third)
+        try manager.markCanceled(jobID: third.id)
+        XCTAssertTrue(try manager.fetchPendingJobs().isEmpty)
+        try manager.remove(jobID: third.id)
+
+        let fourth = DownloadJob(urls: ["https://example.com/pass-through/fourth"])
+        try manager.enqueue(fourth)
+        XCTAssertEqual(try manager.fetchPendingJobs().count, 1)
+        try manager.clearAll()
+        XCTAssertTrue(try manager.fetchPendingJobs().isEmpty)
+        XCTAssertTrue(try manager.restorePendingQueueItems().isEmpty)
+    }
 }

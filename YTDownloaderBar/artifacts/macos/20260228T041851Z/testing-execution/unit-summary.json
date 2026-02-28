@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "00008112-001039692EF0C01E",
+        "deviceName" : "My Mac",
+        "modelName" : "MacBook Air",
+        "osBuildNumber" : "25D125",
+        "osVersion" : "26.3",
+        "platform" : "macOS"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 425,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "All Coverage"
+      }
+    }
+  ],
+  "environmentDescription" : "AllTests · Built with macOS 26.3",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1772252573.018,
+  "passedTests" : 425,
+  "result" : "Passed",
+  "skippedTests" : 0,
+  "startTime" : 1772252433.982,
+  "statistics" : [
+    {
+      "subtitle" : "3 test runs",
+      "title" : "3 tests collected performance metrics"
+    }
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - YTDownloaderBar",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "29% of duration",
+      "text" : "7 longest test runs with outlier durations exceeding 2.25s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 425
+}

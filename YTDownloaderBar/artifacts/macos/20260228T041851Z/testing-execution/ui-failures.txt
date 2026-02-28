@@ -1,0 +1,7 @@
+result=Failed
+total=44
+passed=31
+failed=2
+skipped=11
+FAIL YTDownloaderBarUITests/testSafetyTabShowsRuleEditorsAndStrictPinControls(): Test exceeded execution time allowance of 10 minutes
+FAIL YTDownloaderBarUITests/testSettingsNavigationAcrossCoreTabs(): Application 'com.fadelwaheed.yt-downloader' does not have a process ID

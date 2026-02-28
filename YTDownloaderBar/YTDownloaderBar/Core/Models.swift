@@ -82,6 +82,12 @@ enum ProxyType: String, Codable, CaseIterable {
     case socks4
 }
 
+enum NetworkHeaderPolicy: String, Codable, CaseIterable {
+    case safeDefault
+    case allowAuthorization
+    case unrestricted
+}
+
 enum EngineChannel: String, Codable, CaseIterable {
     case stable
     case nightly
@@ -297,6 +303,9 @@ struct DownloadJobPersistenceRecord: Codable, Identifiable, Equatable {
     var resumeEnabled: Bool
     var presetName: String
     var formatSelector: String?
+    var formatSort: String?
+    var customHTTPHeaders: String?
+    var networkHeaderPolicy: NetworkHeaderPolicy?
     var embedMetadata: Bool
     var embedThumbnail: Bool
     var subtitlesMode: SubtitleMode
@@ -367,7 +376,7 @@ struct URLInputAnalysis: Equatable {
     static let empty = URLInputAnalysis(rows: [], readyLinks: [], invalidLinks: [], duplicateLinks: [], blockedLinks: [])
 }
 
-enum SmartPreset: String, CaseIterable, Identifiable {
+enum SmartPreset: String, Codable, CaseIterable, Identifiable {
     case fast
     case balanced
     case bestQuality
@@ -434,6 +443,10 @@ struct DownloadJob: Codable, Identifiable {
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
     var outputRecipe: OutputRecipe
+    var customFormatSelector: String?
+    var customFormatSort: String?
+    var customHTTPHeaders: String?
+    var networkHeaderPolicy: NetworkHeaderPolicy
     var embedMetadata: Bool
     var embedThumbnail: Bool
     var extraYtDlpArguments: String
@@ -483,6 +496,10 @@ struct DownloadJob: Codable, Identifiable {
         self.outputTemplate = "%(title)s.%(ext)s"
         self.outputConflictPolicy = .skip
         self.outputRecipe = .defaultVideo
+        self.customFormatSelector = nil
+        self.customFormatSort = nil
+        self.customHTTPHeaders = nil
+        self.networkHeaderPolicy = .safeDefault
         self.embedMetadata = true
         self.embedThumbnail = true
         self.extraYtDlpArguments = ""
@@ -529,6 +546,10 @@ struct SettingsModel: Codable {
     var outputTemplate: String
     var outputConflictPolicy: OutputConflictPolicy
     var outputRecipe: OutputRecipe
+    var customFormatSelector: String?
+    var customFormatSort: String?
+    var customHTTPHeaders: String?
+    var networkHeaderPolicy: NetworkHeaderPolicy
     var embedMetadata: Bool
     var embedThumbnail: Bool
     var extraYtDlpArguments: String
@@ -589,6 +610,10 @@ struct SettingsModel: Codable {
         outputTemplate: String,
         outputConflictPolicy: OutputConflictPolicy,
         outputRecipe: OutputRecipe,
+        customFormatSelector: String?,
+        customFormatSort: String?,
+        customHTTPHeaders: String?,
+        networkHeaderPolicy: NetworkHeaderPolicy,
         embedMetadata: Bool,
         embedThumbnail: Bool,
         extraYtDlpArguments: String,
@@ -646,6 +671,10 @@ struct SettingsModel: Codable {
         self.outputTemplate = outputTemplate
         self.outputConflictPolicy = outputConflictPolicy
         self.outputRecipe = outputRecipe
+        self.customFormatSelector = customFormatSelector
+        self.customFormatSort = customFormatSort
+        self.customHTTPHeaders = customHTTPHeaders
+        self.networkHeaderPolicy = networkHeaderPolicy
         self.embedMetadata = embedMetadata
         self.embedThumbnail = embedThumbnail
         self.extraYtDlpArguments = extraYtDlpArguments
@@ -714,6 +743,10 @@ struct SettingsModel: Codable {
             outputTemplate: "%(title)s.%(ext)s",
             outputConflictPolicy: .skip,
             outputRecipe: .defaultVideo,
+            customFormatSelector: nil,
+            customFormatSort: nil,
+            customHTTPHeaders: nil,
+            networkHeaderPolicy: .safeDefault,
             embedMetadata: true,
             embedThumbnail: true,
             extraYtDlpArguments: "",
@@ -774,6 +807,10 @@ struct SettingsModel: Codable {
         case outputTemplate
         case outputConflictPolicy
         case outputRecipe
+        case customFormatSelector
+        case customFormatSort
+        case customHTTPHeaders
+        case networkHeaderPolicy
         case embedMetadata
         case embedThumbnail
         case extraYtDlpArguments
@@ -835,6 +872,10 @@ struct SettingsModel: Codable {
         outputTemplate = try container.decodeIfPresent(String.self, forKey: .outputTemplate) ?? defaults.outputTemplate
         outputConflictPolicy = try container.decodeIfPresent(OutputConflictPolicy.self, forKey: .outputConflictPolicy) ?? defaults.outputConflictPolicy
         outputRecipe = try container.decodeIfPresent(OutputRecipe.self, forKey: .outputRecipe) ?? defaults.outputRecipe
+        customFormatSelector = try container.decodeIfPresent(String.self, forKey: .customFormatSelector)
+        customFormatSort = try container.decodeIfPresent(String.self, forKey: .customFormatSort)
+        customHTTPHeaders = try container.decodeIfPresent(String.self, forKey: .customHTTPHeaders)
+        networkHeaderPolicy = try container.decodeIfPresent(NetworkHeaderPolicy.self, forKey: .networkHeaderPolicy) ?? defaults.networkHeaderPolicy
         embedMetadata = try container.decodeIfPresent(Bool.self, forKey: .embedMetadata) ?? defaults.embedMetadata
         embedThumbnail = try container.decodeIfPresent(Bool.self, forKey: .embedThumbnail) ?? defaults.embedThumbnail
         extraYtDlpArguments = try container.decodeIfPresent(String.self, forKey: .extraYtDlpArguments) ?? defaults.extraYtDlpArguments

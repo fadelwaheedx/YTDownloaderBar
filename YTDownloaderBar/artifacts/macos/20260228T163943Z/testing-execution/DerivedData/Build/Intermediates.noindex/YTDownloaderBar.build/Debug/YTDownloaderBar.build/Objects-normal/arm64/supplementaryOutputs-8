@@ -1,0 +1,65 @@
+{
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/StartupService.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StartupService.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StartupService.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StartupService.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StartupService.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StartupService.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/SupportBundleBuilder.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SupportBundleBuilder.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SupportBundleBuilder.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SupportBundleBuilder.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SupportBundleBuilder.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SupportBundleBuilder.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/ToolLocator.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ToolLocator.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ToolLocator.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ToolLocator.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ToolLocator.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ToolLocator.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/URLParser.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/URLParser.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/URLParser.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/URLParser.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/URLParser.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/URLParser.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/SitesProfilesView.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesView.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesView.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesView.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesView.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesView.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/StatusBarController.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StatusBarController.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StatusBarController.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StatusBarController.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StatusBarController.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/StatusBarController.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/Tabs/SitesProfilesTabView.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesTabView.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesTabView.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesTabView.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesTabView.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/SitesProfilesTabView.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/ViewModels/UIStateModels.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/UIStateModels.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/UIStateModels.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/UIStateModels.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/UIStateModels.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/UIStateModels.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/YTDownloaderBarApp.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/YTDownloaderBarApp.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/YTDownloaderBarApp.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/YTDownloaderBarApp.dia",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/YTDownloaderBarApp.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163943Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/YTDownloaderBarApp.swiftdeps"
+  }
+}

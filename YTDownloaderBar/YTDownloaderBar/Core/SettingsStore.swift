@@ -67,6 +67,7 @@ final class SettingsStore: ObservableObject {
         var persisted = model
         // Avoid persisting proxy secrets in plaintext user defaults.
         persisted.proxyPassword = ""
+        persisted.customHTTPHeaders = sanitizeHeadersForPersistence(persisted.customHTTPHeaders)
         guard let data = try? JSONEncoder().encode(persisted) else { return }
         defaults.set(data, forKey: key)
     }
@@ -80,5 +81,26 @@ final class SettingsStore: ObservableObject {
             get: { self.model[keyPath: keyPath] },
             set: { self.model[keyPath: keyPath] = $0 }
         )
+    }
+
+    private func sanitizeHeadersForPersistence(_ raw: String?) -> String? {
+        guard let raw, !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        let redacted = raw
+            .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+            .map { line -> String in
+                let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let separator = trimmed.firstIndex(of: ":") else {
+                    return String(line)
+                }
+                let name = trimmed[..<separator].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                if name == "authorization" || name == "cookie" || name == "x-forwarded-for" {
+                    return "\(trimmed[..<separator]): <redacted>"
+                }
+                return String(line)
+            }
+            .joined(separator: "\n")
+        return redacted.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines).isEmpty ? nil : redacted
     }
 }

@@ -1,0 +1,72 @@
+{
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/AppDelegate.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppDelegate.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppDelegate.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppDelegate.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppDelegate.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppDelegate.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/ABTestingService.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ABTestingService.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ABTestingService.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ABTestingService.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ABTestingService.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/ABTestingService.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/AppCommandBus.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppCommandBus.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppCommandBus.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppCommandBus.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppCommandBus.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppCommandBus.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/Core/Update/AppUpdateService.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppUpdateService.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppUpdateService.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppUpdateService.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppUpdateService.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppUpdateService.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/AppInteractionPresenter.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionPresenter.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionPresenter.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionPresenter.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionPresenter.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionPresenter.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/AppShellView.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppShellView.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppShellView.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppShellView.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppShellView.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppShellView.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/Tabs/AboutTabView.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AboutTabView.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AboutTabView.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AboutTabView.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AboutTabView.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AboutTabView.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/UI/Tabs/AdvancedTabView.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AdvancedTabView.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AdvancedTabView.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AdvancedTabView.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AdvancedTabView.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AdvancedTabView.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/ViewModels/AppInteractionEvent.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionEvent.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionEvent.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionEvent.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionEvent.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppInteractionEvent.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar/ViewModels/AppViewModel.swift" : {
+    "const-values" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppViewModel.swiftconstvalues",
+    "dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppViewModel.d",
+    "diagnostics" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppViewModel.dia",
+    "object" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppViewModel.o",
+    "swift-dependencies" : "/tmp/YTDownloaderBarNoSpace/artifacts/macos/20260228T164055Z/testing-execution-nospace/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBar.build/Objects-normal/arm64/AppViewModel.swiftdeps"
+  }
+}

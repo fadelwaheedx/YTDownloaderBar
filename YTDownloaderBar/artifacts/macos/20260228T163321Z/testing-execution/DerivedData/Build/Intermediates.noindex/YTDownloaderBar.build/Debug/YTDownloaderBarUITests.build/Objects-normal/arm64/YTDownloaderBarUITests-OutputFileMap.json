@@ -1,0 +1,19 @@
+{
+  "" : {
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-primary.dia",
+    "emit-module-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-primary-emit-module.dia",
+    "pch" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests-primary.swiftdeps"
+  },
+  "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift" : {
+    "const-values" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftconstvalues",
+    "dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.d",
+    "diagnostics" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.dia",
+    "index-unit-output-path" : "/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.o",
+    "llvm-bc" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.bc",
+    "object" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.o",
+    "swift-dependencies" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests.swiftdeps",
+    "swiftmodule" : "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163321Z/testing-execution/DerivedData/Build/Intermediates.noindex/YTDownloaderBar.build/Debug/YTDownloaderBarUITests.build/Objects-normal/arm64/YTDownloaderBarUITests~partial.swiftmodule"
+  }
+}

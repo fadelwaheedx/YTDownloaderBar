@@ -1,0 +1,11 @@
+{
+  "policyVersion": 1,
+  "keySetVersion": "v1",
+  "allowedRemoteComponents": [
+    "ejs:github"
+  ],
+  "allowedHosts": [
+    "github.com",
+    "raw.githubusercontent.com"
+  ]
+}

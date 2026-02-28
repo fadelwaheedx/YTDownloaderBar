@@ -1,0 +1,10 @@
+2026-02-28T04:18:51Z
+ProductName:		macOS
+ProductVersion:		26.3
+BuildVersion:		25D125
+Darwin Fadels-MacBook-Air.local 25.3.0 Darwin Kernel Version 25.3.0: Wed Jan 28 20:54:22 PST 2026; root:xnu-12377.81.4~5/RELEASE_ARM64_T8112 arm64
+Xcode 26.3
+Build version 17C529
+Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2)
+Target: arm64-apple-macosx26.0
+c933c17fef061454ed2647d63dff0d83e476922a

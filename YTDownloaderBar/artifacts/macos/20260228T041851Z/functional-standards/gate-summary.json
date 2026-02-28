@@ -1,0 +1,52 @@
+{
+  "generated_at_utc": "2026-02-28T15:51:32Z",
+  "decision": "ready-with-risk",
+  "gates": [
+    {"id": "FG-001", "priority": "P0", "status": "PASS", "evidence": "testing-execution/full-v2.xcresult"},
+    {"id": "FG-002", "priority": "P0", "status": "PASS", "evidence": "testing-execution/full-v2.xcresult + isolated reruns"},
+    {"id": "FG-003", "priority": "P0", "status": "PASS", "evidence": "testing-execution/full-v2.xcresult"},
+    {"id": "FG-004", "priority": "P0", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult"},
+    {"id": "FG-005", "priority": "P0", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult + full-v2.xcresult"},
+    {"id": "FG-006", "priority": "P0", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult"},
+    {"id": "FG-101", "priority": "P1", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult"},
+    {"id": "FG-102", "priority": "P1", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult"},
+    {"id": "FG-103", "priority": "P1", "status": "PASS", "evidence": "testing-execution/full-v2.xcresult"},
+    {"id": "FG-104", "priority": "P1", "status": "PASS", "evidence": "testing-execution/unit-v2.xcresult"},
+    {
+      "id": "FG-201",
+      "priority": "P2",
+      "status": "WAIVED",
+      "owner": "fadelwaheed",
+      "approver": "fadelwaheed",
+      "approved_at_utc": "2026-02-28T15:51:32Z",
+      "expiry_utc": "2026-03-07T12:00:00Z",
+      "tracking_issue": "LOCAL-UI-FLAKE-20260228",
+      "reason": "Host AX trust and desktop state produce non-deterministic popover/layout assertions."
+    },
+    {
+      "id": "FG-202",
+      "priority": "P2",
+      "status": "WAIVED",
+      "owner": "fadelwaheed",
+      "approver": "fadelwaheed",
+      "approved_at_utc": "2026-02-28T15:51:32Z",
+      "expiry_utc": "2026-03-07T12:00:00Z",
+      "tracking_issue": "LOCAL-UI-FLAKE-20260228",
+      "reason": "Accessibility-variant UI checks are partially blocked by host AX trust restrictions."
+    },
+    {"id": "FG-203", "priority": "P2", "status": "PASS", "evidence": "testing-execution/ui-v2.xcresult"}
+  ],
+  "summary": {
+    "unit_v2": {"result": "Passed", "passed": 430, "failed": 0, "skipped": 0},
+    "ui_v2": {"result": "Failed", "passed": 29, "failed": 1, "skipped": 14},
+    "full_v2": {"result": "Failed", "passed": 460, "failed": 1, "skipped": 13},
+    "isolated_reruns": {
+      "testQueueAndPresetControlsExist": ["pass", "pass"],
+      "testNewDownloadModalShowsControlsAndCancels": ["pass", "pass"]
+    },
+    "coverage": {
+      "unit_v2": "pass (aggregate core 89.93%)",
+      "full_v2": "pass (aggregate core 91.10%)"
+    }
+  }
+}

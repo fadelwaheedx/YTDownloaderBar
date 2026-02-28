@@ -11,10 +11,15 @@ struct CommandPlan {
 
 final class CommandBuilder {
     private let capabilityProbeTimeout: TimeInterval = 2.0
+    private let ejsPolicyValidator: EJSTrustPolicyValidating
     private enum Aria2TuningProfile {
         case fastLAN
         case normal
         case unstable
+    }
+
+    init(ejsPolicyValidator: EJSTrustPolicyValidating = EJSComponentPolicy()) {
+        self.ejsPolicyValidator = ejsPolicyValidator
     }
 
     func supportsConcurrentDownloads(ytDlp: URL) -> Bool {
@@ -62,8 +67,7 @@ final class CommandBuilder {
         var base = [String]()
         let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
-            "--js-runtimes", "deno,node",
-            "--remote-components", "ejs:github",
+            "--js-runtimes", "node,deno",
             "--newline",
             "--progress",
             "--no-color",
@@ -85,6 +89,9 @@ final class CommandBuilder {
             "--no-mtime",
             "-P", "temp:\(tempPath)"
         ])
+        if case .success = ejsPolicyValidator.validate(remoteComponent: "ejs:github", sourceHost: "github.com") {
+            base.append(contentsOf: ["--remote-components", "ejs:github"])
+        }
         if let ffmpegLocation = ffmpegLocation(for: tools) {
             base.append(contentsOf: ["--ffmpeg-location", ffmpegLocation])
         }
@@ -127,6 +134,9 @@ final class CommandBuilder {
         if let proxyArg = proxyArgument(job: job) {
             base.append(contentsOf: ["--proxy", proxyArg])
         }
+        for (name, value) in filteredCustomHeaders(for: job) {
+            base.append(contentsOf: ["--add-header", "\(name): \(value)"])
+        }
 
         if let ytArgs = youtubeExtractorArgs(job: job) {
             base.append(contentsOf: ["--extractor-args", ytArgs])
@@ -137,18 +147,29 @@ final class CommandBuilder {
         base.append(contentsOf: ["-o", output])
 
         var formatArgs = [String]()
+        let customFormatSelector = normalizedOptionalValue(job.customFormatSelector)
         if job.mediaType == .audioOnly {
             let audioFormat = job.outputRecipe.extractAudio
                 ? job.outputRecipe.extractedAudioFormat.rawValue
                 : job.audioFormat.rawValue
-            formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba", "-x", "--audio-format", audioFormat])
+            if let customFormatSelector {
+                formatArgs.append(contentsOf: ["-f", customFormatSelector])
+            } else {
+                formatArgs.append(contentsOf: ["-f", "ba[ext=m4a]/ba"])
+            }
+            formatArgs.append(contentsOf: ["-x", "--audio-format", audioFormat])
             if job.embedThumbnail {
                 formatArgs.append("--embed-thumbnail")
             }
         } else {
-            let qualityFilter = qualityFlag(job.videoQuality)
-            let vCodecPref = (job.compatibility == .appleCompatible) ? "[vcodec^=avc1]" : ""
-            let formatStr = "bv*\(vCodecPref)[ext=mp4]\(qualityFilter)+ba[ext=m4a]/b[ext=mp4]\(qualityFilter)/b"
+            let formatStr: String
+            if let customFormatSelector {
+                formatStr = customFormatSelector
+            } else {
+                let qualityFilter = qualityFlag(job.videoQuality)
+                let vCodecPref = (job.compatibility == .appleCompatible) ? "[vcodec^=avc1]" : ""
+                formatStr = "bv*\(vCodecPref)[ext=mp4]\(qualityFilter)+ba[ext=m4a]/b[ext=mp4]\(qualityFilter)/b"
+            }
             let container = job.outputRecipe.container.rawValue
             formatArgs.append(contentsOf: ["-f", formatStr, "--merge-output-format", container])
             if job.embedThumbnail {
@@ -160,6 +181,9 @@ final class CommandBuilder {
         }
         if job.embedMetadata {
             formatArgs.append("--embed-metadata")
+        }
+        if let customFormatSort = normalizedOptionalValue(job.customFormatSort) {
+            formatArgs.append(contentsOf: ["-S", customFormatSort])
         }
         switch job.chaptersMode {
         case .none:
@@ -390,6 +414,62 @@ final class CommandBuilder {
         }
 
         return tokens
+    }
+
+    private func filteredCustomHeaders(for job: DownloadJob) -> [(String, String)] {
+        guard let rawHeaders = normalizedOptionalValue(job.customHTTPHeaders) else { return [] }
+        let parsed = parseHeaders(rawHeaders)
+        guard !parsed.isEmpty else { return [] }
+        return parsed.filter { header in
+            policyAllowsHeader(name: header.0, policy: job.networkHeaderPolicy)
+        }
+    }
+
+    private func parseHeaders(_ rawHeaders: String) -> [(String, String)] {
+        var entries: [(String, String)] = []
+        let normalizedHeaders = rawHeaders
+            .replacingOccurrences(of: "\\r\\n", with: "\n")
+            .replacingOccurrences(of: "\\n", with: "\n")
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let lines = normalizedHeaders
+            .split(whereSeparator: \.isNewline)
+            .map { String($0) }
+            .flatMap { line -> [String] in
+                if line.contains(",") {
+                    return line.split(separator: ",").map(String.init)
+                }
+                return [line]
+            }
+
+        for raw in lines {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            guard let separator = trimmed.firstIndex(of: ":") else { continue }
+            let name = String(trimmed[..<separator]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let value = String(trimmed[trimmed.index(after: separator)...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty, !value.isEmpty else { continue }
+            entries.append((name, value))
+        }
+        return entries
+    }
+
+    private func policyAllowsHeader(name: String, policy: NetworkHeaderPolicy) -> Bool {
+        let lowered = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch policy {
+        case .safeDefault:
+            return lowered != "authorization" && lowered != "cookie" && lowered != "x-forwarded-for"
+        case .allowAuthorization:
+            return lowered != "cookie" && lowered != "x-forwarded-for"
+        case .unrestricted:
+            return true
+        }
+    }
+
+    private func normalizedOptionalValue(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private func aria2Arguments(for job: DownloadJob) -> String {

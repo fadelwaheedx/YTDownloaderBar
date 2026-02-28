@@ -1,0 +1,17 @@
+# Standards Traceability
+
+| Gate ID | Priority | Std Ref ID | Test ID | Evidence ID | Artifact Path | Gate Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| FG-001 | P0 | STD-25010-REL, STD-29119-EXEC | TST-LaunchesAndShowsStatusItem | E-FG001-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-002 | P0 | STD-25010-FS, STD-29119-RISK | TST-QueueAndPresetControls + TST-NewDownloadModalControls | E-FG002-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-003 | P0 | STD-APPLE-HIG-MACOS, STD-25010-USA | TST-LaunchesAndShowsStatusItem | E-FG003-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-004 | P0 | STD-25010-USA, STD-25010-REL | TST-InstallerUIState* + TST-InstallBannerBehavior | E-FG004-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/unit-v2.xcresult | PASS |
+| FG-005 | P0 | STD-25010-REL, STD-29119-DEFECT | TST-URLValidation + TST-DuplicateQuickRun | E-FG005-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-006 | P0 | STD-WCAG22-KB, STD-WCAG22-NAME, STD-EN301549-UI | TST-AccessibilityLabelTracksCurrentGlanceStatus | E-FG006-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/unit-v2.xcresult | PASS |
+| FG-101 | P1 | STD-25010-USA, STD-25010-FS | TST-InstallBannerBehavior + TST-MissingDependencyOpenOnboarding | E-FG101-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-102 | P1 | STD-25010-REL | TST-RunnerCancelEscalation + TST-ThrottlingRetry | E-FG102-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/unit-v2.xcresult | PASS |
+| FG-103 | P1 | STD-25010-USA, STD-29119-RISK | TST-SettingsNavigationAcrossCoreTabs | E-FG103-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/full-v2.xcresult | PASS |
+| FG-104 | P1 | STD-25010-REL | TST-RestorePendingQueueAutoResumes + TST-PausedJobResumable | E-FG104-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/unit-v2.xcresult | PASS |
+| FG-201 | P2 | STD-25010-USA, STD-APPLE-HIG-MACOS | TST-PopoverOpenClose / Multi-display paths | E-FG201-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/ui-v2.xcresult | WAIVED |
+| FG-202 | P2 | STD-WCAG22-STATUS, STD-EN301549-UI | TST-Accessibility variant checks (host-limited) | E-FG202-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/ui-v2.xcresult | WAIVED |
+| FG-203 | P2 | STD-25010-USA | TST-Secondary empty/loading states | E-FG203-20260228T041851Z-01 | /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T041851Z/testing-execution/ui-v2.xcresult | PASS |

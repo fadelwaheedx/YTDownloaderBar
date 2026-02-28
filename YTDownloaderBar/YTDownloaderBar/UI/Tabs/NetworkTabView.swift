@@ -66,6 +66,29 @@ struct NetworkTabView: View {
             DSHelperText(text: "Proxy host, port, and user are stored locally. Proxy password is kept in-memory for the current run and is not persisted.")
         }
 
+        DSSectionCard(title: "Request Headers Policy", subtitle: "Custom headers with safety guardrails") {
+            Picker("Header policy", selection: settings.networkHeaderPolicy) {
+                Text("Safe default").tag(NetworkHeaderPolicy.safeDefault)
+                Text("Allow Authorization").tag(NetworkHeaderPolicy.allowAuthorization)
+                Text("Unrestricted").tag(NetworkHeaderPolicy.unrestricted)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("network-header-policy-picker")
+
+            TextEditor(text: Binding(
+                get: { settings.customHTTPHeaders.wrappedValue ?? "" },
+                set: { settings.customHTTPHeaders.wrappedValue = $0.isEmpty ? nil : $0 }
+            ))
+            .font(DS.Typography.mono)
+            .frame(minHeight: 92, maxHeight: 132)
+            .padding(DS.Spacing.xs)
+            .background(DS.Colors.secondaryBackground)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
+            .accessibilityIdentifier("network-custom-headers-editor")
+
+            DSHelperText(text: "One header per line as `Name: Value`. Safe mode blocks `Cookie`, `Authorization`, and `X-Forwarded-For` by policy.")
+        }
+
         DSSectionCard(title: "Clipboard Domain Filters", subtitle: "Allow/deny monitoring scope") {
             TextField(
                 "Allowlist domains (comma-separated)",

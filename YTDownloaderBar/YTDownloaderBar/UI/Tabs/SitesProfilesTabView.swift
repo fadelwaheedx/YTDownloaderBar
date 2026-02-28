@@ -2,6 +2,16 @@ import SwiftUI
 
 struct SitesProfilesTabView: View {
     @ObservedObject var viewModel: AppViewModel
+    @State private var profilePreset: SmartPreset = .balanced
+    @State private var profilePlaylistMode: PlaylistMode = .full
+    @State private var profileSubtitleLanguage = ""
+    @State private var profileFormatSelector = ""
+    @State private var profileFormatSort = ""
+    @State private var statusMessage: String?
+
+    private var detectedDomain: String? {
+        viewModel.siteCapabilities.domain?.lowercased()
+    }
 
     var body: some View {
         let capabilities = viewModel.siteCapabilities
@@ -28,6 +38,92 @@ struct SitesProfilesTabView: View {
                 capabilityRows(capabilities: capabilities)
             }
 
+            DSSectionCard(title: "Site Profile", subtitle: "Persist default behavior per detected domain") {
+                if let detectedDomain {
+                    Text("Editing profile for \(detectedDomain)")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+
+                    Picker("Default preset", selection: $profilePreset) {
+                        ForEach(SmartPreset.allCases) { preset in
+                            Text(preset.title).tag(preset)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("sites-profile-preset-picker")
+
+                    Picker("Default playlist", selection: $profilePlaylistMode) {
+                        Text("Single").tag(PlaylistMode.single)
+                        Text("Full").tag(PlaylistMode.full)
+                        Text("Range").tag(PlaylistMode.range)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("sites-profile-playlist-picker")
+
+                    TextField("Default subtitle language (optional)", text: $profileSubtitleLanguage)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("sites-profile-subtitle-language")
+
+                    TextField("Preferred format selector (-f, optional)", text: $profileFormatSelector)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("sites-profile-format-selector")
+
+                    TextField("Preferred format sort (-S, optional)", text: $profileFormatSort)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("sites-profile-format-sort")
+
+                    HStack {
+                        DSButton(title: "Save profile", icon: "square.and.arrow.down", style: .primary) {
+                            let saved = viewModel.upsertSiteProfile(
+                                domain: detectedDomain,
+                                preset: profilePreset,
+                                playlistMode: profilePlaylistMode,
+                                subtitleLanguage: profileSubtitleLanguage,
+                                preferredFormatSelector: profileFormatSelector,
+                                preferredFormatSort: profileFormatSort
+                            )
+                            statusMessage = saved ? "Profile saved." : "Failed to save profile."
+                        }
+                        .accessibilityIdentifier("sites-profile-save")
+
+                        DSButton(title: "Remove profile", icon: "trash", style: .secondary) {
+                            let removed = viewModel.removeSiteProfile(domain: detectedDomain)
+                            statusMessage = removed ? "Profile removed." : "Failed to remove profile."
+                            loadProfileDraft(for: detectedDomain)
+                        }
+                        .accessibilityIdentifier("sites-profile-remove")
+                        Spacer()
+                    }
+
+                    if let statusMessage {
+                        Text(statusMessage)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.secondaryText)
+                    }
+                } else {
+                    DSHelperText(text: "Enter a URL and run preflight to edit per-site defaults.")
+                }
+            }
+
+            DSSectionCard(title: "Saved Profiles", subtitle: "Current persisted per-site defaults") {
+                if viewModel.siteProfiles.isEmpty {
+                    DSHelperText(text: "No site profiles saved yet.")
+                } else {
+                    LazyVStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        ForEach(viewModel.siteProfiles) { profile in
+                            HStack {
+                                Text(profile.domain)
+                                    .font(DS.Typography.caption)
+                                Spacer()
+                                Text(profile.defaultPreset.title)
+                                    .font(DS.Typography.caption)
+                                    .foregroundStyle(DS.Colors.secondaryText)
+                            }
+                        }
+                    }
+                }
+            }
+
             DSSectionCard(title: "Recent Domains", subtitle: "Derived from download history") {
                 if viewModel.recentSiteDomains.isEmpty {
                     DSHelperText(text: "No recent domains yet.")
@@ -45,6 +141,32 @@ struct SitesProfilesTabView: View {
                 }
             }
         }
+        .onAppear {
+            if let detectedDomain {
+                loadProfileDraft(for: detectedDomain)
+            }
+        }
+        .onChange(of: detectedDomain) { _, newDomain in
+            guard let newDomain else { return }
+            loadProfileDraft(for: newDomain)
+        }
+    }
+
+    private func loadProfileDraft(for domain: String) {
+        if let profile = viewModel.siteProfiles.first(where: { $0.domain.caseInsensitiveCompare(domain) == .orderedSame }) {
+            profilePreset = profile.defaultPreset
+            profilePlaylistMode = profile.defaultPlaylistMode
+            profileSubtitleLanguage = profile.defaultSubtitleLanguage ?? ""
+            profileFormatSelector = profile.preferredFormatSelector ?? ""
+            profileFormatSort = profile.preferredFormatSort ?? ""
+            return
+        }
+
+        profilePreset = viewModel.selectedPreset
+        profilePlaylistMode = viewModel.settingsStore.model.playlistMode
+        profileSubtitleLanguage = viewModel.settingsStore.model.subtitleLanguage ?? ""
+        profileFormatSelector = viewModel.settingsStore.model.customFormatSelector ?? ""
+        profileFormatSort = viewModel.settingsStore.model.customFormatSort ?? ""
     }
 
     @ViewBuilder

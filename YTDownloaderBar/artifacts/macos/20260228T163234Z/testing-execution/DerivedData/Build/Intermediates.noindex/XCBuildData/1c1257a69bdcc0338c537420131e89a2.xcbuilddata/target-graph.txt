@@ -1,0 +1,8 @@
+Target dependency graph (4 targets)
+Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+Target 'YTDownloaderBar' in project 'YTDownloaderBar'
+➜ Explicit dependency on target 'Sparkle' in project 'Sparkle'
+Target 'Sparkle' in project 'Sparkle' (no dependencies)

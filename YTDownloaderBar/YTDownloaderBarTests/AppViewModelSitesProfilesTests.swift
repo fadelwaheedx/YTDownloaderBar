@@ -92,4 +92,27 @@ final class AppViewModelSitesProfilesTests: XCTestCase {
 
         XCTAssertEqual(viewModel.settingsStore.model.safetyPolicy.allowlistDomains, ["youtube.com"])
     }
+
+    func testUpsertAndRemoveSiteProfileViaViewModel() {
+        let historyStore = makeHistoryStore()
+        let viewModel = makeViewModel(historyStore: historyStore)
+
+        let saved = viewModel.upsertSiteProfile(
+            domain: "YouTube.com",
+            preset: .bestQuality,
+            playlistMode: .full,
+            subtitleLanguage: "en",
+            preferredFormatSelector: "137+140",
+            preferredFormatSort: "res,br"
+        )
+
+        XCTAssertTrue(saved)
+        XCTAssertEqual(viewModel.siteProfiles.count, 1)
+        XCTAssertEqual(viewModel.siteProfiles.first?.domain, "youtube.com")
+        XCTAssertEqual(viewModel.siteProfiles.first?.defaultPreset, .bestQuality)
+
+        let removed = viewModel.removeSiteProfile(domain: "youtube.com")
+        XCTAssertTrue(removed)
+        XCTAssertTrue(viewModel.siteProfiles.isEmpty)
+    }
 }

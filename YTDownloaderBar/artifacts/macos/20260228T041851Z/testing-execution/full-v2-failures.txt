@@ -1,0 +1,5 @@
+result=Failed
+passed=460
+failed=1
+skipped=13
+FAIL testNewDownloadModalShowsControlsAndCancels()

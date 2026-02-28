@@ -1,0 +1,51 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "00008112-001039692EF0C01E",
+        "deviceName": "My Mac",
+        "modelName": "MacBook Air",
+        "osBuildNumber": "25D125",
+        "osVersion": "26.3",
+        "platform": "macOS"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 29,
+      "skippedTests": 14,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "All Coverage"
+      }
+    }
+  ],
+  "environmentDescription": "AllTests \u00b7 Built with macOS 26.3",
+  "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1772292024.627,
+  "passedTests": 29,
+  "result": "Failed",
+  "skippedTests": 14,
+  "startTime": 1772290489.513,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "XCTAssertTrue failed",
+      "targetName": "YTDownloaderBarUITests",
+      "testIdentifier": 32,
+      "testIdentifierString": "YTDownloaderBarUITests/testQueueAndPresetControlsExist()",
+      "testIdentifierURL": "test://com.apple.xcode/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests/testQueueAndPresetControlsExist",
+      "testName": "testQueueAndPresetControlsExist()"
+    }
+  ],
+  "title": "Test - YTDownloaderBar",
+  "topInsights": [
+    {
+      "category": "Longest Test Runs",
+      "impact": "7% of duration",
+      "text": "1 longest test run with outlier durations exceeding 87.09s (three standard deviations)"
+    }
+  ],
+  "totalTestCount": 44
+}

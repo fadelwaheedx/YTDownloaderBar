@@ -4,7 +4,8 @@
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
-      buildImplicitDependencies = "YES">
+      buildImplicitDependencies = "YES"
+      runPostActionsOnFailure = "NO">
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"
@@ -15,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8119F323D007459E52CCD663"
-               BuildableName = "YT Downloader.app"
+               BuildableName = "YTDownloaderBar.app"
                BlueprintName = "YTDownloaderBar"
                ReferencedContainer = "container:YTDownloaderBar.xcodeproj">
             </BuildableReference>
@@ -29,30 +30,34 @@
       shouldUseLaunchSchemeArgsEnv = "YES"
       codeCoverageEnabled = "YES"
       onlyGenerateCoverageForSpecifiedTargets = "YES">
+      <TestPlans>
+         <TestPlanReference
+            default = "YES"
+            reference = "container:AllTests.xctestplan">
+         </TestPlanReference>
+      </TestPlans>
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8119F323D007459E52CCD663"
-            BuildableName = "YT Downloader.app"
+            BuildableName = "YTDownloaderBar.app"
             BlueprintName = "YTDownloaderBar"
             ReferencedContainer = "container:YTDownloaderBar.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
+      <Testables>
+      </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
       <CodeCoverageTargets>
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8119F323D007459E52CCD663"
-            BuildableName = "YT Downloader.app"
+            BuildableName = "YTDownloaderBar.app"
             BlueprintName = "YTDownloaderBar"
             ReferencedContainer = "container:YTDownloaderBar.xcodeproj">
          </BuildableReference>
       </CodeCoverageTargets>
-      <TestPlans>
-         <TestPlanReference
-            reference = "container:AllTests.xctestplan"
-            default = "YES">
-         </TestPlanReference>
-      </TestPlans>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -69,7 +74,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8119F323D007459E52CCD663"
-            BuildableName = "YT Downloader.app"
+            BuildableName = "YTDownloaderBar.app"
             BlueprintName = "YTDownloaderBar"
             ReferencedContainer = "container:YTDownloaderBar.xcodeproj">
          </BuildableReference>
@@ -86,7 +91,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8119F323D007459E52CCD663"
-            BuildableName = "YT Downloader.app"
+            BuildableName = "YTDownloaderBar.app"
             BlueprintName = "YTDownloaderBar"
             ReferencedContainer = "container:YTDownloaderBar.xcodeproj">
          </BuildableReference>

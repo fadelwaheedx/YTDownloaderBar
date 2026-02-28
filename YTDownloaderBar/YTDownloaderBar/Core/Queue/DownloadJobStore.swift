@@ -251,16 +251,19 @@ final class DownloadJobStore {
         let hadCookies = redacted.cookiesFilePath != nil
         let hadExtraArguments = !redacted.extraYtDlpArguments.isEmpty
         let hadProxyPassword = !(redacted.proxyPassword ?? "").isEmpty
+        let hadCustomHeaders = !(redacted.customHTTPHeaders ?? "").isEmpty
 
         // Proxy credentials are always treated as ephemeral and never persisted.
         redacted.proxyPassword = ""
+        // Custom request headers can contain auth tokens and must never be persisted.
+        redacted.customHTTPHeaders = nil
 
         if job.hidePersonalInformation {
             redacted.cookiesFilePath = nil
             redacted.extraYtDlpArguments = ""
         }
 
-        redacted.redactedSecretsForPersistence = hadProxyPassword || (job.hidePersonalInformation && (hadCookies || hadExtraArguments))
+        redacted.redactedSecretsForPersistence = hadProxyPassword || hadCustomHeaders || (job.hidePersonalInformation && (hadCookies || hadExtraArguments))
         return redacted
     }
 

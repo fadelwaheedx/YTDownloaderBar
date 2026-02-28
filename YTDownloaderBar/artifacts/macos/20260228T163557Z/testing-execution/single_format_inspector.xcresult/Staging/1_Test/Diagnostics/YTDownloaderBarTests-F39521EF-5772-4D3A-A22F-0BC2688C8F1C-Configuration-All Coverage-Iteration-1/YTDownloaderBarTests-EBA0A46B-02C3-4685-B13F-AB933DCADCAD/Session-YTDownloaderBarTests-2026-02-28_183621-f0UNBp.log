@@ -1,0 +1,42 @@
+Xcode version: 26.3 (17C529)
+18:36:21.431 xcodebuild[69654:2844840] Beginning test session YTDownloaderBarTests-A1087041-F9BB-4BD6-B86B-B022C9698550 at 2026-02-28 18:36:21.430 on target <DVTLocalComputer: 0x9a18e6600 (My Mac | arm64e)> (26.3 (25D125))
+18:36:21.431 xcodebuild[69654:2844840] 	/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild
+test
+-project
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+-scheme
+YTDownloaderBar
+-destination
+platform=macOS
+-configuration
+Debug
+-derivedDataPath
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163557Z/testing-execution/DerivedData
+-resultBundlePath
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163557Z/testing-execution/single_format_inspector.xcresult
+-enableCodeCoverage
+YES
+-only-testing:YTDownloaderBarTests/FormatInspectorServiceTests
+18:36:21.431 xcodebuild[69654:2844840] Test standard output and standard error is at /Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/macos/20260228T163557Z/testing-execution/single_format_inspector.xcresult/Staging/1_Test/Diagnostics/YTDownloaderBarTests-F39521EF-5772-4D3A-A22F-0BC2688C8F1C-Configuration-All Coverage-Iteration-1/YTDownloaderBarTests-EBA0A46B-02C3-4685-B13F-AB933DCADCAD/StandardOutputAndStandardError.txt
+18:36:21.432 xcodebuild[69654:2844840] Setting up test runner session
+18:36:21.432 xcodebuild[69654:2844840] Requesting a socket for communication with testmanagerd.
+18:36:21.432 xcodebuild[69654:2844885] Got socket for DTX-layer communication.
+18:36:21.432 xcodebuild[69654:2844872] Received connection for test runner session
+18:36:21.432 xcodebuild[69654:2844872] Listening for proxy connection request from the test bundle
+18:36:21.432 xcodebuild[69654:2844885] XPC connection for control was invalidated.
+18:36:21.432 xcodebuild[69654:2844840] Registering/updating daemon-based crash report observer for process names (
+    WindowServer,
+    YTDownloaderBarTests,
+    "YT Downloader",
+    xctest,
+    DTServiceHub,
+    debugserver,
+    testmanagerd
+)
+18:36:21.432 xcodebuild[69654:2844840] Test runner session acquired connection.
+18:36:21.432 xcodebuild[69654:2844872] Initiating session with identifier: A1087041-F9BB-4BD6-B86B-B022C9698550
+18:36:21.437 xcodebuild[69654:2844840] Finished requesting crash reports. Continuing with testing.
+18:36:21.438 xcodebuild[69654:2844876] Got reply to session initiation request with identifier A1087041-F9BB-4BD6-B86B-B022C9698550 (error: (null))
+18:36:21.444 xcodebuild[69654:2844840] Launch session started.
+18:36:21.523 xcodebuild[69654:2844840] Test process runnable PID is 70170.
+18:36:21.523 xcodebuild[69654:2844874] XCTHTestOperationStateMachine: Transitioning from state Initial to AcquiredPID

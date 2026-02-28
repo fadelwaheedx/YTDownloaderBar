@@ -54,6 +54,7 @@ struct DownloadsAdvancedOptionsSection: View {
 
     private func mediaCard(settings: Binding<SettingsModel>) -> some View {
         DSSectionCard(title: "Media", subtitle: "Format and compatibility", icon: "play.rectangle.on.rectangle.fill") {
+            let isPro = settings.appMode.wrappedValue == .pro
             Picker("Media Type", selection: settings.mediaType) {
                 Text("Video with Audio").tag(MediaType.videoWithAudio)
                 Text("Audio Only").tag(MediaType.audioOnly)
@@ -81,6 +82,70 @@ struct DownloadsAdvancedOptionsSection: View {
                     Text("M4A").tag(AudioFormat.m4a)
                     Text("Opus").tag(AudioFormat.opus)
                     Text("FLAC").tag(AudioFormat.flac)
+                }
+            }
+
+            if isPro {
+                Divider()
+                HStack {
+                    DSButton(title: viewModel.formatInspectorInProgress ? "Inspecting..." : "Inspect Formats", icon: "list.bullet.rectangle.portrait", style: .secondary) {
+                        viewModel.inspectFormatsForPrimaryURL()
+                    }
+                    .disabled(viewModel.formatInspectorInProgress)
+                    .accessibilityIdentifier("format-inspect-button")
+                    Spacer()
+                    Text(viewModel.formatInspectorStatus)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(DS.Colors.secondaryText)
+                        .lineLimit(1)
+                }
+
+                TextField("Custom format selector (-f)", text: Binding(
+                    get: { settings.customFormatSelector.wrappedValue ?? "" },
+                    set: { settings.customFormatSelector.wrappedValue = $0.isEmpty ? nil : $0 }
+                ))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("format-selector-field")
+
+                TextField("Format sort expression (-S)", text: Binding(
+                    get: { settings.customFormatSort.wrappedValue ?? "" },
+                    set: { settings.customFormatSort.wrappedValue = $0.isEmpty ? nil : $0 }
+                ))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("format-sort-field")
+
+                if !viewModel.formatInspectorOptions.isEmpty {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                            ForEach(viewModel.formatInspectorOptions.prefix(15)) { option in
+                                Button {
+                                    viewModel.applyFormatInspectorSelection(option)
+                                } label: {
+                                    HStack {
+                                        Text(option.formatID)
+                                            .font(DS.Typography.mono)
+                                        Text(option.ext)
+                                            .font(DS.Typography.caption)
+                                            .foregroundStyle(DS.Colors.secondaryText)
+                                        Text(option.resolution)
+                                            .font(DS.Typography.caption)
+                                            .foregroundStyle(DS.Colors.secondaryText)
+                                        Spacer()
+                                        if !option.note.isEmpty {
+                                            Text(option.note)
+                                                .font(DS.Typography.caption)
+                                                .lineLimit(1)
+                                                .foregroundStyle(DS.Colors.secondaryText)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 160)
+                    .background(DS.Colors.secondaryBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm))
                 }
             }
         }

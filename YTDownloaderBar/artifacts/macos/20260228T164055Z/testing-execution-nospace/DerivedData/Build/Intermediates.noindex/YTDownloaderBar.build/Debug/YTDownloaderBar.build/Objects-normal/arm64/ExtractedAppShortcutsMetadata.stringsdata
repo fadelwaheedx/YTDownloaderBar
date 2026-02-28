@@ -1,0 +1,108 @@
+{
+  "version" : 1,
+  "tables" : {
+    "AppShortcuts" : [
+      {
+        "values" : [
+          "Download from clipboard in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Download from clipboard in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Start URL download in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Start URL download in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Get local recommendation in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Get local recommendation in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Apply local recommendation in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Apply local recommendation in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Recover downloader in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Recover downloader in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Get downloader status in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Get downloader status in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Open downloader panel in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Open downloader panel in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Install missing downloader tools in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Install missing downloader tools in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Update all downloader components in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Update all downloader components in ${applicationName}"
+      },
+      {
+        "values" : [
+          "Copy downloader debug info in ${applicationName}"
+        ],
+        "location" : {
+          "startingLine" : 221,
+          "startingColumn" : 0
+        },
+        "key" : "Copy downloader debug info in ${applicationName}"
+      }
+    ]
+  },
+  "source" : "\/Users\/fadelwaheed\/Desktop\/untitled folder\/YTDownloaderBar\/YTDownloaderBar\/AppIntents\/DownloaderIntents.swift"
+}

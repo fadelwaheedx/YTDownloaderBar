@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>logFormatVersion</key>
+	<integer>12</integer>
+	<key>logs</key>
+	<dict>
+		<key>BECDA883-8977-46CF-A1EB-3E9153705F6E</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>BECDA883-8977-46CF-A1EB-3E9153705F6E.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>S</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>YTDownloaderBar project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>YTDownloaderBar</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Testing project YTDownloaderBar with scheme YTDownloaderBar</string>
+			<key>timeStartedRecording</key>
+			<real>793981119.86199796</real>
+			<key>timeStoppedRecording</key>
+			<real>793981123.91357195</real>
+			<key>title</key>
+			<string>Testing project YTDownloaderBar with scheme YTDownloaderBar</string>
+			<key>uniqueIdentifier</key>
+			<string>BECDA883-8977-46CF-A1EB-3E9153705F6E</string>
+		</dict>
+		<key>CC2B58DF-C764-4F06-BE0E-E4431F7C5A98</key>
+		<dict>
+			<key>className</key>
+			<string>IDECommandLineBuildLog</string>
+			<key>documentTypeString</key>
+			<string>&lt;nil&gt;</string>
+			<key>domainType</key>
+			<string>Xcode.IDEActivityLogDomainType.BuildLog</string>
+			<key>fileName</key>
+			<string>CC2B58DF-C764-4F06-BE0E-E4431F7C5A98.xcactivitylog</string>
+			<key>hasPrimaryLog</key>
+			<true/>
+			<key>primaryObservable</key>
+			<dict>
+				<key>highLevelStatus</key>
+				<string>S</string>
+				<key>totalNumberOfAnalyzerIssues</key>
+				<integer>0</integer>
+				<key>totalNumberOfErrors</key>
+				<integer>0</integer>
+				<key>totalNumberOfTestFailures</key>
+				<integer>0</integer>
+				<key>totalNumberOfWarnings</key>
+				<integer>0</integer>
+			</dict>
+			<key>schemeIdentifier-containerName</key>
+			<string>YTDownloaderBar project</string>
+			<key>schemeIdentifier-schemeName</key>
+			<string>YTDownloaderBar</string>
+			<key>schemeIdentifier-sharedScheme</key>
+			<integer>1</integer>
+			<key>signature</key>
+			<string>Testing project YTDownloaderBar with scheme YTDownloaderBar</string>
+			<key>timeStartedRecording</key>
+			<real>793981240.56703901</real>
+			<key>timeStoppedRecording</key>
+			<real>793981244.36854899</real>
+			<key>title</key>
+			<string>Testing project YTDownloaderBar with scheme YTDownloaderBar</string>
+			<key>uniqueIdentifier</key>
+			<string>CC2B58DF-C764-4F06-BE0E-E4431F7C5A98</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

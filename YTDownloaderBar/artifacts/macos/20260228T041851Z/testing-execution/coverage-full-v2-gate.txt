@@ -1,0 +1,2 @@
+[coverage] gate passed
+[coverage] aggregate core: 91.10%

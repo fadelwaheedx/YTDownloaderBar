@@ -1,0 +1,2 @@
+[coverage] gate failed
+ - QueueScheduler.swift coverage 66.33% < required 80.00%

@@ -46,6 +46,12 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var completionDialogFileName: String = ""
     @Published private(set) var completionDialogFileSize: String = ""
     @Published private(set) var completionDialogFilePath: String?
+    @Published private(set) var formatInspectorOptions: [FormatInspectorOption] = []
+    @Published private(set) var formatInspectorStatus: String = "Idle"
+    @Published private(set) var formatInspectorInProgress = false
+    @Published private(set) var siteProfiles: [SiteProfile] = []
+    @Published private(set) var liveRunLogTail: [String] = []
+    @Published private(set) var liveRunLogPath: String?
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -58,6 +64,7 @@ final class AppViewModel: ObservableObject {
     let appUpdateService: AppUpdateService
     private let engineUpdateService: EngineUpdating?
     private let managedDependencyService: ManagedDependencyServicing
+    private let dependencyUpdateService: DependencyUpdating
     private let dependencyRuntimeManager = DependencyRuntimeManager()
     private let engineInstallCoordinator = EngineInstallCoordinator()
     private let alertPresenter: @MainActor (String, String) -> Void
@@ -75,6 +82,9 @@ final class AppViewModel: ObservableObject {
     private let externalURLOpener: (URL) -> Void
     private let supportBundleBuilder: SupportBundleBuilder
     private let logRedactor: LogRedactor
+    private let formatInspectorService: FormatInspecting
+    private let siteProfileStore: SiteProfileStore
+    private let ejsPolicyValidator: EJSTrustPolicyValidating
 
     private var redactPersonalInfo = false
 
@@ -152,8 +162,12 @@ final class AppViewModel: ObservableObject {
         appUpdateService: AppUpdateService? = nil,
         engineUpdateService: EngineUpdating? = nil,
         managedDependencyService: ManagedDependencyServicing = ManagedDependencyService(),
+        dependencyUpdateService: DependencyUpdating? = nil,
         preflightService: SitePreflighting = SitePreflightService(),
         safetyPolicyEngine: SafetyPolicyEngine = SafetyPolicyEngine(),
+        formatInspectorService: FormatInspecting = FormatInspectorService(),
+        siteProfileStore: SiteProfileStore = SiteProfileStore(),
+        ejsPolicyValidator: EJSTrustPolicyValidating = EJSComponentPolicy(),
         pinService: PINService? = nil,
         safetyAuditStore: SafetyAuditStore? = nil,
         historyStore: DownloadHistoryStore = DownloadHistoryStore(),
@@ -194,8 +208,12 @@ final class AppViewModel: ObservableObject {
         self.usesDefaultEngineUpdater = engineUpdateService == nil
         self.engineUpdateService = engineUpdateService ?? AppViewModel.makeEngineUpdateService(installCoordinator: engineInstallCoordinator)
         self.managedDependencyService = managedDependencyService
+        self.dependencyUpdateService = dependencyUpdateService ?? DependencyUpdateService(managedDependencyService: managedDependencyService)
         self.preflightService = preflightService
         self.safetyPolicyEngine = safetyPolicyEngine
+        self.formatInspectorService = formatInspectorService
+        self.siteProfileStore = siteProfileStore
+        self.ejsPolicyValidator = ejsPolicyValidator
         self.pinService = pinService ?? PINService(defaults: settingsStore.backingDefaults)
         self.safetyAuditStore = safetyAuditStore ?? SafetyAuditStore()
         self.historyStore = historyStore
@@ -227,6 +245,7 @@ final class AppViewModel: ObservableObject {
         cleanupTemporaryArtifactsOnLaunch()
         refreshHistory()
         refreshSafetyAuditEvents()
+        refreshSiteProfiles()
         bindRunnerState()
         bindRunnerEventStream()
         bindSettingsState()
@@ -936,6 +955,53 @@ final class AppViewModel: ObservableObject {
         return Array(Set(domains)).sorted()
     }
 
+    var detectedSiteProfile: SiteProfile? {
+        guard let domain = siteCapabilities.domain?.lowercased() else { return nil }
+        return siteProfiles.first(where: { $0.domain.lowercased() == domain })
+    }
+
+    func refreshSiteProfiles() {
+        siteProfiles = siteProfileStore.loadAll()
+    }
+
+    @discardableResult
+    func upsertSiteProfile(
+        domain: String,
+        preset: SmartPreset,
+        playlistMode: PlaylistMode,
+        subtitleLanguage: String?,
+        preferredFormatSelector: String?,
+        preferredFormatSort: String?
+    ) -> Bool {
+        let profile = SiteProfile(
+            domain: domain,
+            defaultPreset: preset,
+            defaultPlaylistMode: playlistMode,
+            defaultSubtitleLanguage: subtitleLanguage?.trimmingCharacters(in: .whitespacesAndNewlines),
+            preferredFormatSelector: preferredFormatSelector?.trimmingCharacters(in: .whitespacesAndNewlines),
+            preferredFormatSort: preferredFormatSort?.trimmingCharacters(in: .whitespacesAndNewlines),
+            updatedAt: nowProvider()
+        )
+        let saved = siteProfileStore.upsert(profile)
+        refreshSiteProfiles()
+        if !saved {
+            lastErrorMessage = "Site profile persistence failed."
+            lastErrorCategory = .disk
+        }
+        return saved
+    }
+
+    @discardableResult
+    func removeSiteProfile(domain: String) -> Bool {
+        let removed = siteProfileStore.remove(domain: domain)
+        refreshSiteProfiles()
+        if !removed {
+            lastErrorMessage = "Site profile removal failed."
+            lastErrorCategory = .disk
+        }
+        return removed
+    }
+
     func filteredHistoryEntries(query: String) -> [DownloadHistoryEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return historyEntries }
@@ -1063,42 +1129,48 @@ final class AppViewModel: ObservableObject {
 
     func applySmartPreset(_ preset: SmartPreset) {
         selectedPreset = preset
+        var settings = settingsStore.model
+        applySmartPreset(preset, to: &settings)
+        settingsStore.model = settings
+    }
+
+    private func applySmartPreset(_ preset: SmartPreset, to settings: inout SettingsModel) {
         switch preset {
         case .fast:
-            settingsStore.model.mediaType = .videoWithAudio
-            settingsStore.model.videoQuality = .max720
-            settingsStore.model.outputRecipe = .defaultVideo
-            settingsStore.model.performanceProfile = .batterySaver
-            settingsStore.model.concurrentDownloads = 1
-            settingsStore.model.fragments = 4
-            settingsStore.model.connectionsCount = 4
-            settingsStore.model.rateLimit = "2M"
+            settings.mediaType = .videoWithAudio
+            settings.videoQuality = .max720
+            settings.outputRecipe = .defaultVideo
+            settings.performanceProfile = .batterySaver
+            settings.concurrentDownloads = 1
+            settings.fragments = 4
+            settings.connectionsCount = 4
+            settings.rateLimit = "2M"
         case .balanced:
-            settingsStore.model.mediaType = .videoWithAudio
-            settingsStore.model.videoQuality = .max1080
-            settingsStore.model.outputRecipe = .defaultVideo
-            settingsStore.model.performanceProfile = .balanced
-            settingsStore.model.concurrentDownloads = 2
-            settingsStore.model.fragments = 8
-            settingsStore.model.connectionsCount = 8
-            settingsStore.model.rateLimit = nil
+            settings.mediaType = .videoWithAudio
+            settings.videoQuality = .max1080
+            settings.outputRecipe = .defaultVideo
+            settings.performanceProfile = .balanced
+            settings.concurrentDownloads = 2
+            settings.fragments = 8
+            settings.connectionsCount = 8
+            settings.rateLimit = nil
         case .bestQuality:
-            settingsStore.model.mediaType = .videoWithAudio
-            settingsStore.model.videoQuality = .best
-            settingsStore.model.outputRecipe = .defaultVideo
-            settingsStore.model.performanceProfile = .highThroughput
-            settingsStore.model.concurrentDownloads = 3
-            settingsStore.model.fragments = 16
-            settingsStore.model.connectionsCount = 16
-            settingsStore.model.rateLimit = nil
+            settings.mediaType = .videoWithAudio
+            settings.videoQuality = .best
+            settings.outputRecipe = .defaultVideo
+            settings.performanceProfile = .highThroughput
+            settings.concurrentDownloads = 3
+            settings.fragments = 16
+            settings.connectionsCount = 16
+            settings.rateLimit = nil
         case .audioOnly:
-            settingsStore.model.mediaType = .audioOnly
-            settingsStore.model.audioFormat = .mp3
-            settingsStore.model.outputRecipe = .defaultAudio
-            settingsStore.model.performanceProfile = .balanced
-            settingsStore.model.concurrentDownloads = 2
-            settingsStore.model.fragments = 8
-            settingsStore.model.connectionsCount = 8
+            settings.mediaType = .audioOnly
+            settings.audioFormat = .mp3
+            settings.outputRecipe = .defaultAudio
+            settings.performanceProfile = .balanced
+            settings.concurrentDownloads = 2
+            settings.fragments = 8
+            settings.connectionsCount = 8
         }
     }
 
@@ -1123,6 +1195,44 @@ final class AppViewModel: ObservableObject {
             return "--format best --profile fast-lan --concurrent-fragments 16 --parallel 3"
         case .audioOnly:
             return "--extract-audio --audio-format mp3 --profile normal --parallel 2"
+        }
+    }
+
+    func inspectFormatsForPrimaryURL() {
+        guard let url = latestInputAnalysis.readyLinks.first else {
+            formatInspectorStatus = "Enter a valid URL first."
+            formatInspectorOptions = []
+            return
+        }
+        let scan = currentToolScan(forceRefresh: true)
+        let managedURL = engineInstallCoordinator.activeBinaryURL(for: settingsStore.model.engineChannel)
+        let ytDlpURL = FileManager.default.isExecutableFile(atPath: managedURL.path) ? managedURL : scan.ytDlp
+
+        formatInspectorInProgress = true
+        formatInspectorStatus = "Inspecting formats..."
+        formatInspectorOptions = []
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let options = try await formatInspectorService.inspect(url: url, ytDlpURL: ytDlpURL)
+                await MainActor.run {
+                    self.formatInspectorOptions = options
+                    self.formatInspectorStatus = "Found \(options.count) formats."
+                    self.formatInspectorInProgress = false
+                }
+            } catch {
+                await MainActor.run {
+                    self.formatInspectorStatus = error.localizedDescription
+                    self.formatInspectorInProgress = false
+                }
+            }
+        }
+    }
+
+    func applyFormatInspectorSelection(_ option: FormatInspectorOption) {
+        settingsStore.model.customFormatSelector = option.formatID
+        if settingsStore.model.customFormatSort == nil || settingsStore.model.customFormatSort?.isEmpty == true {
+            settingsStore.model.customFormatSort = "res,br"
         }
     }
 
@@ -1453,6 +1563,23 @@ final class AppViewModel: ObservableObject {
 
     func viewInstallLog() {
         NSWorkspace.shared.open(installLogURL())
+    }
+
+    func refreshLiveRunLogTail(limit: Int = 80) {
+        guard let runLogURL = latestRunLogURL(),
+              let raw = try? String(contentsOf: runLogURL, encoding: .utf8)
+        else {
+            liveRunLogTail = []
+            liveRunLogPath = nil
+            return
+        }
+
+        let lines = raw
+            .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+            .suffix(max(1, limit))
+            .map { sanitizeSensitiveText(String($0)) }
+        liveRunLogTail = Array(lines)
+        liveRunLogPath = runLogURL.path
     }
 
     func copyDebugInfoToClipboard() {
@@ -1836,6 +1963,48 @@ final class AppViewModel: ObservableObject {
         return dir.appendingPathComponent("install.log")
     }
 
+    private func siteProfile(for snapshot: SiteCapabilitySnapshot?, url: String) -> SiteProfile? {
+        let domain = snapshot?.domain?.lowercased() ?? URLComponents(string: url)?.host?.lowercased()
+        guard let domain else { return nil }
+        return siteProfiles.first(where: { $0.domain.lowercased() == domain })
+    }
+
+    private func applySiteProfile(_ profile: SiteProfile, to settings: inout SettingsModel) {
+        applySmartPreset(profile.defaultPreset, to: &settings)
+        settings.playlistMode = profile.defaultPlaylistMode
+        if let subtitleLanguage = profile.defaultSubtitleLanguage, !subtitleLanguage.isEmpty {
+            settings.subtitleLanguage = subtitleLanguage
+        }
+        if let preferredFormatSelector = profile.preferredFormatSelector, !preferredFormatSelector.isEmpty {
+            settings.customFormatSelector = preferredFormatSelector
+        }
+        if let preferredFormatSort = profile.preferredFormatSort, !preferredFormatSort.isEmpty {
+            settings.customFormatSort = preferredFormatSort
+        }
+    }
+
+    private func requiresEJSRemoteComponents(url: String, snapshot: SiteCapabilitySnapshot?) -> Bool {
+        if let extractor = snapshot?.extractorKey?.lowercased(), extractor.contains("youtube") {
+            return true
+        }
+        guard let host = URLComponents(string: url)?.host?.lowercased() else {
+            return false
+        }
+        return host.contains("youtube.com") || host.contains("youtu.be")
+    }
+
+    private func validateEJSTrustPolicy(url: String, snapshot: SiteCapabilitySnapshot?) -> EJSTrustValidationError? {
+        guard requiresEJSRemoteComponents(url: url, snapshot: snapshot) else {
+            return nil
+        }
+        switch ejsPolicyValidator.validate(remoteComponent: "ejs:github", sourceHost: "github.com") {
+        case .success:
+            return nil
+        case .failure(let error):
+            return error
+        }
+    }
+
     private func enqueue(urls: [String], tools: ToolPaths, autoStart: Bool, source: DownloadStartSource) {
         var queuedAny = false
         var skippedDuplicates = 0
@@ -1850,8 +2019,17 @@ final class AppViewModel: ObservableObject {
                 continue
             }
             let snapshot = preflightSnapshot(for: url)
+            if let ejsError = validateEJSTrustPolicy(url: url, snapshot: snapshot) {
+                lastErrorMessage = ejsError.userMessage
+                lastErrorCategory = .extractor
+                pendingInteractionEvent = .showMissingDependency(message: ejsError.userMessage)
+                continue
+            }
             let playlistDetected = snapshot?.isPlaylistDetected ?? urlLooksLikePlaylist(url)
             var effectiveSettings = settingsStore.model
+            if let profile = siteProfile(for: snapshot, url: url) {
+                applySiteProfile(profile, to: &effectiveSettings)
+            }
             if playlistDetected {
                 if effectiveSettings.playlistMode == .single {
                     effectiveSettings.playlistMode = .full
@@ -3240,7 +3418,10 @@ extension AppViewModel {
             safeFilenames: true,
             resumeEnabled: true,
             presetName: selectedPreset.rawValue,
-            formatSelector: job.mediaType == .audioOnly ? "ba[ext=m4a]/ba" : nil,
+            formatSelector: job.customFormatSelector ?? (job.mediaType == .audioOnly ? "ba[ext=m4a]/ba" : nil),
+            formatSort: job.customFormatSort,
+            customHTTPHeaders: nil,
+            networkHeaderPolicy: job.networkHeaderPolicy,
             embedMetadata: job.embedMetadata,
             embedThumbnail: job.embedThumbnail,
             subtitlesMode: job.subtitleMode,
@@ -3608,14 +3789,27 @@ extension AppViewModel {
         diagnosticsService.append(line: "Running \(actionLabel.lowercased()): \(modeMessage)")
 
         let selectedChannel = settingsStore.model.engineChannel
-        let managedDependencyService = self.managedDependencyService
+        let dependencyUpdateService = self.dependencyUpdateService
         DispatchQueue.global(qos: .userInitiated).async {
             let report: ManagedDependencyOperationReport
-            switch action {
-            case .installMissing:
-                report = managedDependencyService.installMissing(channel: selectedChannel)
-            case .updateAll:
-                report = managedDependencyService.updateAll(channel: selectedChannel)
+            do {
+                switch action {
+                case .installMissing:
+                    report = try dependencyUpdateService.perform(mode: .installMissing, channel: selectedChannel, queueIsIdle: true)
+                case .updateAll:
+                    report = try dependencyUpdateService.perform(mode: .updateAll, channel: selectedChannel, queueIsIdle: true)
+                }
+            } catch {
+                report = ManagedDependencyOperationReport(
+                    mode: action == .installMissing ? .missingOnly : .updateAll,
+                    results: [
+                        ManagedDependencyResult(
+                            dependency: .ytDlp,
+                            status: .failed(reason: error.localizedDescription),
+                            destinationURL: nil
+                        )
+                    ]
+                )
             }
 
             DispatchQueue.main.async { [weak self] in

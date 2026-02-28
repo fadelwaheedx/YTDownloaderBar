@@ -2,6 +2,14 @@ import XCTest
 @testable import YT_Downloader
 
 final class CommandBuilderTests: XCTestCase {
+    private struct StubEJSValidator: EJSTrustPolicyValidating {
+        let result: Result<EJSTrustPolicy, EJSTrustValidationError>
+
+        func validate(remoteComponent: String, sourceHost: String) -> Result<EJSTrustPolicy, EJSTrustValidationError> {
+            result
+        }
+    }
+
     private func executableURL(named: String) -> URL {
         TestExecutableFixture.make(named: named)
     }
@@ -316,12 +324,27 @@ final class CommandBuilderTests: XCTestCase {
         )
         let job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
 
-        let plan = CommandBuilder().build(job: job, tools: tools)
+        let validator = StubEJSValidator(result: .success(.strictDefault))
+        let plan = CommandBuilder(ejsPolicyValidator: validator).build(job: job, tools: tools)
 
         XCTAssertTrue(plan.args.contains("--js-runtimes"))
-        XCTAssertTrue(plan.args.contains("deno,node"))
+        XCTAssertTrue(plan.args.contains("node,deno"))
         XCTAssertTrue(plan.args.contains("--remote-components"))
         XCTAssertTrue(plan.args.contains("ejs:github"))
+    }
+
+    func testPolicyFailureRemovesRemoteComponentFlag() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        let job = DownloadJob(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8"])
+        let validator = StubEJSValidator(result: .failure(.trustPolicyUnavailable))
+
+        let plan = CommandBuilder(ejsPolicyValidator: validator).build(job: job, tools: tools)
+        XCTAssertFalse(plan.args.contains("--remote-components"))
+        XCTAssertFalse(plan.args.contains("ejs:github"))
     }
 
     func testPlaylistJobsIncludeDownloadArchive() {
@@ -540,5 +563,51 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("--write-subs"))
         XCTAssertTrue(plan.args.contains("--all-subs"))
         XCTAssertTrue(plan.args.contains("--embed-subs"))
+    }
+
+    func testCustomFormatSelectorAndSortAreEmitted() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.customFormatSelector = "137+140"
+        job.customFormatSort = "res,br"
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        guard let formatIndex = plan.args.firstIndex(of: "-f"),
+              plan.args.indices.contains(formatIndex + 1) else {
+            XCTFail("Expected format selector")
+            return
+        }
+        XCTAssertEqual(plan.args[formatIndex + 1], "137+140")
+        guard let sortIndex = plan.args.firstIndex(of: "-S"),
+              plan.args.indices.contains(sortIndex + 1) else {
+            XCTFail("Expected sort selector")
+            return
+        }
+        XCTAssertEqual(plan.args[sortIndex + 1], "res,br")
+    }
+
+    func testCustomHeadersRespectHeaderPolicy() {
+        let tools = ToolPaths(
+            ytDlp: executableURL(named: "yt-dlp-stub"),
+            ffmpeg: nil,
+            aria2c: nil
+        )
+        var job = DownloadJob(urls: ["https://example.com/video"])
+        job.customHTTPHeaders = "User-Agent: TestAgent\\nAuthorization: Bearer abc\\nCookie: a=b\\nX-Custom: 1"
+        job.networkHeaderPolicy = .allowAuthorization
+
+        let plan = CommandBuilder().build(job: job, tools: tools)
+        let headers = zip(plan.args, plan.args.dropFirst())
+            .filter { $0.0 == "--add-header" }
+            .map(\.1)
+
+        XCTAssertTrue(headers.contains("User-Agent: TestAgent"))
+        XCTAssertTrue(headers.contains("Authorization: Bearer abc"))
+        XCTAssertTrue(headers.contains("X-Custom: 1"))
+        XCTAssertFalse(headers.contains(where: { $0.lowercased().contains("cookie:") }))
     }
 }

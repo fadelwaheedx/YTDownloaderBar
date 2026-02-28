@@ -242,4 +242,23 @@ final class SettingsStoreTests: XCTestCase {
             )
         )
     }
+
+    func testCustomHeadersPersistWithSensitiveValuesRedacted() {
+        let defaults = UserDefaults(suiteName: "SettingsStoreTests.HeadersRedaction")!
+        defaults.removePersistentDomain(forName: "SettingsStoreTests.HeadersRedaction")
+
+        let store = SettingsStore(defaults: defaults)
+        store.model.customHTTPHeaders = """
+Authorization: Bearer top-secret
+Cookie: SESSIONID=abc
+X-Trace: 123
+"""
+        store.save()
+
+        let reopened = SettingsStore(defaults: defaults)
+        let persisted = reopened.model.customHTTPHeaders ?? ""
+        XCTAssertTrue(persisted.contains("Authorization: <redacted>"))
+        XCTAssertTrue(persisted.contains("Cookie: <redacted>"))
+        XCTAssertTrue(persisted.contains("X-Trace: 123"))
+    }
 }
