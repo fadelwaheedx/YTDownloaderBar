@@ -56,6 +56,32 @@ final class ProgressEventParserTests: XCTestCase {
         XCTAssertEqual(payload.eta, "7")
     }
 
+    func testParsesDownloadProgressKeyValueLineWhenTotalBytesAreUnknown() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "download:dl=1048576:tot=unknown:eta=--:spd=2.5MiB/s:pc=25.0%\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .download(let payload) = events[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertEqual(payload.percent, 25.0)
+        XCTAssertEqual(payload.speed, "2.5MiB/s")
+        XCTAssertEqual(payload.eta, "--")
+    }
+
+    func testParsesDownloadProgressJSONWithUnavailablePercentWithoutDroppingEvent() {
+        let parser = ProgressEventParser()
+        let events = parser.append(chunk: "download:{\"_percent_str\":\"N/A\",\"speed\":\"1.50MiB/s\",\"eta\":\"--\"}\n")
+
+        XCTAssertEqual(events.count, 1)
+        guard case .download(let payload) = events[0] else {
+            return XCTFail("Expected download payload")
+        }
+        XCTAssertNil(payload.percent)
+        XCTAssertEqual(payload.speed, "1.50MiB/s")
+        XCTAssertEqual(payload.eta, "--")
+    }
+
     func testParsesBracketedFFmpegProgressLineWithoutExplicitPrefix() {
         let parser = ProgressEventParser()
         let events = parser.append(chunk: "[ffmpeg] out_time_ms=5000000\n")

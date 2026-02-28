@@ -53,6 +53,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         engineUpdateService: EngineUpdating? = nil,
         enableAutomaticEngineChecks: Bool = false,
         jobStore: DownloadJobStore? = nil,
+        historyStore: DownloadHistoryStore? = nil,
         nowProvider: @escaping () -> Date = Date.init
     ) -> AppViewModel {
         let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
@@ -66,7 +67,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         }
         let locator = ToolLocator(scanOverride: scan)
         let startup = StartupService(statusProvider: { false }, setter: { _ in true })
-        let historyStore = DownloadHistoryStore(
+        let resolvedHistoryStore = historyStore ?? DownloadHistoryStore(
             maxItems: 200,
             fileURL: FileManager.default.temporaryDirectory
                 .appendingPathComponent("history-tests-\(UUID().uuidString)")
@@ -78,7 +79,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
             toolLocator: locator,
             startupService: startup,
             engineUpdateService: engineUpdateService,
-            historyStore: historyStore,
+            historyStore: resolvedHistoryStore,
             enableAutomaticEngineChecks: enableAutomaticEngineChecks,
             jobStore: jobStore ?? makeIsolatedJobStore(),
             nowProvider: nowProvider
@@ -92,6 +93,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         engineUpdateService: EngineUpdating? = nil,
         enableAutomaticEngineChecks: Bool = false,
         jobStore: DownloadJobStore? = nil,
+        historyStore: DownloadHistoryStore? = nil,
         nowProvider: @escaping () -> Date = Date.init
     ) -> AppViewModel {
         let suite = "AppViewModelInstallStateTests.\(UUID().uuidString)"
@@ -104,7 +106,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
             settings.model = model
         }
         let startup = StartupService(statusProvider: { false }, setter: { _ in true })
-        let historyStore = DownloadHistoryStore(
+        let resolvedHistoryStore = historyStore ?? DownloadHistoryStore(
             maxItems: 200,
             fileURL: FileManager.default.temporaryDirectory
                 .appendingPathComponent("history-tests-\(UUID().uuidString)")
@@ -116,7 +118,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
             toolLocator: toolLocator,
             startupService: startup,
             engineUpdateService: engineUpdateService,
-            historyStore: historyStore,
+            historyStore: resolvedHistoryStore,
             enableAutomaticEngineChecks: enableAutomaticEngineChecks,
             jobStore: jobStore ?? makeIsolatedJobStore(),
             nowProvider: nowProvider
@@ -695,7 +697,42 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertEqual(viewModel.queueItems.count, 1)
         XCTAssertEqual(viewModel.queueItems[0].state, .failed)
         XCTAssertTrue(viewModel.queueItems[0].lastErrorMessage?.contains("Failed to create output folder") == true)
+        XCTAssertEqual(viewModel.lastErrorCategory, .disk)
         XCTAssertEqual(viewModel.queuedPayloadCount, 0)
+    }
+
+    func testDiskFullRunnerFailureCategorizedAsDiskAndQueueStateRemainsConsistent() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=diskfull&stub=disk-full"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.count == 1 &&
+            viewModel.queueItems[0].state == .failed
+        }
+
+        XCTAssertEqual(viewModel.lastErrorCategory, .disk)
+        XCTAssertFalse((viewModel.lastErrorMessage ?? "").isEmpty)
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems[0].state, .failed)
+    }
+
+    func testPermissionDeniedRunnerFailureCategorizedAsDiskAndQueueStateRemainsConsistent() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=permdenied&stub=permission-denied"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.count == 1 &&
+            viewModel.queueItems[0].state == .failed
+        }
+
+        XCTAssertEqual(viewModel.lastErrorCategory, .disk)
+        XCTAssertFalse((viewModel.lastErrorMessage ?? "").isEmpty)
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems[0].state, .failed)
     }
 
     func testFailedQueueItemCleansUpTemporaryArtifacts() {
@@ -1660,6 +1697,96 @@ final class AppViewModelInstallStateTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(entry.durationSeconds ?? -1, 0)
         XCTAssertNotNil(entry.fileSizeBytes)
         XCTAssertGreaterThan(entry.fileSizeBytes ?? 0, 0)
+    }
+
+    func testCompletionTruthReconcilesMetadataWhenLogsAreRedacted() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .autoAfterValidation
+                model.hidePersonalInformation = true
+            }
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=0X-b60JjHU8&stub=emit-after-move"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.first?.state == .success &&
+            viewModel.historyEntries.first != nil
+        }
+
+        guard let item = viewModel.queueItems.first,
+              let details = viewModel.downloadDetails(for: item.id),
+              let history = viewModel.historyEntries.first else {
+            return XCTFail("Expected successful queue item, details, and history entry")
+        }
+
+        XCTAssertEqual(details.status, "Completed")
+        XCTAssertEqual(details.percent, 100, accuracy: 0.01)
+        XCTAssertGreaterThan(details.totalBytes, 0)
+        XCTAssertGreaterThan(details.downloadedBytes, 0)
+        XCTAssertGreaterThanOrEqual(details.speedBps, 0)
+        XCTAssertNotNil(history.finalFilePath)
+        XCTAssertGreaterThan(history.fileSizeBytes ?? 0, 0)
+    }
+
+    func testUnknownTotalProgressUsesOnDiskSizeAndParsesHumanReadableSpeedUnits() {
+        let viewModel = makeRunnerBackedViewModel()
+        viewModel.settingsStore.model.jobStartPolicy = .autoAfterValidation
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=unknown-total&stub=unknown-total"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.first?.state == .success
+        }
+
+        guard let item = viewModel.queueItems.first,
+              let details = viewModel.downloadDetails(for: item.id) else {
+            return XCTFail("Expected download details for successful item")
+        }
+
+        XCTAssertEqual(details.percent, 100, accuracy: 0.01)
+        XCTAssertGreaterThan(details.totalBytes, 0)
+        XCTAssertEqual(details.speedBps, 2_621_440)
+    }
+
+    func testHistoryAppendFailureSurfacesDiskCategoryWithoutCorruptingQueueState() {
+        let stub = executableURL(named: "yt-dlp-stub")
+        let unwritableHistoryStore = DownloadHistoryStore(
+            maxItems: 200,
+            fileURL: URL(fileURLWithPath: "/dev/null").appendingPathComponent("history.json")
+        )
+
+        let viewModel = makeViewModel(
+            scan: { (ytDlp: stub, ffmpeg: stub, aria2c: nil) },
+            recentJobs: RecentJobsStore(
+                maxItems: 20,
+                fileURL: FileManager.default.temporaryDirectory
+                    .appendingPathComponent("recent-jobs-\(UUID().uuidString).json")
+            ),
+            configureSettings: { model in
+                model.jobStartPolicy = .autoAfterValidation
+            },
+            historyStore: unwritableHistoryStore
+        )
+
+        viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=append-fail"])
+
+        waitForCondition(timeout: 12.0) {
+            viewModel.queueItems.first?.state == .success
+        }
+
+        XCTAssertEqual(viewModel.lastErrorCategory, .disk)
+        XCTAssertEqual(viewModel.lastErrorMessage, "History persistence failed (append).")
+        XCTAssertTrue(viewModel.historyEntries.isEmpty)
+        XCTAssertEqual(viewModel.queueItems.count, 1)
+        XCTAssertEqual(viewModel.queueItems.first?.state, .success)
     }
 
     func testHistoryEntryIncludesCopyableCommandSummary() {

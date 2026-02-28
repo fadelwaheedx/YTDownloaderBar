@@ -134,6 +134,16 @@ if [[ "$*" == *"throttle-fail"* ]]; then
   exit 1
 fi
 
+if [[ "$*" == *"disk-full"* ]]; then
+  echo "ERROR: [Errno 28] No space left on device"
+  exit 1
+fi
+
+if [[ "$*" == *"permission-denied"* ]]; then
+  echo "ERROR: [Errno 13] Permission denied: '/tmp/blocked-output.mp4'"
+  exit 1
+fi
+
 if [[ "$*" == *"playlist-selection-fail"* ]] && [[ "$*" == *"--playlist-items"* ]]; then
   echo "ERROR: Downloading just a range is possible only for a playlist URL"
   exit 1
@@ -155,6 +165,14 @@ if [[ "$*" == *"prefixed-events"* ]]; then
   echo "download:dl=1048576:tot=4194304:eta=4:spd=262144:pc=25.0%"
   echo "postprocess:pp=merging:pc=99.0%"
   echo "after_move:FILE=/tmp/fake-fixture.mp4"
+  exit 0
+fi
+
+if [[ "$*" == *"unknown-total"* ]]; then
+  echo "before_dl:TITLE=Unknown total fixture"
+  echo "download:dl=1048576:tot=unknown:eta=00:04:spd=2.5MiB/s:pc=25.0%"
+  echo "after_move:FILE=/tmp/fake-unknown-total.mp4"
+  echo "fixture" > /tmp/fake-unknown-total.mp4
   exit 0
 fi
 

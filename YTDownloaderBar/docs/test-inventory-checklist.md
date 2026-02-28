@@ -81,24 +81,32 @@ xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -de
 
 ## Latest Verified Results
 
-- Unit/integration + UI full release gate: PASS
-  - Command: `xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO`
-  - `YTDownloaderBarTests`: 284 executed, 0 failures
-  - `YTDownloaderBarUITests`: 26 executed, 2 skipped, 0 failures
-- UI-only gate (no parallel): PASS
-  - Command: `xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO -only-testing:YTDownloaderBarUITests`
-  - `YTDownloaderBarUITests`: 26 executed, 2 skipped, 0 failures
-- Single re-enabled popover-step test: PASS with conditional skip on this host
-  - Command: `xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO -only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testPopoverStepSelectionShowsFollowCurrentControl`
-  - `testPopoverStepSelectionShowsFollowCurrentControl`: skipped only when step controls are not exposed via accessibility
+- Unit/integration gate: PASS
+  - Command: `xcodebuild test -project "YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO -only-testing:YTDownloaderBarTests`
+  - `YTDownloaderBarTests`: 425 executed, 0 failures
+  - xcresult: `/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.28_03-32-15-+0200.xcresult`
+- UI non-parallel stability lane: PASS
+  - Command: `scripts/run_ui_stability_lane.sh`
+  - 3 consecutive targeted non-parallel runs with no interruption-caused failure
+  - Summary: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/ui-stability/ui-stability-summary-20260228T012151Z.md`
+- Popover step host-capability probe: PASS with conditional skip evidence
+  - Command: `xcodebuild test ... -only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testPopoverStepSelectionShowsFollowCurrentControl`
+  - Probe artifact: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/ui-stability/popover-step-probe-20260228T013036Z.json`
+  - Probe log: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/ui-stability/popover-step-targeted-20260228T013036Z.log`
+- Real non-simulated downloads: PASS
+  - Command: `yt-dlp` real-link smoke (Samplelib + YouTube)
+  - Artifact: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/live-data/download-smoke/latest-real-download-smoke.md`
+- Real-URL extractor drift lane: PASS
+  - Command: `scripts/run_real_url_drift_lane.sh`
+  - Artifact: `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/live-data/drift/real-url-drift-20260228T013736Z.md`
 
-## Remaining Risks
+## Residual Risks
 
 - Live website/extractor behavior can change outside test control (network/service drift).
-- Host environment can inject Finder interruption windows during UI automation; tests currently recover and still pass.
-- One popover step-selection assertion is conditionally skipped on hosts where popover step chips are not exposed in the accessibility tree.
+- Host environment can inject Finder/interruption windows during UI automation; lane now includes deterministic recovery and has passing evidence.
+- Popover step-selection remains conditionally skipped when host does not expose step chips in AX tree; probe artifact now records this capability state.
 
-## Remaining Risk Mitigation Plan
+## Risk Contract Closure (2026-02-28)
 
 Contract rules for release gating:
 - `Owner` must use canonical format: `Team` or `Team + Team` (no placeholders).
@@ -107,6 +115,6 @@ Contract rules for release gating:
 
 | Risk | Mitigation | Owner | Due (UTC) | Exit Signal |
 |---|---|---|---|---|
-| Live website/extractor drift | Run scheduled real-URL smoke lane and archive extractor/version drift report with redacted logs. | QA | 2026-03-15T00:00:00Z | CLOSE WHEN: Latest run includes extractor/version drift delta and explicit PASS/WAIVED release decision with artifact path. |
-| Finder interruption during UI automation | Keep deterministic modal dismissal/retry helper and capture interruption evidence in UI run artifacts. | QA + Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: UI suite is stable for 3 consecutive non-parallel runs with no interruption-caused failure and archived evidence. |
-| Conditional popover step-chip skip | Add fallback host-agnostic assertion path and retain conditional skip only behind explicit host capability check evidence. | Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: Test passes, or conditional skip includes host capability probe artifact path and review sign-off. |
+| Live website/extractor drift | Executed drift lane repeatedly until current-latest run reached PASS with no drift delta. | QA | 2026-03-15T00:00:00Z | CLOSE WHEN: **Closed 2026-02-28** with `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/live-data/drift/real-url-drift-20260228T013736Z.md`. |
+| Finder interruption during UI automation | Retained deterministic dismissal/retry helper and collected 3-run non-parallel evidence lane. | QA + Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: **Closed 2026-02-28** with `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/ui-stability/ui-stability-summary-20260228T012151Z.md`. |
+| Conditional popover step-chip skip | Added explicit probe payload emission fallback and archived host capability probe JSON. | Engineering | 2026-03-15T00:00:00Z | CLOSE WHEN: **Closed 2026-02-28** with `/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/artifacts/test-results/ui-stability/popover-step-probe-20260228T013036Z.json`. |

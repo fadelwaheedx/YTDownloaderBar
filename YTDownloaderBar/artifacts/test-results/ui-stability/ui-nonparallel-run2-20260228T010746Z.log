@@ -1,0 +1,640 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -project "/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBar.xcodeproj" -scheme YTDownloaderBar -destination platform=macOS,arch=arm64 -parallel-testing-enabled NO "-only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testDuplicateQuickRunShowsBlockMessageAndDoesNotEnqueueSecondJob" "-only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testRemoveCompletedQueueItemDoesNotSurfaceDiskIssue" "-only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testPasteFromClipboardStartsRun" "-only-testing:YTDownloaderBarUITests/YTDownloaderBarUITests/testPopoverOpenClose"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  Sparkle: https://github.com/sparkle-project/Sparkle.git @ 2.8.1
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (4 targets)
+    Target 'YTDownloaderBarUITests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBarTests' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'YTDownloaderBar' in project 'YTDownloaderBar'
+    Target 'YTDownloaderBar' in project 'YTDownloaderBar'
+        ➜ Explicit dependency on target 'Sparkle' in project 'Sparkle'
+    Target 'Sparkle' in project 'Sparkle' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C58-00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+    cd /Users/fadelwaheed/Desktop/untitled\ folder/YTDownloaderBar/YTDownloaderBar.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.2.sdk -o /Users/fadelwaheed/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx26.2-25C58-00fa09913b459cbbc988d1f6730289ae.sdkstatcache
+
+2026-02-28 03:10:19.364143+0200 YTDownloaderBarUITests-Runner[51283:2304278] [Default] Running tests...
+Test Suite 'Selected tests' started at 2026-02-28 03:10:19.402.
+Test Suite 'YTDownloaderBarUITests.xctest' started at 2026-02-28 03:10:19.403.
+Test Suite 'YTDownloaderBarUITests' started at 2026-02-28 03:10:19.403.
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testDuplicateQuickRunShowsBlockMessageAndDoesNotEnqueueSecondJob]' started.
+    t =     0.00s Start Test at 2026-02-28 03:10:19.403
+    t =     0.08s Set Up
+    t =     0.22s     Host AX trust unavailable
+2026-02-28 03:10:19.622757+0200 YTDownloaderBarUITests-Runner[51283:2304278] Host accessibility authorization is unavailable for UI testing. Continuing anyway to exercise best-effort UI flows.
+    t =     0.22s Open com.fadelwaheed.yt-downloader
+    t =     0.22s     Launch com.fadelwaheed.yt-downloader
+    t =     0.80s         Wait for accessibility to load
+    t =     0.88s         Setting up automation session
+    t =     0.89s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.93s Open com.fadelwaheed.yt-downloader
+    t =     0.93s     Activate com.fadelwaheed.yt-downloader
+    t =     0.93s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.11s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     1.21s     Checking existence of `"YT Downloader" Window`
+    t =     1.44s Open com.fadelwaheed.yt-downloader
+    t =     1.44s     Activate com.fadelwaheed.yt-downloader
+    t =     1.47s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.54s Checking existence of `"YT Downloader" Window`
+    t =     1.67s Checking existence of `"settings-tab-downloads" Any`
+    t =     1.78s Checking existence of `"YT Downloader" Window`
+    t =     1.86s Checking existence of `"start-download" Any`
+    t =     2.18s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     2.28s     Checking existence of `"YT Downloader" Window`
+    t =     2.30s Checking existence of `"YT Downloader" Window`
+    t =     2.30s Checking existence of `"start-download" Any`
+    t =     2.39s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     2.70s     Checking existence of `"completion-dialog-title" Any`
+    t =     2.90s Collecting debug information to assist test failure triage
+    t =     2.90s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =     3.04s Waiting 0.1s for "input-urls" TextView to exist
+    t =     3.15s     Checking existence of `"input-urls" TextView`
+    t =     3.23s Open com.fadelwaheed.yt-downloader
+    t =     3.23s     Activate com.fadelwaheed.yt-downloader
+    t =     3.23s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.24s Checking existence of `"input-urls" TextView`
+    t =     3.74s Click "input-urls" TextView
+    t =     3.74s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.75s     Find the "input-urls" TextView
+    t =     3.85s     Check for interrupting elements affecting "input-urls" TextView
+    t =     3.88s     Synthesize event
+    t =     4.29s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.29s Type 'a' key with modifiers '⌘' (0x10)
+    t =     4.29s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.30s     Find the "input-urls" TextView
+    t =     4.39s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.42s     Synthesize event
+    t =     4.50s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.51s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =     4.51s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.51s     Find the "input-urls" TextView
+    t =     4.60s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.62s     Synthesize event
+    t =     4.68s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.69s Waiting 0.1s for "paste-from-clipboard" Button to exist
+    t =     4.80s     Checking existence of `"paste-from-clipboard" Button`
+    t =     4.88s Open com.fadelwaheed.yt-downloader
+    t =     4.88s     Activate com.fadelwaheed.yt-downloader
+    t =     4.88s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.95s Checking existence of `"paste-from-clipboard" Button`
+    t =     5.04s Find the "paste-from-clipboard" Button
+    t =     5.15s Click "paste-from-clipboard" Button
+    t =     5.15s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.15s     Find the "paste-from-clipboard" Button
+    t =     5.23s     Check for interrupting elements affecting "paste-from-clipboard" Button
+    t =     5.25s     Synthesize event
+    t =     5.70s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.72s Open com.fadelwaheed.yt-downloader
+    t =     5.72s     Activate com.fadelwaheed.yt-downloader
+    t =     5.73s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.74s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     5.85s     Checking existence of `"YT Downloader" Window`
+    t =     5.86s Waiting 0.1s for "input-urls" TextView to exist
+    t =     5.96s     Checking existence of `"input-urls" TextView`
+    t =     6.05s Waiting 0.1s for "start-download" Button to exist
+    t =     6.15s     Checking existence of `"start-download" Button`
+    t =     6.24s Open com.fadelwaheed.yt-downloader
+    t =     6.25s     Activate com.fadelwaheed.yt-downloader
+    t =     6.25s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.32s Checking existence of `"start-download" Button`
+    t =     6.40s Find the "start-download" Button
+    t =     6.50s Click "start-download" Button
+    t =     6.50s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.50s     Find the "start-download" Button
+    t =     6.69s     Check for interrupting elements affecting "start-download" Button
+    t =     6.70s     Synthesize event
+    t =     7.19s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.70s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     9.01s     Checking existence of `"completion-dialog-title" Any`
+    t =     9.15s Collecting debug information to assist test failure triage
+    t =     9.15s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =     9.30s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     9.41s     Checking existence of `"YT Downloader" Window`
+    t =     9.42s Checking existence of `"YT Downloader" Window`
+    t =     9.42s Checking existence of `"start-download" Any`
+    t =     9.51s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     9.81s     Checking existence of `"completion-dialog-title" Any`
+    t =     9.92s Collecting debug information to assist test failure triage
+    t =     9.92s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    10.07s Waiting 0.1s for "input-urls" TextView to exist
+    t =    10.17s     Checking existence of `"input-urls" TextView`
+    t =    10.25s Open com.fadelwaheed.yt-downloader
+    t =    10.25s     Activate com.fadelwaheed.yt-downloader
+    t =    10.27s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.27s Checking existence of `"input-urls" TextView`
+    t =    10.35s Click "input-urls" TextView
+    t =    10.35s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.35s     Find the "input-urls" TextView
+    t =    10.43s     Check for interrupting elements affecting "input-urls" TextView
+    t =    10.45s     Synthesize event
+    t =    10.82s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.82s Type 'a' key with modifiers '⌘' (0x10)
+    t =    10.82s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    10.83s     Find the "input-urls" TextView
+    t =    10.91s     Check for interrupting elements affecting "input-urls" TextView
+    t =    10.94s     Synthesize event
+    t =    11.05s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.06s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =    11.06s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.06s     Find the "input-urls" TextView
+    t =    11.13s     Check for interrupting elements affecting "input-urls" TextView
+    t =    11.16s     Synthesize event
+    t =    11.32s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.33s Waiting 0.1s for "paste-from-clipboard" Button to exist
+    t =    11.44s     Checking existence of `"paste-from-clipboard" Button`
+    t =    11.52s Open com.fadelwaheed.yt-downloader
+    t =    11.52s     Activate com.fadelwaheed.yt-downloader
+    t =    11.53s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.60s Checking existence of `"paste-from-clipboard" Button`
+    t =    11.68s Find the "paste-from-clipboard" Button
+    t =    11.76s Click "paste-from-clipboard" Button
+    t =    11.76s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.77s     Find the "paste-from-clipboard" Button
+    t =    11.84s     Check for interrupting elements affecting "paste-from-clipboard" Button
+    t =    11.97s     Synthesize event
+    t =    12.45s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.46s Open com.fadelwaheed.yt-downloader
+    t =    12.46s     Activate com.fadelwaheed.yt-downloader
+    t =    12.47s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.47s Waiting 0.1s for "YT Downloader" Window to exist
+    t =    12.58s     Checking existence of `"YT Downloader" Window`
+    t =    12.59s Waiting 0.1s for "input-urls" TextView to exist
+    t =    12.70s     Checking existence of `"input-urls" TextView`
+    t =    12.78s Waiting 0.1s for "start-download" Button to exist
+    t =    12.89s     Checking existence of `"start-download" Button`
+    t =    13.07s Open com.fadelwaheed.yt-downloader
+    t =    13.07s     Activate com.fadelwaheed.yt-downloader
+    t =    13.08s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    13.15s Checking existence of `"start-download" Button`
+    t =    13.23s Find the "start-download" Button
+    t =    13.33s Click "start-download" Button
+    t =    13.33s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    13.33s     Find the "start-download" Button
+    t =    13.42s     Check for interrupting elements affecting "start-download" Button
+    t =    13.43s     Synthesize event
+    t =    13.97s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    13.97s Waiting 0.1s for StaticText (First Match) to exist
+    t =    14.08s     Checking existence of `StaticText (First Match)`
+    t =    14.17s Collecting debug information to assist test failure triage
+    t =    14.17s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    14.32s Waiting 0.1s for StaticText (First Match) to exist
+    t =    14.42s     Checking existence of `StaticText (First Match)`
+    t =    14.49s Collecting debug information to assist test failure triage
+    t =    14.49s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    14.63s Waiting 0.1s for StaticText (First Match) to exist
+    t =    14.74s     Checking existence of `StaticText (First Match)`
+    t =    14.81s Collecting debug information to assist test failure triage
+    t =    14.81s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    14.95s Waiting 0.1s for StaticText (First Match) to exist
+    t =    15.05s     Checking existence of `StaticText (First Match)`
+    t =    15.12s Collecting debug information to assist test failure triage
+    t =    15.13s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    15.27s Waiting 0.1s for StaticText (First Match) to exist
+    t =    15.37s     Checking existence of `StaticText (First Match)`
+    t =    15.44s Collecting debug information to assist test failure triage
+    t =    15.44s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    15.58s Waiting 0.1s for StaticText (First Match) to exist
+    t =    15.69s     Checking existence of `StaticText (First Match)`
+    t =    15.75s Collecting debug information to assist test failure triage
+    t =    15.76s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    15.89s Waiting 0.1s for StaticText (First Match) to exist
+    t =    16.00s     Checking existence of `StaticText (First Match)`
+    t =    16.06s Collecting debug information to assist test failure triage
+    t =    16.06s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    16.21s Waiting 0.1s for StaticText (First Match) to exist
+    t =    16.32s     Checking existence of `StaticText (First Match)`
+    t =    16.39s Collecting debug information to assist test failure triage
+    t =    16.40s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    16.53s Waiting 0.1s for StaticText (First Match) to exist
+    t =    16.64s     Checking existence of `StaticText (First Match)`
+    t =    16.71s Collecting debug information to assist test failure triage
+    t =    16.71s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    16.85s Waiting 0.1s for StaticText (First Match) to exist
+    t =    16.95s     Checking existence of `StaticText (First Match)`
+    t =    17.02s Collecting debug information to assist test failure triage
+    t =    17.02s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    17.16s Waiting 0.1s for StaticText (First Match) to exist
+    t =    17.27s     Checking existence of `StaticText (First Match)`
+    t =    17.34s Collecting debug information to assist test failure triage
+    t =    17.34s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    17.49s Waiting 0.1s for StaticText (First Match) to exist
+    t =    17.59s     Checking existence of `StaticText (First Match)`
+    t =    17.66s Collecting debug information to assist test failure triage
+    t =    17.66s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    17.80s Waiting 0.1s for StaticText (First Match) to exist
+    t =    17.91s     Checking existence of `StaticText (First Match)`
+    t =    17.97s Collecting debug information to assist test failure triage
+    t =    17.97s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    18.11s Waiting 0.1s for StaticText (First Match) to exist
+    t =    18.21s     Checking existence of `StaticText (First Match)`
+    t =    18.28s Collecting debug information to assist test failure triage
+    t =    18.28s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    18.42s Waiting 0.1s for StaticText (First Match) to exist
+    t =    18.52s     Checking existence of `StaticText (First Match)`
+    t =    18.60s Collecting debug information to assist test failure triage
+    t =    18.60s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    18.74s Waiting 0.1s for StaticText (First Match) to exist
+    t =    18.85s     Checking existence of `StaticText (First Match)`
+    t =    18.91s Collecting debug information to assist test failure triage
+    t =    18.91s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    19.05s Waiting 0.1s for StaticText (First Match) to exist
+    t =    19.15s     Checking existence of `StaticText (First Match)`
+    t =    19.22s Collecting debug information to assist test failure triage
+    t =    19.22s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    19.36s Waiting 0.1s for StaticText (First Match) to exist
+    t =    19.47s     Checking existence of `StaticText (First Match)`
+    t =    19.54s Collecting debug information to assist test failure triage
+    t =    19.54s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    19.69s Waiting 0.1s for StaticText (First Match) to exist
+    t =    19.79s     Checking existence of `StaticText (First Match)`
+    t =    19.85s Collecting debug information to assist test failure triage
+    t =    19.86s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    19.99s Waiting 0.1s for StaticText (First Match) to exist
+    t =    20.10s     Checking existence of `StaticText (First Match)`
+    t =    20.16s Collecting debug information to assist test failure triage
+    t =    20.16s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    20.29s Waiting 0.1s for StaticText (First Match) to exist
+    t =    20.40s     Checking existence of `StaticText (First Match)`
+    t =    20.48s Collecting debug information to assist test failure triage
+    t =    20.48s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    20.62s Waiting 0.1s for StaticText (First Match) to exist
+    t =    20.72s     Checking existence of `StaticText (First Match)`
+    t =    20.79s Collecting debug information to assist test failure triage
+    t =    20.79s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    20.93s Waiting 0.1s for StaticText (First Match) to exist
+    t =    21.04s     Checking existence of `StaticText (First Match)`
+    t =    21.11s Collecting debug information to assist test failure triage
+    t =    21.11s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    21.24s Waiting 0.1s for StaticText (First Match) to exist
+    t =    21.35s     Checking existence of `StaticText (First Match)`
+    t =    21.42s Collecting debug information to assist test failure triage
+    t =    21.42s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    21.56s Waiting 0.1s for StaticText (First Match) to exist
+    t =    21.66s     Checking existence of `StaticText (First Match)`
+    t =    21.73s Collecting debug information to assist test failure triage
+    t =    21.73s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    21.88s Waiting 0.1s for StaticText (First Match) to exist
+    t =    21.98s     Checking existence of `StaticText (First Match)`
+    t =    22.06s Collecting debug information to assist test failure triage
+    t =    22.06s     Requesting snapshot of accessibility hierarchy for app with pid 51286
+    t =    23.20s Duplicate block message not visible in current host AX layout
+    t =    23.20s Tear Down
+    t =    23.41s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testDuplicateQuickRunShowsBlockMessageAndDoesNotEnqueueSecondJob]' passed (43.433 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' started.
+    t =     0.00s Start Test at 2026-02-28 03:11:02.840
+    t =     0.11s Set Up
+    t =     0.24s     Host AX trust unavailable
+2026-02-28 03:11:03.079661+0200 YTDownloaderBarUITests-Runner[51283:2304278] Host accessibility authorization is unavailable for UI testing. Continuing anyway to exercise best-effort UI flows.
+    t =     0.24s Open com.fadelwaheed.yt-downloader
+    t =     0.24s     Launch com.fadelwaheed.yt-downloader
+    t =     0.81s         Wait for accessibility to load
+    t =     0.90s         Setting up automation session
+    t =     0.91s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.95s Open com.fadelwaheed.yt-downloader
+    t =     0.95s     Activate com.fadelwaheed.yt-downloader
+    t =     0.96s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.11s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     1.21s     Checking existence of `"YT Downloader" Window`
+    t =     1.46s Open com.fadelwaheed.yt-downloader
+    t =     1.47s     Activate com.fadelwaheed.yt-downloader
+    t =     1.48s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.55s Checking existence of `"YT Downloader" Window`
+    t =     1.68s Checking existence of `"settings-tab-downloads" Any`
+    t =     1.99s Checking existence of `"YT Downloader" Window`
+    t =     2.08s Checking existence of `"start-download" Any`
+    t =     2.28s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     2.58s     Checking existence of `"completion-dialog-title" Any`
+    t =     2.74s Collecting debug information to assist test failure triage
+    t =     2.74s     Requesting snapshot of accessibility hierarchy for app with pid 51428
+    t =     2.94s Waiting 0.1s for "input-urls" TextView to exist
+    t =     3.04s     Checking existence of `"input-urls" TextView`
+    t =     3.45s Open com.fadelwaheed.yt-downloader
+    t =     3.45s     Activate com.fadelwaheed.yt-downloader
+    t =     3.47s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.47s Checking existence of `"input-urls" TextView`
+    t =     3.56s Click "input-urls" TextView
+    t =     3.57s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.57s     Find the "input-urls" TextView
+    t =     3.66s     Check for interrupting elements affecting "input-urls" TextView
+    t =     3.67s     Synthesize event
+    t =     4.03s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.04s Type 'a' key with modifiers '⌘' (0x10)
+    t =     4.04s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.04s     Find the "input-urls" TextView
+    t =     4.16s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.18s     Synthesize event
+    t =     4.27s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.27s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =     4.27s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.27s     Find the "input-urls" TextView
+    t =     4.38s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.50s     Synthesize event
+    t =     4.56s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.57s Waiting 0.1s for "paste-from-clipboard" Button to exist
+    t =     4.68s     Checking existence of `"paste-from-clipboard" Button`
+    t =     4.78s Open com.fadelwaheed.yt-downloader
+    t =     4.78s     Activate com.fadelwaheed.yt-downloader
+    t =     4.78s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.85s Checking existence of `"paste-from-clipboard" Button`
+    t =     4.95s Find the "paste-from-clipboard" Button
+    t =     5.06s Click "paste-from-clipboard" Button
+    t =     5.06s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.07s     Find the "paste-from-clipboard" Button
+    t =     5.16s     Check for interrupting elements affecting "paste-from-clipboard" Button
+    t =     5.17s     Synthesize event
+    t =     5.65s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.65s Open com.fadelwaheed.yt-downloader
+    t =     5.66s     Activate com.fadelwaheed.yt-downloader
+    t =     5.66s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.67s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     5.78s     Checking existence of `"YT Downloader" Window`
+    t =     5.79s Waiting 0.1s for "input-urls" TextView to exist
+    t =     5.89s     Checking existence of `"input-urls" TextView`
+    t =     5.98s Waiting 0.1s for "start-download" Button to exist
+    t =     6.08s     Checking existence of `"start-download" Button`
+    t =     6.20s Open com.fadelwaheed.yt-downloader
+    t =     6.20s     Activate com.fadelwaheed.yt-downloader
+    t =     6.21s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.28s Checking existence of `"start-download" Button`
+    t =     6.39s Find the "start-download" Button
+    t =     6.50s Click "start-download" Button
+    t =     6.50s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.50s     Find the "start-download" Button
+    t =     6.60s     Check for interrupting elements affecting "start-download" Button
+    t =     6.61s     Synthesize event
+    t =     7.08s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     7.10s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     7.20s     Checking existence of `"YT Downloader" Window`
+    t =     7.31s Checking existence of `"panel-cancel-download" Button`
+    t =     7.40s Tear Down
+    t =     7.55s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPasteFromClipboardStartsRun]' passed (27.574 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' started.
+    t =     0.00s Start Test at 2026-02-28 03:11:30.414
+    t =     0.11s Set Up
+    t =     0.24s     Host AX trust unavailable
+2026-02-28 03:11:30.658160+0200 YTDownloaderBarUITests-Runner[51283:2304278] Host accessibility authorization is unavailable for UI testing. Continuing anyway to exercise best-effort UI flows.
+    t =     0.25s Open com.fadelwaheed.yt-downloader
+    t =     0.25s     Launch com.fadelwaheed.yt-downloader
+    t =     0.81s         Setting up automation session
+    t =     0.82s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.83s Waiting 0.1s for "yt-downloader-status-item" StatusItem to exist
+    t =     0.93s     Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     0.98s Open com.fadelwaheed.yt-downloader
+    t =     0.99s     Activate com.fadelwaheed.yt-downloader
+    t =     1.00s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.07s Checking existence of `"status-timeline" Any`
+    t =     1.18s Checking existence of `"status-text" StaticText`
+    t =     1.21s Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     1.25s Waiting 0.1s for "yt-downloader-status-item" StatusItem to exist
+    t =     1.35s     Checking existence of `"yt-downloader-status-item" StatusItem`
+    t =     1.39s Open com.fadelwaheed.yt-downloader
+    t =     1.39s     Activate com.fadelwaheed.yt-downloader
+    t =     1.40s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.47s Click "yt-downloader-status-item" StatusItem[0.50, 0.50]
+    t =     1.47s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.48s     Find the "yt-downloader-status-item" StatusItem
+    t =     1.53s     Check for interrupting elements affecting "yt-downloader-status-item" StatusItem
+    t =     1.53s     Synthesize event
+    t =     1.53s         Find the "yt-downloader-status-item" StatusItem
+    t =     1.56s         Find the "yt-downloader-status-item" StatusItem
+    t =     1.92s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.93s Checking existence of `"status-text" StaticText`
+    t =     2.00s Tear Down
+    t =     2.13s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testPopoverOpenClose]' passed (22.154 seconds).
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRemoveCompletedQueueItemDoesNotSurfaceDiskIssue]' started.
+    t =     0.00s Start Test at 2026-02-28 03:11:52.569
+    t =     0.12s Set Up
+    t =     0.25s     Host AX trust unavailable
+2026-02-28 03:11:52.815215+0200 YTDownloaderBarUITests-Runner[51283:2304278] Host accessibility authorization is unavailable for UI testing. Continuing anyway to exercise best-effort UI flows.
+    t =     0.25s Open com.fadelwaheed.yt-downloader
+    t =     0.25s     Launch com.fadelwaheed.yt-downloader
+    t =     0.83s         Wait for accessibility to load
+    t =     0.93s         Setting up automation session
+    t =     0.94s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     0.98s Open com.fadelwaheed.yt-downloader
+    t =     0.98s     Activate com.fadelwaheed.yt-downloader
+    t =     0.98s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.14s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     1.25s     Checking existence of `"YT Downloader" Window`
+    t =     1.50s Open com.fadelwaheed.yt-downloader
+    t =     1.50s     Activate com.fadelwaheed.yt-downloader
+    t =     1.52s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     1.59s Checking existence of `"YT Downloader" Window`
+    t =     1.71s Checking existence of `"settings-tab-downloads" Any`
+    t =     2.03s Checking existence of `"YT Downloader" Window`
+    t =     2.13s Checking existence of `"start-download" Any`
+    t =     2.24s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     2.34s     Checking existence of `"YT Downloader" Window`
+    t =     2.35s Checking existence of `"YT Downloader" Window`
+    t =     2.35s Checking existence of `"start-download" Any`
+    t =     2.66s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     2.96s     Checking existence of `"completion-dialog-title" Any`
+    t =     3.07s Collecting debug information to assist test failure triage
+    t =     3.07s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =     3.21s Waiting 0.1s for "input-urls" TextView to exist
+    t =     3.32s     Checking existence of `"input-urls" TextView`
+    t =     3.39s Open com.fadelwaheed.yt-downloader
+    t =     3.39s     Activate com.fadelwaheed.yt-downloader
+    t =     3.40s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.40s Checking existence of `"input-urls" TextView`
+    t =     3.48s Click "input-urls" TextView
+    t =     3.48s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.48s     Find the "input-urls" TextView
+    t =     3.55s     Check for interrupting elements affecting "input-urls" TextView
+    t =     3.57s     Synthesize event
+    t =     3.99s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     3.99s Type 'a' key with modifiers '⌘' (0x10)
+    t =     3.99s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.00s     Find the "input-urls" TextView
+    t =     4.07s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.09s     Synthesize event
+    t =     4.18s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.19s Type '⌫' key (XCUIKeyboardKeyDelete) with no modifiers
+    t =     4.19s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.20s     Find the "input-urls" TextView
+    t =     4.26s     Check for interrupting elements affecting "input-urls" TextView
+    t =     4.29s     Synthesize event
+    t =     4.31s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.32s Waiting 0.1s for "paste-from-clipboard" Button to exist
+    t =     4.42s     Checking existence of `"paste-from-clipboard" Button`
+    t =     4.50s Open com.fadelwaheed.yt-downloader
+    t =     4.50s     Activate com.fadelwaheed.yt-downloader
+    t =     4.52s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.59s Checking existence of `"paste-from-clipboard" Button`
+    t =     4.67s Find the "paste-from-clipboard" Button
+    t =     4.75s Click "paste-from-clipboard" Button
+    t =     4.75s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     4.75s     Find the "paste-from-clipboard" Button
+    t =     4.93s     Check for interrupting elements affecting "paste-from-clipboard" Button
+    t =     4.95s     Synthesize event
+    t =     5.40s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.41s Open com.fadelwaheed.yt-downloader
+    t =     5.41s     Activate com.fadelwaheed.yt-downloader
+    t =     5.42s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.43s Waiting 0.1s for "YT Downloader" Window to exist
+    t =     5.53s     Checking existence of `"YT Downloader" Window`
+    t =     5.54s Waiting 0.1s for "input-urls" TextView to exist
+    t =     5.65s     Checking existence of `"input-urls" TextView`
+    t =     5.73s Waiting 0.1s for "start-download" Button to exist
+    t =     5.83s     Checking existence of `"start-download" Button`
+    t =     5.91s Open com.fadelwaheed.yt-downloader
+    t =     5.91s     Activate com.fadelwaheed.yt-downloader
+    t =     5.91s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     5.99s Checking existence of `"start-download" Button`
+    t =     6.07s Find the "start-download" Button
+    t =     6.15s Click "start-download" Button
+    t =     6.15s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     6.15s     Find the "start-download" Button
+    t =     6.23s     Check for interrupting elements affecting "start-download" Button
+    t =     6.25s     Synthesize event
+    t =     6.70s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =     8.22s Waiting 0.3s for "completion-dialog-title" Any to exist
+    t =     8.52s     Checking existence of `"completion-dialog-title" Any`
+    t =     8.67s Collecting debug information to assist test failure triage
+    t =     8.67s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =     8.81s Waiting 0.1s for "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button to exist
+    t =     8.91s     Checking existence of `"queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button`
+    t =     9.02s Open com.fadelwaheed.yt-downloader
+    t =     9.02s     Activate com.fadelwaheed.yt-downloader
+    t =     9.03s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =     9.10s Checking existence of `"queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button`
+    t =     9.21s Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    11.45s Checking existence of `Window (First Match)`
+    t =    11.47s Click "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button[0.50, 0.50]
+    t =    11.47s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    11.47s     Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    11.59s     Check for interrupting elements affecting "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    11.60s     Synthesize event
+    t =    11.62s         Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    11.82s         Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    12.25s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    12.26s Waiting 0.1s for "OK" Button to exist
+    t =    12.37s     Checking existence of `"OK" Button`
+    t =    12.47s Collecting debug information to assist test failure triage
+    t =    12.47s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    12.62s Waiting 0.1s for "OK" Button to exist
+    t =    12.72s     Checking existence of `"OK" Button`
+    t =    12.79s Collecting debug information to assist test failure triage
+    t =    12.79s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    12.93s Waiting 0.1s for "OK" Button to exist
+    t =    13.04s     Checking existence of `"OK" Button`
+    t =    13.11s Collecting debug information to assist test failure triage
+    t =    13.11s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    13.25s Waiting 0.1s for "OK" Button to exist
+    t =    13.36s     Checking existence of `"OK" Button`
+    t =    13.42s Collecting debug information to assist test failure triage
+    t =    13.42s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    13.57s Waiting 0.1s for "Continue" Button to exist
+    t =    13.67s     Checking existence of `"Continue" Button`
+    t =    13.74s Collecting debug information to assist test failure triage
+    t =    13.75s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    13.88s Waiting 0.1s for "Continue" Button to exist
+    t =    13.99s     Checking existence of `"Continue" Button`
+    t =    14.06s Collecting debug information to assist test failure triage
+    t =    14.06s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    14.22s Checking existence of `"Get Started" Window`
+    t =    14.41s Open com.fadelwaheed.yt-downloader
+    t =    14.41s     Activate com.fadelwaheed.yt-downloader
+    t =    14.42s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.42s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =    14.42s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.43s     Find the Target Application 'com.fadelwaheed.yt-downloader'
+    t =    14.50s     Check for interrupting elements affecting "YT Downloader" Application
+    t =    14.50s     Synthesize event
+    t =    14.53s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    14.89s Waiting 0.1s for "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button to exist
+    t =    15.00s     Checking existence of `"queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button`
+    t =    15.12s Open com.fadelwaheed.yt-downloader
+    t =    15.12s     Activate com.fadelwaheed.yt-downloader
+    t =    15.12s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    15.19s Checking existence of `"queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button`
+    t =    15.29s Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    17.43s Checking existence of `Window (First Match)`
+    t =    17.45s Click "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button[0.50, 0.50]
+    t =    17.45s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    17.46s     Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    17.55s     Check for interrupting elements affecting "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    17.57s     Synthesize event
+    t =    17.57s         Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    17.67s         Find the "queue-remove-7966AFE4-FCFD-4CF1-9A95-BC4D8DD4EC57" Button
+    t =    18.09s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    18.09s Waiting 0.1s for "OK" Button to exist
+    t =    18.20s     Checking existence of `"OK" Button`
+    t =    18.29s Collecting debug information to assist test failure triage
+    t =    18.30s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    18.44s Waiting 0.1s for "OK" Button to exist
+    t =    18.54s     Checking existence of `"OK" Button`
+    t =    18.61s Collecting debug information to assist test failure triage
+    t =    18.61s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    18.75s Waiting 0.1s for "OK" Button to exist
+    t =    18.85s     Checking existence of `"OK" Button`
+    t =    18.91s Collecting debug information to assist test failure triage
+    t =    18.91s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    19.05s Waiting 0.1s for "OK" Button to exist
+    t =    19.16s     Checking existence of `"OK" Button`
+    t =    19.23s Collecting debug information to assist test failure triage
+    t =    19.23s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    19.37s Waiting 0.1s for "Continue" Button to exist
+    t =    19.47s     Checking existence of `"Continue" Button`
+    t =    19.53s Collecting debug information to assist test failure triage
+    t =    19.53s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    19.68s Waiting 0.1s for "Continue" Button to exist
+    t =    19.78s     Checking existence of `"Continue" Button`
+    t =    19.85s Collecting debug information to assist test failure triage
+    t =    19.85s     Requesting snapshot of accessibility hierarchy for app with pid 51629
+    t =    19.99s Checking existence of `"Get Started" Window`
+    t =    20.20s Open com.fadelwaheed.yt-downloader
+    t =    20.20s     Activate com.fadelwaheed.yt-downloader
+    t =    20.22s         Wait for com.fadelwaheed.yt-downloader to idle
+    t =    20.23s Type '⎋' key (XCUIKeyboardKeyEscape) with no modifiers
+    t =    20.23s     Wait for com.fadelwaheed.yt-downloader to idle
+    t =    20.23s     Find the Target Application 'com.fadelwaheed.yt-downloader'
+    t =    20.30s     Check for interrupting elements affecting "YT Downloader" Application
+    t =    20.30s     Synthesize event
+    t =    20.36s     Wait for com.fadelwaheed.yt-downloader to idle
+/Users/fadelwaheed/Desktop/untitled folder/YTDownloaderBar/YTDownloaderBarUITests/YTDownloaderBarUITests.swift:2577: -[YTDownloaderBarUITests.YTDownloaderBarUITests testRemoveCompletedQueueItemDoesNotSurfaceDiskIssue] : Test skipped - Host AX trust unavailable; queue remove interaction is not deterministic in this environment.
+    t =    20.74s Tear Down
+    t =    21.01s Checking for crash reports corresponding to unexpected termination of com.fadelwaheed.yt-downloader
+Test Case '-[YTDownloaderBarUITests.YTDownloaderBarUITests testRemoveCompletedQueueItemDoesNotSurfaceDiskIssue]' skipped (41.035 seconds).
+Test Suite 'YTDownloaderBarUITests' passed at 2026-02-28 03:12:33.604.
+	 Executed 4 tests, with 1 test skipped and 0 failures (0 unexpected) in 134.196 (134.201) seconds
+Test Suite 'YTDownloaderBarUITests.xctest' passed at 2026-02-28 03:12:33.605.
+	 Executed 4 tests, with 1 test skipped and 0 failures (0 unexpected) in 134.196 (134.203) seconds
+Test Suite 'Selected tests' passed at 2026-02-28 03:12:33.606.
+	 Executed 4 tests, with 1 test skipped and 0 failures (0 unexpected) in 134.196 (134.204) seconds
+2026-02-28 03:12:33.923 xcodebuild[51271:2304101] [MT] IDETestOperationsObserverDebug: 136.227 elapsed -- Testing started completed.
+2026-02-28 03:12:33.923 xcodebuild[51271:2304101] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-02-28 03:12:33.923 xcodebuild[51271:2304101] [MT] IDETestOperationsObserverDebug: 136.227 sec, +136.227 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/fadelwaheed/Library/Developer/Xcode/DerivedData/YTDownloaderBar-bmfhiqwwjfwprqckltuapiwdrblb/Logs/Test/Test-YTDownloaderBar-2026.02.28_03-10-13-+0200.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

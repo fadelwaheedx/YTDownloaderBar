@@ -41,6 +41,13 @@ final class SettingsStore: ObservableObject {
             model = .default()
             didCompleteOnboarding = false
         }
+
+        // UI tests should avoid Finder popups that can steal AX focus and destabilize host-driven runs.
+        if isUITest {
+            model.openFolderWhenDone = false
+            model.showCompletionDialog = false
+            model.clipboardMonitor.enabled = false
+        }
         
         // Skip launch argument processing when running unit tests, unless it's a UI test.
         if !isUITest && NSClassFromString("XCTestCase") != nil { return }

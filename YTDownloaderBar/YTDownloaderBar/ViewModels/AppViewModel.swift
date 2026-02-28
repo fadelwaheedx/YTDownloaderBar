@@ -106,6 +106,7 @@ final class AppViewModel: ObservableObject {
     private var commandSummaryByJobID: [UUID: String] = [:]
     private var finalFilePathByJobID: [UUID: String] = [:]
     private var snapshotTimer: Timer?
+    private var snapshotPersistTask: Task<Void, Never>?
     private var cachedToolScan: (timestamp: Date, scan: ToolScan)?
     private static let toolScanCacheTTL: TimeInterval = 2
     #if DEBUG
@@ -217,6 +218,10 @@ final class AppViewModel: ObservableObject {
         updateEngineUpdateConfiguration(for: settingsStore.model.engineChannel)
         self.stopQueueAfterCurrent = settingsStore.model.pauseQueueAfterCurrent
         self.isQueuePaused = settingsStore.model.pauseQueueAfterCurrent
+        let processArguments = ProcessInfo.processInfo.arguments
+        if processArguments.contains("--uitest-reset-queue") {
+            resetQueuePersistenceForUITest()
+        }
         restorePersistedQueue()
         restorePersistedSnapshots()
         cleanupTemporaryArtifactsOnLaunch()
@@ -227,7 +232,7 @@ final class AppViewModel: ObservableObject {
         bindSettingsState()
         ABTestingService.shared.setFlags(settingsStore.model.activeExperiments)
         refreshLocalRecommendation()
-        if ProcessInfo.processInfo.arguments.contains("--uitest-reset-history") {
+        if processArguments.contains("--uitest-reset-history") {
             if !historyStore.clear() {
                 self.lastErrorMessage = "History persistence failed (clear)."
                 self.lastErrorCategory = .disk
@@ -249,9 +254,39 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    private func resetQueuePersistenceForUITest() {
+        snapshotPersistTask?.cancel()
+        snapshotPersistTask = nil
+        queueItems.removeAll()
+        queuedJobsByID.removeAll()
+        persistedJobRecords.removeAll()
+        runSnapshotsByJobID.removeAll()
+        removedQueueIDs.removeAll()
+        pendingRemovalQueueIDs.removeAll()
+        commandSummaryByJobID.removeAll()
+        finalFilePathByJobID.removeAll()
+        activeQueueID = nil
+        hasPersistedPostProcessingForActiveJob = false
+        snapshotTimer?.invalidate()
+        snapshotTimer = nil
+        do {
+            try queueScheduler?.clearAll()
+        } catch {
+            lastErrorMessage = "Queue persistence failed (uitest-reset-queue): \(error.localizedDescription)"
+            lastErrorCategory = .disk
+        }
+        do {
+            try jobSnapshotStore.clear()
+        } catch {
+            lastErrorMessage = "Job snapshot reset failed (uitest-reset-queue): \(error.localizedDescription)"
+            lastErrorCategory = .disk
+        }
+    }
+
     deinit {
         preflightTasksByURL.values.forEach { $0.cancel() }
         snapshotTimer?.invalidate()
+        snapshotPersistTask?.cancel()
         runner.eventObserver = nil
     }
 
@@ -1844,7 +1879,7 @@ final class AppViewModel: ObservableObject {
                     )
                 )
                 lastErrorMessage = message
-                lastErrorCategory = .unknown
+                lastErrorCategory = .disk
                 continue
             }
             var mutableJob = job
@@ -2308,7 +2343,7 @@ final class AppViewModel: ObservableObject {
         runSnapshotsByJobID[itemID] = nil
         commandSummaryByJobID[itemID] = nil
         finalFilePathByJobID[itemID] = nil
-        persistAllSnapshots()
+        persistAllSnapshots(critical: true)
     }
 
     private func categorizeError(error: Error, lastLine: String) -> DownloadErrorCategory {
@@ -2971,15 +3006,31 @@ extension AppViewModel {
         persistAllSnapshots()
     }
 
-    private func persistAllSnapshots() {
+    private func persistAllSnapshots(critical: Bool = false) {
         let records = persistedJobRecords.values
             .sorted(by: { $0.createdAt < $1.createdAt })
-        
-        Task.detached(priority: .background) { [weak self] in
+
+        if critical {
+            snapshotPersistTask?.cancel()
+            snapshotPersistTask = nil
+            do {
+                try jobSnapshotStore.saveSync(records)
+            } catch {
+                lastErrorMessage = "Job snapshot persistence failed: \(error.localizedDescription)"
+                lastErrorCategory = .disk
+            }
+            return
+        }
+
+        let previousTask = snapshotPersistTask
+        snapshotPersistTask = Task(priority: .background) { [weak self] in
+            _ = await previousTask?.value
+            guard !Task.isCancelled else { return }
             guard let self else { return }
             do {
                 try await self.jobSnapshotStore.save(records)
             } catch {
+                guard !Task.isCancelled else { return }
                 await MainActor.run {
                     self.lastErrorMessage = "Job snapshot persistence failed: \(error.localizedDescription)"
                     self.lastErrorCategory = .disk
@@ -3367,6 +3418,7 @@ private final class DownloadJobSnapshotStore {
     private let fileURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let ioQueue = DispatchQueue(label: "com.fadelwaheed.ytdownloader.jobsnapshotstore")
 
     init(fileManager: FileManager = .default) {
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -3392,6 +3444,37 @@ private final class DownloadJobSnapshotStore {
     }
 
     func save(_ records: [DownloadJobPersistenceRecord]) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            ioQueue.async { [weak self] in
+                guard let self else {
+                    continuation.resume()
+                    return
+                }
+                do {
+                    try self.persist(records)
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    func saveSync(_ records: [DownloadJobPersistenceRecord]) throws {
+        try ioQueue.sync {
+            try persist(records)
+        }
+    }
+
+    func clear() throws {
+        try ioQueue.sync {
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                try FileManager.default.removeItem(at: fileURL)
+            }
+        }
+    }
+
+    private func persist(_ records: [DownloadJobPersistenceRecord]) throws {
         let payload = Payload(schema: 3, jobs: records)
         let data = try encoder.encode(payload)
         try data.write(to: fileURL, options: .atomic)

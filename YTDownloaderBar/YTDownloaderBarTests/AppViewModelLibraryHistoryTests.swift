@@ -166,6 +166,19 @@ final class AppViewModelLibraryHistoryTests: XCTestCase {
         XCTAssertTrue(historyStore.load().isEmpty)
     }
 
+    func testClearHistoryFailureSurfacesDiskErrorCategory() {
+        let historyStore = DownloadHistoryStore(
+            maxItems: 200,
+            fileURL: URL(fileURLWithPath: "/dev/null").appendingPathComponent("history.json")
+        )
+        let viewModel = makeViewModel(historyStore: historyStore)
+
+        viewModel.clearHistory()
+
+        XCTAssertEqual(viewModel.lastErrorCategory, .disk)
+        XCTAssertEqual(viewModel.lastErrorMessage, "History persistence failed (clear).")
+    }
+
     func testRevealHistoryItemUsesFinalPathFallbacksToOutputFolder() {
         var opened: [URL] = []
         let historyStore = makeHistoryStore()

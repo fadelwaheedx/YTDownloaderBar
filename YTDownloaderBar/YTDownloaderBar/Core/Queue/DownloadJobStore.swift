@@ -116,6 +116,14 @@ final class DownloadJobStore {
         }
     }
 
+    func deleteAll() throws {
+        try queue.sync {
+            try execute(sql: "DELETE FROM job_events;")
+            try execute(sql: "DELETE FROM job_attempts;")
+            try execute(sql: "DELETE FROM jobs;")
+        }
+    }
+
     func fetchPendingJobs() throws -> [PersistedDownloadJob] {
         let sql = """
         SELECT payload_json, state, attempt_count, last_error, updated_at
@@ -273,6 +281,14 @@ final class DownloadJobStore {
         }
     }
 
+    private func execute(sql: String) throws {
+        let stmt = try prepare(sql: sql)
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_DONE else {
+            throw DownloadJobStoreError.stepFailed
+        }
+    }
+
     private func fetchState(jobID: UUID) throws -> DownloadJobLifecycleState? {
         let stmt = try prepare(sql: "SELECT state FROM jobs WHERE id = ? LIMIT 1;")
         defer { sqlite3_finalize(stmt) }
@@ -290,11 +306,12 @@ final class DownloadJobStore {
         }
         switch current {
         case .queued:
-            return [.fetchingInfo, .preparing, .failed, .canceled, .blocked].contains(next)
+            // Fast runs can skip intermediate persistence phases.
+            return [.fetchingInfo, .preparing, .downloading, .postprocessing, .completed, .failed, .canceled, .blocked].contains(next)
         case .fetchingInfo:
-            return [.preparing, .blocked, .failed, .canceled, .queued].contains(next)
+            return [.preparing, .downloading, .postprocessing, .completed, .blocked, .failed, .canceled, .queued].contains(next)
         case .preparing:
-            return [.downloading, .failed, .canceled, .queued].contains(next)
+            return [.downloading, .postprocessing, .completed, .failed, .canceled, .queued].contains(next)
         case .downloading:
             return [.postprocessing, .completed, .failed, .canceled, .queued].contains(next)
         case .postprocessing:

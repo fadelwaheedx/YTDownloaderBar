@@ -1,0 +1,127 @@
+{
+  "decision": "WAIVED",
+  "decision_reason": "failures or drift detected; release sign-off required",
+  "drift": [
+    {
+      "change": "new-case",
+      "current": {
+        "domain": "youtube.com",
+        "duration_seconds": 5.912907,
+        "error": null,
+        "exit_code": 0,
+        "extractor_key": "Youtube",
+        "is_live": false,
+        "label": "youtube-watch",
+        "playlist_count": null,
+        "status": "pass",
+        "url_redacted": "https://www.youtube.com/watch"
+      },
+      "label": "youtube-watch",
+      "previous": null
+    },
+    {
+      "change": "new-case",
+      "current": {
+        "domain": "download.samplelib.com",
+        "duration_seconds": 2.625142,
+        "error": null,
+        "exit_code": 0,
+        "extractor_key": "Generic",
+        "is_live": null,
+        "label": "samplelib-mp4",
+        "playlist_count": null,
+        "status": "pass",
+        "url_redacted": "https://download.samplelib.com/mp4/sample-5s.mp4"
+      },
+      "label": "samplelib-mp4",
+      "previous": null
+    },
+    {
+      "change": "new-case",
+      "current": {
+        "domain": "vimeo.com",
+        "duration_seconds": 3.8348,
+        "error": null,
+        "exit_code": 0,
+        "extractor_key": "Vimeo",
+        "is_live": null,
+        "label": "vimeo-watch",
+        "playlist_count": null,
+        "status": "pass",
+        "url_redacted": "https://vimeo.com/76979871"
+      },
+      "label": "vimeo-watch",
+      "previous": null
+    },
+    {
+      "change": "new-case",
+      "current": {
+        "domain": "dailymotion.com",
+        "duration_seconds": 2.062714,
+        "error": null,
+        "exit_code": 0,
+        "extractor_key": "Dailymotion",
+        "is_live": null,
+        "label": "dailymotion-watch",
+        "playlist_count": null,
+        "status": "pass",
+        "url_redacted": "https://www.dailymotion.com/video/x84sh87"
+      },
+      "label": "dailymotion-watch",
+      "previous": null
+    }
+  ],
+  "results": [
+    {
+      "domain": "youtube.com",
+      "duration_seconds": 5.912907,
+      "error": null,
+      "exit_code": 0,
+      "extractor_key": "Youtube",
+      "is_live": false,
+      "label": "youtube-watch",
+      "playlist_count": null,
+      "status": "pass",
+      "url_redacted": "https://www.youtube.com/watch"
+    },
+    {
+      "domain": "download.samplelib.com",
+      "duration_seconds": 2.625142,
+      "error": null,
+      "exit_code": 0,
+      "extractor_key": "Generic",
+      "is_live": null,
+      "label": "samplelib-mp4",
+      "playlist_count": null,
+      "status": "pass",
+      "url_redacted": "https://download.samplelib.com/mp4/sample-5s.mp4"
+    },
+    {
+      "domain": "vimeo.com",
+      "duration_seconds": 3.8348,
+      "error": null,
+      "exit_code": 0,
+      "extractor_key": "Vimeo",
+      "is_live": null,
+      "label": "vimeo-watch",
+      "playlist_count": null,
+      "status": "pass",
+      "url_redacted": "https://vimeo.com/76979871"
+    },
+    {
+      "domain": "dailymotion.com",
+      "duration_seconds": 2.062714,
+      "error": null,
+      "exit_code": 0,
+      "extractor_key": "Dailymotion",
+      "is_live": null,
+      "label": "dailymotion-watch",
+      "playlist_count": null,
+      "status": "pass",
+      "url_redacted": "https://www.dailymotion.com/video/x84sh87"
+    }
+  ],
+  "timestamp_utc": "2026-02-28T00:13:00Z",
+  "yt_dlp_bin": "/opt/homebrew/bin/yt-dlp",
+  "yt_dlp_version": "2026.02.21"
+}

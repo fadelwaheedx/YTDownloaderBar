@@ -1,0 +1,41 @@
+{
+  "output_dir": "/tmp/yt-real-downloads-20260228T012129Z",
+  "results": [
+    {
+      "duration_seconds": 10.064436,
+      "exit_code": 0,
+      "files": [
+        {
+          "name": "sample-5s-sample-5s.mp4",
+          "size_bytes": 2848208
+        }
+      ],
+      "label": "samplelib-mp4",
+      "output_dir": "/tmp/yt-real-downloads-20260228T012129Z",
+      "status": "pass",
+      "stderr_tail": "",
+      "url_redacted": "https://download.samplelib.com/mp4/sample-5s.mp4"
+    },
+    {
+      "duration_seconds": 4.232611,
+      "exit_code": 0,
+      "files": [
+        {
+          "name": "jNQXAC9IVRw-Me at the zoo.webm",
+          "size_bytes": 474489
+        },
+        {
+          "name": "sample-5s-sample-5s.mp4",
+          "size_bytes": 2848208
+        }
+      ],
+      "label": "youtube-watch",
+      "output_dir": "/tmp/yt-real-downloads-20260228T012129Z",
+      "status": "pass",
+      "stderr_tail": "",
+      "url_redacted": "https://www.youtube.com/watch"
+    }
+  ],
+  "timestamp_utc": "2026-02-28T01:21:43Z",
+  "yt_dlp_version": "2026.02.21"
+}
