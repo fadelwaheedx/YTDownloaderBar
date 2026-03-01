@@ -37,9 +37,9 @@ struct JobFactory {
         job.embedThumbnail = settings.embedThumbnail
         job.extraYtDlpArguments = settings.extraYtDlpArguments
         job.rateLimit = settings.bandwidthLimitKBps > 0 ? "\(settings.bandwidthLimitKBps)K" : settings.rateLimit
-        job.fragments = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 32)) : settings.fragments
+        job.fragments = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 8)) : settings.fragments
         job.concurrentDownloads = settings.concurrentDownloads
-        job.aria2cConnections = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 16)) : settings.aria2cConnections
+        job.aria2cConnections = settings.connectionsCount > 0 ? max(1, min(settings.connectionsCount, 8)) : settings.aria2cConnections
         job.lifecycleState = .queued
         job.runInBackground = settings.runInBackground
         job.openFolderWhenDone = settings.openFolderWhenDone
@@ -47,12 +47,16 @@ struct JobFactory {
         var profiled = applyPerformanceProfile(job: job, profile: settings.performanceProfile)
         // Classic manager numeric overrides are treated as explicit custom mode inputs.
         if settings.performanceProfile == .custom, settings.connectionsCount > 0 {
-            profiled.fragments = max(1, min(settings.connectionsCount, 32))
-            profiled.aria2cConnections = max(1, min(settings.connectionsCount, 16))
+            profiled.fragments = max(1, min(settings.connectionsCount, 8))
+            profiled.aria2cConnections = max(1, min(settings.connectionsCount, 8))
         }
         if settings.performanceProfile == .custom, settings.bandwidthLimitKBps > 0 {
             profiled.rateLimit = "\(settings.bandwidthLimitKBps)K"
         }
+        // Enforce concurrency bounds even when migrated settings contain out-of-range values.
+        profiled.fragments = max(1, min(profiled.fragments, 8))
+        profiled.aria2cConnections = max(1, min(profiled.aria2cConnections, 8))
+        profiled.concurrentDownloads = max(1, min(profiled.concurrentDownloads, 4))
         return profiled
     }
 
@@ -69,13 +73,13 @@ struct JobFactory {
 
         switch profile {
         case .balanced:
+            updated.fragments = 4
+            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
+            updated.aria2cConnections = 4
+        case .highThroughput:
             updated.fragments = 8
             updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
             updated.aria2cConnections = 8
-        case .highThroughput:
-            updated.fragments = 16
-            updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 4))
-            updated.aria2cConnections = 16
         case .batterySaver:
             updated.fragments = 4
             updated.concurrentDownloads = max(1, min(updated.concurrentDownloads, 2))

@@ -364,8 +364,8 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
 
-        XCTAssertEqual(job.fragments, 8)
-        XCTAssertEqual(job.aria2cConnections, 8)
+        XCTAssertEqual(job.fragments, 4)
+        XCTAssertEqual(job.aria2cConnections, 4)
         XCTAssertEqual(job.concurrentDownloads, 2)
     }
 
@@ -376,8 +376,8 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
 
-        XCTAssertEqual(job.fragments, 16)
-        XCTAssertEqual(job.aria2cConnections, 16)
+        XCTAssertEqual(job.fragments, 8)
+        XCTAssertEqual(job.aria2cConnections, 8)
         XCTAssertEqual(job.concurrentDownloads, 3)
     }
 
@@ -870,7 +870,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let handled = viewModel.performMenuBarRecoveryAction()
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(viewModel.settingsStore.model.concurrentDownloads, 1)
+        XCTAssertEqual(viewModel.settingsStore.model.concurrentDownloads, 2)
         XCTAssertEqual(viewModel.settingsStore.model.fragments, 8)
         XCTAssertEqual(viewModel.settingsStore.model.aria2cConnections, 4)
         XCTAssertEqual(viewModel.queueItems.first?.state, .failed)
@@ -886,7 +886,7 @@ final class AppViewModelInstallStateTests: XCTestCase {
 
         viewModel.performErrorAction(for: .network)
 
-        XCTAssertEqual(viewModel.settingsStore.model.concurrentDownloads, 1)
+        XCTAssertEqual(viewModel.settingsStore.model.concurrentDownloads, 2)
         XCTAssertEqual(viewModel.settingsStore.model.fragments, 8)
         XCTAssertEqual(viewModel.settingsStore.model.aria2cConnections, 4)
     }
@@ -1434,8 +1434,8 @@ final class AppViewModelInstallStateTests: XCTestCase {
         let viewModel = makeRunnerBackedViewModel()
         viewModel.settingsStore.model.performanceProfile = .highThroughput
         viewModel.settingsStore.model.concurrentDownloads = 3
-        viewModel.settingsStore.model.fragments = 16
-        viewModel.settingsStore.model.connectionsCount = 16
+        viewModel.settingsStore.model.fragments = 8
+        viewModel.settingsStore.model.connectionsCount = 8
 
         viewModel.startDownload(urls: ["https://www.youtube.com/watch?v=throttle-fail&stub=throttle-fail"])
 
@@ -1508,8 +1508,8 @@ final class AppViewModelInstallStateTests: XCTestCase {
             return
         }
 
-        XCTAssertEqual(details.connectionsCount, 32)
-        XCTAssertEqual(details.segments.count, 32)
+        XCTAssertEqual(details.connectionsCount, 8)
+        XCTAssertEqual(details.segments.count, 8)
         XCTAssertEqual(details.bandwidthLimitKBps, 0)
         XCTAssertTrue(details.rememberOnResume)
         XCTAssertFalse(viewModel.settingsStore.model.showCompletionDialog)

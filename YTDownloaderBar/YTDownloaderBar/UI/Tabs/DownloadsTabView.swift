@@ -555,7 +555,7 @@ struct DownloadsTabView: View {
 
             HStack(spacing: DS.Spacing.sm) {
                 Text("Connections")
-                Stepper(value: $detailsConnectionsCount, in: 1...32) {
+                Stepper(value: $detailsConnectionsCount, in: 1...8) {
                     Text("\(detailsConnectionsCount)")
                         .frame(width: 36)
                 }
@@ -689,9 +689,9 @@ struct DownloadsTabView: View {
     private func profileSummaryText(_ profile: PerformanceProfile) -> String {
         switch profile {
         case .balanced:
-            return "Normal profile: 8-way transfer defaults with moderate retry tuning."
+            return "Normal profile: 4-way transfer defaults with moderate retry tuning."
         case .highThroughput:
-            return "Fast LAN profile: higher split count and aggressive connection strategy."
+            return "Fast LAN profile: optimized split strategy up to 8 connections."
         case .batterySaver:
             return "Unstable profile: fewer connections with larger segments for flaky links."
         case .custom:

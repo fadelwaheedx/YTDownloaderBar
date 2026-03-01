@@ -272,8 +272,8 @@ struct DownloadsAdvancedOptionsSection: View {
     private func performanceCard(settings: Binding<SettingsModel>, visibility: PanelVisibility) -> some View {
         DSSectionCard(title: "Performance", subtitle: "Parallelism and limits", icon: "gauge.with.dots.needle.67percent") {
             Picker("Profile", selection: settings.performanceProfile) {
-                Text("Normal (8)").tag(PerformanceProfile.balanced)
-                Text("Fast LAN (16)").tag(PerformanceProfile.highThroughput)
+                Text("Normal (4)").tag(PerformanceProfile.balanced)
+                Text("Fast LAN (8 max)").tag(PerformanceProfile.highThroughput)
                 Text("Unstable (4)").tag(PerformanceProfile.batterySaver)
                 Text("Custom").tag(PerformanceProfile.custom)
             }
@@ -285,10 +285,14 @@ struct DownloadsAdvancedOptionsSection: View {
             }
 
             if settings.performanceProfile.wrappedValue == .custom {
-                Stepper("Fragments: \(settings.fragments.wrappedValue)", value: settings.fragments, in: 1...32)
-                Stepper("Parallel downloads: \(settings.concurrentDownloads.wrappedValue)", value: settings.concurrentDownloads, in: 1...12)
+                Stepper("Fragments: \(settings.fragments.wrappedValue)", value: settings.fragments, in: 1...8)
+                Stepper("Parallel downloads: \(settings.concurrentDownloads.wrappedValue)", value: settings.concurrentDownloads, in: 1...4)
+                    .disabled(settings.appMode.wrappedValue == .casual)
+                if settings.appMode.wrappedValue == .casual {
+                    DSHelperText(text: "Casual mode keeps parallel downloads fixed at 2.")
+                }
                 if visibility.showAria2Toggle {
-                    Stepper("aria2c connections: \(settings.aria2cConnections.wrappedValue)", value: settings.aria2cConnections, in: 1...16)
+                    Stepper("aria2c connections: \(settings.aria2cConnections.wrappedValue)", value: settings.aria2cConnections, in: 1...8)
                 }
                 TextField("Rate limit (e.g. 1M or 500K)", text: Binding(
                     get: { settings.rateLimit.wrappedValue ?? "" },
@@ -303,9 +307,9 @@ struct DownloadsAdvancedOptionsSection: View {
     private func profileSummaryText(_ profile: PerformanceProfile) -> String {
         switch profile {
         case .balanced:
-            return "Normal profile: 8-way transfer defaults with moderate retry tuning."
+            return "Normal profile: 4-way transfer defaults with moderate retry tuning."
         case .highThroughput:
-            return "Fast LAN profile: higher split count and aggressive connection strategy."
+            return "Fast LAN profile: optimized split strategy up to 8 connections."
         case .batterySaver:
             return "Unstable profile: fewer connections with larger segments for flaky links."
         case .custom:

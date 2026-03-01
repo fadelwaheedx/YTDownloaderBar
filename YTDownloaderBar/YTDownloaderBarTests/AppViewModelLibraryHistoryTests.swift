@@ -73,12 +73,13 @@ final class AppViewModelLibraryHistoryTests: XCTestCase {
         finalFilePath: String? = nil,
         lifecycleState: DownloadJobLifecycleState = .completed,
         errorMessage: String? = nil,
-        commandSummary: String? = nil
+        commandSummary: String? = nil,
+        finishedAt: Date = Date(timeIntervalSince1970: 1_700_000_100)
     ) -> DownloadHistoryEntry {
         DownloadHistoryEntry(
             id: id,
             createdAt: Date(timeIntervalSince1970: 1_700_000_000),
-            finishedAt: Date(timeIntervalSince1970: 1_700_000_100),
+            finishedAt: finishedAt,
             sourceURL: sourceURL,
             outputFolder: outputFolder,
             finalFilePath: finalFilePath,
@@ -258,5 +259,75 @@ final class AppViewModelLibraryHistoryTests: XCTestCase {
         )
 
         XCTAssertEqual(copied, ["yt-dlp --version"])
+    }
+
+    func testAdvancedHistoryFilteringSupportsStatusSiteAndDateScope() {
+        let historyStore = makeHistoryStore()
+        let recent = Date()
+        let weekOld = recent.addingTimeInterval(-8 * 24 * 60 * 60)
+        historyStore.append(
+            makeEntry(
+                sourceURL: "https://youtube.com/watch?v=ok",
+                outputFolder: "/tmp/a",
+                lifecycleState: .completed,
+                finishedAt: recent
+            )
+        )
+        historyStore.append(
+            makeEntry(
+                sourceURL: "https://youtube.com/watch?v=bad",
+                outputFolder: "/tmp/b",
+                lifecycleState: .failed,
+                finishedAt: recent
+            )
+        )
+        historyStore.append(
+            makeEntry(
+                sourceURL: "https://vimeo.com/old",
+                outputFolder: "/tmp/c",
+                lifecycleState: .failed,
+                finishedAt: weekOld
+            )
+        )
+        let viewModel = makeViewModel(historyStore: historyStore)
+
+        let failedYouTube = viewModel.filteredHistoryEntries(
+            query: "",
+            status: .failed,
+            siteQuery: "youtube",
+            dateScope: .all
+        )
+        XCTAssertEqual(failedYouTube.count, 1)
+        XCTAssertEqual(failedYouTube.first?.sourceURL.contains("youtube.com"), true)
+
+        let recentFailed = viewModel.filteredHistoryEntries(
+            query: "",
+            status: .failed,
+            siteQuery: "",
+            dateScope: .week
+        )
+        XCTAssertEqual(recentFailed.count, 1)
+    }
+
+    func testExportHistoryCSVWritesFile() {
+        let historyStore = makeHistoryStore()
+        let entry = makeEntry(
+            sourceURL: "https://example.com/video",
+            outputFolder: "/tmp/out",
+            lifecycleState: .failed,
+            errorMessage: "authorization: secret token"
+        )
+        historyStore.append(entry)
+        let viewModel = makeViewModel(historyStore: historyStore)
+        let outputURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("history-export-\(UUID().uuidString).csv")
+
+        let exported = viewModel.exportHistoryCSV(entries: viewModel.historyEntries, to: outputURL)
+        XCTAssertTrue(exported)
+        let payload = try? String(contentsOf: outputURL, encoding: .utf8)
+        XCTAssertNotNil(payload)
+        XCTAssertTrue(payload?.contains("source_url") == true)
+        XCTAssertTrue(payload?.contains("https://example.com/video") == true)
+        XCTAssertFalse(payload?.contains("secret token") == true)
     }
 }

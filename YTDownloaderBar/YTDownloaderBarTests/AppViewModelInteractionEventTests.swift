@@ -22,7 +22,7 @@ final class AppViewModelInteractionEventTests: XCTestCase {
     private final class StubPreflightService: SitePreflighting {
         let snapshot: SiteCapabilitySnapshot
         let snapshotsByURL: [String: SiteCapabilitySnapshot]
-        private let lock = NSLock()
+        private let stateQueue = DispatchQueue(label: "AppViewModelInteractionEventTests.StubPreflightService")
         private var _probedURLs: [String] = []
 
         init(
@@ -34,16 +34,16 @@ final class AppViewModelInteractionEventTests: XCTestCase {
         }
 
         func probe(url: String, ytDlpURL: URL?) async -> SiteCapabilitySnapshot {
-            lock.lock()
-            _probedURLs.append(url)
-            lock.unlock()
+            stateQueue.sync {
+                _probedURLs.append(url)
+            }
             return snapshotsByURL[url] ?? snapshot
         }
 
         func hasProbed(_ url: String) -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return _probedURLs.contains(url)
+            stateQueue.sync {
+                _probedURLs.contains(url)
+            }
         }
     }
 

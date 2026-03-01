@@ -316,7 +316,7 @@ final class CommandBuilderTests: XCTestCase {
         XCTAssertTrue(plan.args.contains("download:dl=%(progress.downloaded_bytes)s:tot=%(progress.total_bytes)s:eta=%(progress.eta)s:spd=%(progress.speed)s:pc=%(progress._percent_str)s"))
     }
 
-    func testPlanAddsDenoAndRemoteEJSFlags() {
+    func testPlanAddsNodeRuntimeAndRemoteEJSFlags() {
         let tools = ToolPaths(
             ytDlp: executableURL(named: "yt-dlp-stub"),
             ffmpeg: nil,
@@ -328,7 +328,7 @@ final class CommandBuilderTests: XCTestCase {
         let plan = CommandBuilder(ejsPolicyValidator: validator).build(job: job, tools: tools)
 
         XCTAssertTrue(plan.args.contains("--js-runtimes"))
-        XCTAssertTrue(plan.args.contains("node,deno"))
+        XCTAssertTrue(plan.args.contains("node"))
         XCTAssertTrue(plan.args.contains("--remote-components"))
         XCTAssertTrue(plan.args.contains("ejs:github"))
     }

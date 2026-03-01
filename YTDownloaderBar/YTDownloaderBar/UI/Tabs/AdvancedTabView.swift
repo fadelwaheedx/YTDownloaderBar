@@ -1,8 +1,19 @@
+import Foundation
 import SwiftUI
 
 struct AdvancedTabView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var dependencyScan: YtDlpDependencyScan = .empty
+    @State private var queueTemplateName = ""
+    @State private var queueTemplateConcurrent = 2
+    @State private var queueTemplateConnections = 8
+    @State private var queueTemplateBandwidth = 0
+    @State private var queueTemplateRemember = false
+    @State private var scheduleEnabled = false
+    @State private var scheduleStartHour = 0
+    @State private var scheduleEndHour = 24
+    @State private var scheduleWeekdaysCSV = "1,2,3,4,5,6,7"
+    @State private var selectedTemplateID: UUID?
 
     var body: some View {
         let settings = $viewModel.settingsStore.model
@@ -262,6 +273,98 @@ struct AdvancedTabView: View {
                 }
                 .accessibilityIdentifier("advanced-references-card")
 
+                DSSectionCard(title: "Queue Templates & Scheduler", subtitle: "Template-based queue defaults and time-window auto-start", icon: "calendar.badge.clock") {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        TextField("Template name", text: $queueTemplateName)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("advanced-queue-template-name")
+                        Stepper("Max concurrent downloads: \(queueTemplateConcurrent)", value: $queueTemplateConcurrent, in: 1...4)
+                            .accessibilityIdentifier("advanced-queue-template-concurrent")
+                        Stepper("Connections per job: \(queueTemplateConnections)", value: $queueTemplateConnections, in: 1...8)
+                            .accessibilityIdentifier("advanced-queue-template-connections")
+                        Stepper("Bandwidth limit (KB/s): \(queueTemplateBandwidth)", value: $queueTemplateBandwidth, in: 0...100_000)
+                            .accessibilityIdentifier("advanced-queue-template-bandwidth")
+                        Toggle("Remember on resume", isOn: $queueTemplateRemember)
+                            .accessibilityIdentifier("advanced-queue-template-remember")
+                        HStack(spacing: DS.Spacing.md) {
+                            DSButton(title: "Save template", icon: "square.and.arrow.down", style: .secondary) {
+                                _ = viewModel.upsertQueueTemplate(
+                                    id: nil,
+                                    name: queueTemplateName,
+                                    maxConcurrentDownloads: queueTemplateConcurrent,
+                                    connectionsCount: queueTemplateConnections,
+                                    bandwidthLimitKBps: queueTemplateBandwidth,
+                                    rememberOnResume: queueTemplateRemember
+                                )
+                                loadQueuePlanningDraft()
+                            }
+                            .accessibilityIdentifier("advanced-queue-template-save")
+                            DSButton(title: "Apply selected", icon: "checkmark.circle", style: .secondary) {
+                                guard let selectedTemplateID else { return }
+                                _ = viewModel.applyQueueTemplate(id: selectedTemplateID)
+                            }
+                            .disabled(selectedTemplateID == nil)
+                            .accessibilityIdentifier("advanced-queue-template-apply")
+                            DSButton(title: "Delete selected", icon: "trash", style: .secondary) {
+                                guard let selectedTemplateID else { return }
+                                _ = viewModel.removeQueueTemplate(id: selectedTemplateID)
+                                if self.selectedTemplateID == selectedTemplateID {
+                                    self.selectedTemplateID = nil
+                                }
+                                loadQueuePlanningDraft()
+                            }
+                            .disabled(selectedTemplateID == nil)
+                            .accessibilityIdentifier("advanced-queue-template-delete")
+                            Spacer()
+                        }
+                    }
+
+                    if !viewModel.queueTemplates.isEmpty {
+                        Picker("Stored templates", selection: $selectedTemplateID) {
+                            Text("None").tag(Optional<UUID>.none)
+                            ForEach(viewModel.queueTemplates) { template in
+                                Text(template.name).tag(Optional(template.id))
+                            }
+                        }
+                        .accessibilityIdentifier("advanced-queue-template-picker")
+                    }
+
+                    Divider()
+                    Toggle("Enable auto-start schedule", isOn: $scheduleEnabled)
+                        .accessibilityIdentifier("advanced-queue-schedule-enabled")
+                    HStack {
+                        Stepper("Start hour: \(scheduleStartHour)", value: $scheduleStartHour, in: 0...23)
+                            .accessibilityIdentifier("advanced-queue-schedule-start")
+                        Stepper("End hour: \(scheduleEndHour)", value: $scheduleEndHour, in: 0...24)
+                            .accessibilityIdentifier("advanced-queue-schedule-end")
+                    }
+                    TextField("Allowed weekdays CSV (1=Sun ... 7=Sat)", text: $scheduleWeekdaysCSV)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("advanced-queue-schedule-weekdays")
+                    HStack {
+                        DSButton(title: "Save schedule", icon: "calendar.badge.plus", style: .secondary) {
+                            _ = viewModel.updateQueueSchedulePolicy(
+                                enabled: scheduleEnabled,
+                                startHour: scheduleStartHour,
+                                endHour: scheduleEndHour,
+                                allowedWeekdaysCSV: scheduleWeekdaysCSV,
+                                selectedTemplateID: selectedTemplateID
+                            )
+                            loadQueuePlanningDraft()
+                        }
+                        .accessibilityIdentifier("advanced-queue-schedule-save")
+                        Spacer()
+                        Text(viewModel.queueScheduleStatusSummary)
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.secondaryText)
+                            .accessibilityIdentifier("advanced-queue-schedule-summary")
+                    }
+                    if let message = viewModel.queueSchedulingStatusMessage {
+                        DSHelperText(text: message)
+                    }
+                }
+                .accessibilityIdentifier("advanced-queue-planning-card")
+
                 DSSectionCard(title: "Raw yt-dlp Arguments", subtitle: "Pass through unsupported flags", icon: "terminal.fill") {
                     TextField(
                         "--proxy socks5://127.0.0.1:1080 --download-sections \"*00:10-00:30\"",
@@ -284,6 +387,16 @@ struct AdvancedTabView: View {
         }
         .onAppear {
             refreshDependencyScan()
+            loadQueuePlanningDraft()
+        }
+        .onChange(of: selectedTemplateID) { _, newValue in
+            guard let newValue,
+                  let template = viewModel.queueTemplates.first(where: { $0.id == newValue }) else { return }
+            queueTemplateName = template.name
+            queueTemplateConcurrent = template.maxConcurrentDownloads
+            queueTemplateConnections = template.connectionsCount
+            queueTemplateBandwidth = template.bandwidthLimitKBps
+            queueTemplateRemember = template.rememberOnResume
         }
     }
 
@@ -296,6 +409,27 @@ struct AdvancedTabView: View {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown"
         return "\(version) (\(build))"
+    }
+
+    private func loadQueuePlanningDraft() {
+        selectedTemplateID = viewModel.queueSchedulePolicy.selectedTemplateID
+        scheduleEnabled = viewModel.queueSchedulePolicy.enabled
+        scheduleStartHour = viewModel.queueSchedulePolicy.startHour
+        scheduleEndHour = viewModel.queueSchedulePolicy.endHour
+        scheduleWeekdaysCSV = viewModel.queueSchedulePolicyWeekdaysCSV
+        if let selectedTemplateID,
+           let template = viewModel.queueTemplates.first(where: { $0.id == selectedTemplateID }) {
+            queueTemplateName = template.name
+            queueTemplateConcurrent = template.maxConcurrentDownloads
+            queueTemplateConnections = template.connectionsCount
+            queueTemplateBandwidth = template.bandwidthLimitKBps
+            queueTemplateRemember = template.rememberOnResume
+        } else if queueTemplateName.isEmpty {
+            queueTemplateConcurrent = max(1, min(4, viewModel.settingsStore.model.concurrentDownloads))
+            queueTemplateConnections = max(1, min(8, viewModel.settingsStore.model.connectionsCount))
+            queueTemplateBandwidth = max(0, viewModel.settingsStore.model.bandwidthLimitKBps)
+            queueTemplateRemember = viewModel.settingsStore.model.rememberOnResume
+        }
     }
 
     private func dependencyRow(title: String, path: URL?) -> some View {

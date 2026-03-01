@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct SitesProfilesTabView: View {
@@ -7,6 +8,7 @@ struct SitesProfilesTabView: View {
     @State private var profileSubtitleLanguage = ""
     @State private var profileFormatSelector = ""
     @State private var profileFormatSort = ""
+    @State private var supportedSitesQuery = ""
     @State private var statusMessage: String?
 
     private var detectedDomain: String? {
@@ -105,6 +107,45 @@ struct SitesProfilesTabView: View {
                 }
             }
 
+            DSSectionCard(title: "Supported Sites", subtitle: "Health hints derived from recent download outcomes") {
+                HStack(spacing: DS.Spacing.xs) {
+                    TextField("Search domain or health", text: $supportedSitesQuery)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("sites-supported-search")
+                    DSButton(title: "Open upstream list", icon: "safari", style: .secondary) {
+                        viewModel.openSupportedSitesWebsite()
+                    }
+                    .accessibilityIdentifier("sites-supported-open-upstream")
+                }
+
+                let hints = viewModel.filteredSupportedSiteHealthHints(query: supportedSitesQuery)
+                if hints.isEmpty {
+                    DSHelperText(text: "No supported-site hints yet. Start downloads to build health signals.")
+                } else {
+                    LazyVStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        ForEach(hints) { hint in
+                            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                                HStack(spacing: DS.Spacing.xs) {
+                                    if hint.isFavorite {
+                                        Image(systemName: "star.fill")
+                                            .foregroundStyle(DS.Colors.warning)
+                                    }
+                                    Text(hint.domain)
+                                        .font(DS.Typography.caption)
+                                    Spacer()
+                                    DSBadge(text: hint.status.title, color: healthColor(for: hint.status))
+                                }
+                                Text(healthSummary(for: hint))
+                                    .font(DS.Typography.caption)
+                                    .foregroundStyle(DS.Colors.secondaryText)
+                            }
+                            .padding(.vertical, DS.Spacing.xxs)
+                            .accessibilityIdentifier("sites-supported-\(sanitizedIdentifier(for: hint.domain))")
+                        }
+                    }
+                }
+            }
+
             DSSectionCard(title: "Saved Profiles", subtitle: "Current persisted per-site defaults") {
                 if viewModel.siteProfiles.isEmpty {
                     DSHelperText(text: "No site profiles saved yet.")
@@ -194,5 +235,30 @@ struct SitesProfilesTabView: View {
             }
         }
         .padding(.top, DS.Spacing.xs)
+    }
+
+    private func healthColor(for status: SiteHealthStatus) -> Color {
+        switch status {
+        case .healthy:
+            return DS.Colors.success
+        case .degraded:
+            return DS.Colors.warning
+        case .failing:
+            return DS.Colors.danger
+        case .unknown:
+            return DS.Colors.secondaryText
+        }
+    }
+
+    private func healthSummary(for hint: SupportedSiteHealthHint) -> String {
+        let successPercent = Int((hint.successRate * 100).rounded())
+        return "runs \(hint.totalRuns) | success \(hint.successfulRuns) | failed \(hint.failedRuns) | canceled \(hint.canceledRuns) | success rate \(successPercent)%"
+    }
+
+    private func sanitizedIdentifier(for domain: String) -> String {
+        domain
+            .lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
 }

@@ -48,8 +48,8 @@ final class JobFactoryTests: XCTestCase {
 
         let job = JobFactory.makeJob(urls: ["https://example.com/video"], settings: settings)
 
-        XCTAssertEqual(job.fragments, 32)
-        XCTAssertEqual(job.aria2cConnections, 16)
+        XCTAssertEqual(job.fragments, 8)
+        XCTAssertEqual(job.aria2cConnections, 8)
         XCTAssertEqual(job.rateLimit, "2500K")
     }
 

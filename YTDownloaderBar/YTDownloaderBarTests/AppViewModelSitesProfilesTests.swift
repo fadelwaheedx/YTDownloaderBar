@@ -54,7 +54,10 @@ final class AppViewModelSitesProfilesTests: XCTestCase {
         )
     }
 
-    private func makeEntry(sourceURL: String) -> DownloadHistoryEntry {
+    private func makeEntry(
+        sourceURL: String,
+        state: DownloadJobLifecycleState = .completed
+    ) -> DownloadHistoryEntry {
         DownloadHistoryEntry(
             id: UUID(),
             createdAt: Date(timeIntervalSince1970: 1_700_000_000),
@@ -62,7 +65,7 @@ final class AppViewModelSitesProfilesTests: XCTestCase {
             sourceURL: sourceURL,
             outputFolder: "/tmp/output",
             finalFilePath: nil,
-            lifecycleState: .completed,
+            lifecycleState: state,
             errorMessage: nil,
             commandSummary: nil,
             durationSeconds: nil,
@@ -114,5 +117,43 @@ final class AppViewModelSitesProfilesTests: XCTestCase {
         let removed = viewModel.removeSiteProfile(domain: "youtube.com")
         XCTAssertTrue(removed)
         XCTAssertTrue(viewModel.siteProfiles.isEmpty)
+    }
+
+    func testSupportedSiteHealthHintsReflectHistoryAndFavorites() {
+        let historyStore = makeHistoryStore()
+        historyStore.append(makeEntry(sourceURL: "https://example.com/video-1", state: .completed))
+        historyStore.append(makeEntry(sourceURL: "https://example.com/video-2", state: .completed))
+        historyStore.append(makeEntry(sourceURL: "https://bad.com/video-1", state: .failed))
+        historyStore.append(makeEntry(sourceURL: "https://bad.com/video-2", state: .failed))
+        let viewModel = makeViewModel(historyStore: historyStore)
+
+        XCTAssertTrue(viewModel.upsertSiteProfile(
+            domain: "example.com",
+            preset: .balanced,
+            playlistMode: .full,
+            subtitleLanguage: nil,
+            preferredFormatSelector: nil,
+            preferredFormatSort: nil
+        ))
+
+        let hints = viewModel.supportedSiteHealthHints
+        XCTAssertEqual(hints.map(\.domain), ["example.com", "bad.com"])
+        XCTAssertTrue(hints[0].isFavorite)
+        XCTAssertEqual(hints[0].status, .healthy)
+        XCTAssertEqual(hints[1].status, .failing)
+    }
+
+    func testFilteredSupportedSiteHealthHintsMatchesDomainAndStatus() {
+        let historyStore = makeHistoryStore()
+        historyStore.append(makeEntry(sourceURL: "https://youtube.com/watch?v=1", state: .failed))
+        historyStore.append(makeEntry(sourceURL: "https://youtube.com/watch?v=2", state: .completed))
+        historyStore.append(makeEntry(sourceURL: "https://vimeo.com/clip", state: .completed))
+        let viewModel = makeViewModel(historyStore: historyStore)
+
+        let byDomain = viewModel.filteredSupportedSiteHealthHints(query: "youtube")
+        XCTAssertEqual(byDomain.map(\.domain), ["youtube.com"])
+
+        let byStatus = viewModel.filteredSupportedSiteHealthHints(query: "degraded")
+        XCTAssertEqual(byStatus.map(\.domain), ["youtube.com"])
     }
 }

@@ -469,10 +469,10 @@ This plan is deduplicated, requirement-complete, and decision-complete.
 5. Extended diagnostics and live log workflows
 
 ### V2 Extras
-1. Scheduler and queue templates
-2. Supported-sites browser health hints
-3. Enterprise policy bundle export/import
-4. Advanced library tooling
+1. Scheduler and queue templates (implemented)
+2. Supported-sites browser health hints (implemented)
+3. Enterprise policy bundle export/import (implemented)
+4. Advanced library tooling (implemented)
 
 ---
 

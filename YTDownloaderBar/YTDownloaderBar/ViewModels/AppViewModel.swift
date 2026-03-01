@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Combine
+import UniformTypeIdentifiers
 
 @MainActor
 final class AppViewModel: ObservableObject {
@@ -50,8 +51,12 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var formatInspectorStatus: String = "Idle"
     @Published private(set) var formatInspectorInProgress = false
     @Published private(set) var siteProfiles: [SiteProfile] = []
+    @Published private(set) var queueTemplates: [QueueTemplate] = []
+    @Published private(set) var queueSchedulePolicy: QueueSchedulePolicy = .default
     @Published private(set) var liveRunLogTail: [String] = []
     @Published private(set) var liveRunLogPath: String?
+    @Published private(set) var queueSchedulingStatusMessage: String?
+    @Published private(set) var safetyPolicyBundleStatusMessage: String?
 
     static let openOnboardingNotification = Notification.Name("OpenOnboarding")
 
@@ -84,6 +89,9 @@ final class AppViewModel: ObservableObject {
     private let logRedactor: LogRedactor
     private let formatInspectorService: FormatInspecting
     private let siteProfileStore: SiteProfileStore
+    private let queuePlanningStore: QueuePlanningStore
+    private let safetyPolicyBundleService: SafetyPolicyBundling
+    private let siteHealthHintService: SiteHealthHinting
     private let ejsPolicyValidator: EJSTrustPolicyValidating
 
     private var redactPersonalInfo = false
@@ -167,6 +175,9 @@ final class AppViewModel: ObservableObject {
         safetyPolicyEngine: SafetyPolicyEngine = SafetyPolicyEngine(),
         formatInspectorService: FormatInspecting = FormatInspectorService(),
         siteProfileStore: SiteProfileStore = SiteProfileStore(),
+        queuePlanningStore: QueuePlanningStore = QueuePlanningStore(),
+        safetyPolicyBundleService: SafetyPolicyBundling = SafetyPolicyBundleService(),
+        siteHealthHintService: SiteHealthHinting = SiteHealthHintService(),
         ejsPolicyValidator: EJSTrustPolicyValidating = EJSComponentPolicy(),
         pinService: PINService? = nil,
         safetyAuditStore: SafetyAuditStore? = nil,
@@ -213,6 +224,9 @@ final class AppViewModel: ObservableObject {
         self.safetyPolicyEngine = safetyPolicyEngine
         self.formatInspectorService = formatInspectorService
         self.siteProfileStore = siteProfileStore
+        self.queuePlanningStore = queuePlanningStore
+        self.safetyPolicyBundleService = safetyPolicyBundleService
+        self.siteHealthHintService = siteHealthHintService
         self.ejsPolicyValidator = ejsPolicyValidator
         self.pinService = pinService ?? PINService(defaults: settingsStore.backingDefaults)
         self.safetyAuditStore = safetyAuditStore ?? SafetyAuditStore()
@@ -227,6 +241,7 @@ final class AppViewModel: ObservableObject {
             self.settingsStore.model.safetyMode = .balanced
         }
         self.settingsStore.model.startAtLogin = startupService.isEnabled
+        normalizeTransferSettingsIfNeeded()
         self.appUpdateReady = resolvedAppUpdateService.canCheckForUpdates
         self.appUpdateStatus = resolvedAppUpdateService.availabilityDescription
         self.engineVersion = AppViewModel.detectBundledEngineVersion(
@@ -246,6 +261,7 @@ final class AppViewModel: ObservableObject {
         refreshHistory()
         refreshSafetyAuditEvents()
         refreshSiteProfiles()
+        refreshQueuePlanning()
         bindRunnerState()
         bindRunnerEventStream()
         bindSettingsState()
@@ -955,6 +971,14 @@ final class AppViewModel: ObservableObject {
         return Array(Set(domains)).sorted()
     }
 
+    var supportedSiteHealthHints: [SupportedSiteHealthHint] {
+        let favoriteDomains = Set(siteProfiles.map { $0.domain.lowercased() })
+        return siteHealthHintService.deriveHints(
+            from: historyEntries,
+            favoriteDomains: favoriteDomains
+        )
+    }
+
     var detectedSiteProfile: SiteProfile? {
         guard let domain = siteCapabilities.domain?.lowercased() else { return nil }
         return siteProfiles.first(where: { $0.domain.lowercased() == domain })
@@ -962,6 +986,118 @@ final class AppViewModel: ObservableObject {
 
     func refreshSiteProfiles() {
         siteProfiles = siteProfileStore.loadAll()
+    }
+
+    func refreshQueuePlanning() {
+        let state = queuePlanningStore.load()
+        queueTemplates = state.templates
+        queueSchedulePolicy = state.schedulePolicy
+    }
+
+    @discardableResult
+    func upsertQueueTemplate(
+        id: UUID? = nil,
+        name: String,
+        maxConcurrentDownloads: Int,
+        connectionsCount: Int,
+        bandwidthLimitKBps: Int,
+        rememberOnResume: Bool
+    ) -> Bool {
+        let normalizedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedName.isEmpty else { return false }
+        let resolvedID = id ?? queueTemplates.first(where: {
+            $0.name.caseInsensitiveCompare(normalizedName) == .orderedSame
+        })?.id ?? UUID()
+        let template = QueueTemplate(
+            id: resolvedID,
+            name: normalizedName,
+            maxConcurrentDownloads: maxConcurrentDownloads,
+            connectionsCount: connectionsCount,
+            bandwidthLimitKBps: bandwidthLimitKBps,
+            rememberOnResume: rememberOnResume,
+            updatedAt: nowProvider()
+        )
+        queueTemplates.removeAll { $0.id == template.id }
+        queueTemplates.append(template)
+        queueTemplates.sort { lhs, rhs in
+            if lhs.updatedAt != rhs.updatedAt {
+                return lhs.updatedAt > rhs.updatedAt
+            }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+        let saved = persistQueuePlanning()
+        if !saved {
+            queueSchedulingStatusMessage = "Queue template save failed."
+        } else {
+            queueSchedulingStatusMessage = "Queue template '\(template.name)' saved."
+        }
+        return saved
+    }
+
+    @discardableResult
+    func removeQueueTemplate(id: UUID) -> Bool {
+        let previousCount = queueTemplates.count
+        queueTemplates.removeAll { $0.id == id }
+        if queueSchedulePolicy.selectedTemplateID == id {
+            queueSchedulePolicy.selectedTemplateID = nil
+        }
+        guard queueTemplates.count != previousCount else { return true }
+        let saved = persistQueuePlanning()
+        if !saved {
+            queueSchedulingStatusMessage = "Queue template removal failed."
+        } else {
+            queueSchedulingStatusMessage = "Queue template removed."
+        }
+        return saved
+    }
+
+    @discardableResult
+    func applyQueueTemplate(id: UUID) -> Bool {
+        guard let template = queueTemplates.first(where: { $0.id == id }) else { return false }
+        var settings = settingsStore.model
+        applyQueueTemplate(template, to: &settings)
+        settingsStore.model = settings
+        queueSchedulingStatusMessage = "Applied template '\(template.name)'."
+        return true
+    }
+
+    @discardableResult
+    func updateQueueSchedulePolicy(
+        enabled: Bool,
+        startHour: Int,
+        endHour: Int,
+        allowedWeekdaysCSV: String,
+        selectedTemplateID: UUID?
+    ) -> Bool {
+        let weekdays = normalizedWeekdays(fromCSV: allowedWeekdaysCSV)
+        queueSchedulePolicy = QueueSchedulePolicy(
+            enabled: enabled,
+            startHour: max(0, min(23, startHour)),
+            endHour: max(0, min(24, endHour)),
+            allowedWeekdays: weekdays,
+            selectedTemplateID: selectedTemplateID
+        )
+        let saved = persistQueuePlanning()
+        if !saved {
+            queueSchedulingStatusMessage = "Queue schedule update failed."
+        } else {
+            queueSchedulingStatusMessage = enabled
+                ? "Queue schedule updated."
+                : "Queue schedule disabled."
+        }
+        return saved
+    }
+
+    var queueSchedulePolicyWeekdaysCSV: String {
+        queueSchedulePolicy.allowedWeekdays
+            .sorted()
+            .map(String.init)
+            .joined(separator: ",")
+    }
+
+    var queueScheduleStatusSummary: String {
+        guard queueSchedulePolicy.enabled else { return "Disabled" }
+        return "Active \(queueSchedulePolicy.startHour):00-\(queueSchedulePolicy.endHour):00, weekdays \(queueSchedulePolicyWeekdaysCSV)"
     }
 
     @discardableResult
@@ -1011,6 +1147,112 @@ final class AppViewModel: ObservableObject {
             entry.outputFolder.lowercased().contains(needle) ||
             (entry.finalFilePath?.lowercased().contains(needle) ?? false) ||
             (entry.errorMessage?.lowercased().contains(needle) ?? false)
+        }
+    }
+
+    func filteredHistoryEntries(
+        query: String,
+        status: HistoryStatusFilter,
+        siteQuery: String,
+        dateScope: HistoryDateScope
+    ) -> [DownloadHistoryEntry] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let domainNeedle = siteQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let now = nowProvider()
+        return historyEntries.filter { entry in
+            guard status.matches(entry.lifecycleState) else { return false }
+            guard dateScope.includes(entry.finishedAt, now: now) else { return false }
+
+            if !domainNeedle.isEmpty {
+                let host = URLComponents(string: entry.sourceURL)?.host?.lowercased() ?? ""
+                guard host.contains(domainNeedle) else { return false }
+            }
+
+            guard !needle.isEmpty else { return true }
+            return entry.sourceURL.lowercased().contains(needle) ||
+                entry.outputFolder.lowercased().contains(needle) ||
+                (entry.finalFilePath?.lowercased().contains(needle) ?? false) ||
+                (entry.errorMessage?.lowercased().contains(needle) ?? false)
+        }
+    }
+
+    var historySiteDomains: [String] {
+        let domains = historyEntries.compactMap {
+            URLComponents(string: $0.sourceURL)?.host?.lowercased()
+        }
+        return Array(Set(domains)).sorted()
+    }
+
+    @discardableResult
+    func exportHistoryCSV(entries: [DownloadHistoryEntry], to url: URL) -> Bool {
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        let header = [
+            "id",
+            "created_at",
+            "finished_at",
+            "source_url",
+            "domain",
+            "state",
+            "output_folder",
+            "final_file_path",
+            "error_message",
+            "duration_seconds",
+            "file_size_bytes"
+        ]
+        var lines: [String] = [header.joined(separator: ",")]
+        lines.reserveCapacity(entries.count + 1)
+        for entry in entries {
+            let domain = URLComponents(string: entry.sourceURL)?.host?.lowercased() ?? ""
+            let row: [String] = [
+                entry.id.uuidString,
+                formatter.string(from: entry.createdAt),
+                formatter.string(from: entry.finishedAt),
+                entry.sourceURL,
+                domain,
+                entry.lifecycleState.rawValue,
+                entry.outputFolder,
+                entry.finalFilePath ?? "",
+                sanitizeSensitiveText(entry.errorMessage ?? ""),
+                entry.durationSeconds.map { String(format: "%.3f", $0) } ?? "",
+                entry.fileSizeBytes.map(String.init) ?? ""
+            ]
+            lines.append(row.map(escapeCSVField).joined(separator: ","))
+        }
+        let payload = lines.joined(separator: "\n")
+        do {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try payload.write(to: url, atomically: true, encoding: .utf8)
+            return true
+        } catch {
+            lastErrorMessage = "History CSV export failed: \(error.localizedDescription)"
+            lastErrorCategory = .disk
+            return false
+        }
+    }
+
+    @discardableResult
+    func exportHistoryCSVViaPanel(entries: [DownloadHistoryEntry]) -> Bool {
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "history-export.csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.title = "Export History CSV"
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        return exportHistoryCSV(entries: entries, to: url)
+    }
+
+    func filteredSupportedSiteHealthHints(query: String) -> [SupportedSiteHealthHint] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return supportedSiteHealthHints }
+        let needle = trimmed.lowercased()
+        return supportedSiteHealthHints.filter { hint in
+            hint.domain.lowercased().contains(needle) ||
+            hint.status.rawValue.contains(needle) ||
+            (hint.isFavorite && "favorite".contains(needle))
         }
     }
 
@@ -1151,8 +1393,8 @@ final class AppViewModel: ObservableObject {
             settings.outputRecipe = .defaultVideo
             settings.performanceProfile = .balanced
             settings.concurrentDownloads = 2
-            settings.fragments = 8
-            settings.connectionsCount = 8
+            settings.fragments = 4
+            settings.connectionsCount = 4
             settings.rateLimit = nil
         case .bestQuality:
             settings.mediaType = .videoWithAudio
@@ -1160,8 +1402,8 @@ final class AppViewModel: ObservableObject {
             settings.outputRecipe = .defaultVideo
             settings.performanceProfile = .highThroughput
             settings.concurrentDownloads = 3
-            settings.fragments = 16
-            settings.connectionsCount = 16
+            settings.fragments = 8
+            settings.connectionsCount = 8
             settings.rateLimit = nil
         case .audioOnly:
             settings.mediaType = .audioOnly
@@ -1169,8 +1411,8 @@ final class AppViewModel: ObservableObject {
             settings.outputRecipe = .defaultAudio
             settings.performanceProfile = .balanced
             settings.concurrentDownloads = 2
-            settings.fragments = 8
-            settings.connectionsCount = 8
+            settings.fragments = 4
+            settings.connectionsCount = 4
         }
     }
 
@@ -1190,9 +1432,9 @@ final class AppViewModel: ObservableObject {
         case .fast:
             return "--format 720p --profile unstable --concurrent-fragments 4 --limit-rate 2M"
         case .balanced:
-            return "--format 1080p --profile normal --concurrent-fragments 8 --parallel 2"
+            return "--format 1080p --profile normal --concurrent-fragments 4 --parallel 2"
         case .bestQuality:
-            return "--format best --profile fast-lan --concurrent-fragments 16 --parallel 3"
+            return "--format best --profile fast-lan --concurrent-fragments 8 --parallel 3"
         case .audioOnly:
             return "--extract-audio --audio-format mp3 --profile normal --parallel 2"
         }
@@ -1279,9 +1521,9 @@ final class AppViewModel: ObservableObject {
         case .auth:
             openExternalURL("https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp")
         case .network:
-            settingsStore.model.concurrentDownloads = 1
-            settingsStore.model.fragments = min(settingsStore.model.fragments, 8)
-            settingsStore.model.aria2cConnections = min(settingsStore.model.aria2cConnections, 4)
+            settingsStore.model.concurrentDownloads = settingsStore.model.appMode == .casual ? 2 : 1
+            settingsStore.model.fragments = max(1, min(settingsStore.model.fragments, 8))
+            settingsStore.model.aria2cConnections = max(1, min(settingsStore.model.aria2cConnections, 4))
         case .extractor:
             Task { await checkForEngineUpdate() }
         case .disk:
@@ -1358,6 +1600,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func resumeQueue() {
+        queueSchedulingStatusMessage = nil
         stopQueueAfterCurrent = false
         isQueuePaused = false
         settingsStore.model.pauseQueueAfterCurrent = false
@@ -1607,6 +1850,67 @@ final class AppViewModel: ObservableObject {
         guard let bundleURL = exportSupportBundle() else { return false }
         externalURLOpener(bundleURL)
         return true
+    }
+
+    @discardableResult
+    func exportSafetyPolicyBundle(to url: URL) -> Bool {
+        let bundle = SafetyPolicyBundle.makeDefault(
+            safetyMode: settingsStore.model.safetyMode,
+            policy: settingsStore.model.safetyPolicy,
+            now: nowProvider()
+        )
+        do {
+            let data = try safetyPolicyBundleService.encode(bundle)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: url, options: .atomic)
+            safetyPolicyBundleStatusMessage = "Safety policy bundle exported."
+            return true
+        } catch {
+            safetyPolicyBundleStatusMessage = "Safety policy export failed: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    @discardableResult
+    func importSafetyPolicyBundle(from url: URL) -> Bool {
+        do {
+            let data = try Data(contentsOf: url)
+            let bundle = try safetyPolicyBundleService.decode(data)
+            settingsStore.model.safetyMode = bundle.safetyMode
+            settingsStore.model.safetyPolicy = bundle.policy
+            refreshSafetyAuditEvents()
+            safetyPolicyBundleStatusMessage = "Safety policy bundle imported."
+            return true
+        } catch {
+            safetyPolicyBundleStatusMessage = "Safety policy import failed: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    @discardableResult
+    func exportSafetyPolicyBundleViaPanel() -> Bool {
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        panel.nameFieldStringValue = "safety-policy-bundle-v1.json"
+        panel.allowedContentTypes = [.json]
+        panel.title = "Export Safety Policy Bundle"
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        return exportSafetyPolicyBundle(to: url)
+    }
+
+    @discardableResult
+    func importSafetyPolicyBundleViaPanel() -> Bool {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.json]
+        panel.title = "Import Safety Policy Bundle"
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        return importSafetyPolicyBundle(from: url)
     }
 
     func requestOnboarding() {
@@ -1938,6 +2242,8 @@ final class AppViewModel: ObservableObject {
             "startAtLogin active: \(startupService.isEnabled)",
             "hidePersonalInformation: \(settingsStore.model.hidePersonalInformation)",
             "Queue size: \(queueItems.count)",
+            "Queue templates: \(queueTemplates.count)",
+            "Queue schedule: \(queueScheduleStatusSummary)",
             "History size: \(historyEntries.count)",
             "Engine channel: \(settingsStore.model.engineChannel.rawValue)",
             "Engine version: \(engineVersion)",
@@ -1969,6 +2275,11 @@ final class AppViewModel: ObservableObject {
         return siteProfiles.first(where: { $0.domain.lowercased() == domain })
     }
 
+    private func scheduledQueueTemplate() -> QueueTemplate? {
+        guard let selectedTemplateID = queueSchedulePolicy.selectedTemplateID else { return nil }
+        return queueTemplates.first(where: { $0.id == selectedTemplateID })
+    }
+
     private func applySiteProfile(_ profile: SiteProfile, to settings: inout SettingsModel) {
         applySmartPreset(profile.defaultPreset, to: &settings)
         settings.playlistMode = profile.defaultPlaylistMode
@@ -1981,6 +2292,48 @@ final class AppViewModel: ObservableObject {
         if let preferredFormatSort = profile.preferredFormatSort, !preferredFormatSort.isEmpty {
             settings.customFormatSort = preferredFormatSort
         }
+    }
+
+    private func applyQueueTemplate(_ template: QueueTemplate, to settings: inout SettingsModel) {
+        settings.concurrentDownloads = max(1, min(4, template.maxConcurrentDownloads))
+        settings.connectionsCount = max(1, min(8, template.connectionsCount))
+        settings.bandwidthLimitKBps = max(0, template.bandwidthLimitKBps)
+        settings.rememberOnResume = template.rememberOnResume
+        // Ensure custom profile when template drives explicit transfer controls.
+        settings.performanceProfile = .custom
+    }
+
+    private func queueScheduleAllowsAutoStart(at date: Date = Date()) -> Bool {
+        queueSchedulePolicy.isActive(at: date)
+    }
+
+    private func queueScheduleBlockMessage(at date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE HH:mm"
+        return "Queue auto-start deferred by schedule (\(formatter.string(from: date)))."
+    }
+
+    private func normalizedWeekdays(fromCSV raw: String) -> [Int] {
+        let parsed = raw
+            .split(separator: ",")
+            .compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            .filter { (1...7).contains($0) }
+        let deduped = Array(Set(parsed)).sorted()
+        return deduped.isEmpty ? Array(1...7) : deduped
+    }
+
+    private func persistQueuePlanning() -> Bool {
+        let saved = queuePlanningStore.save(
+            QueuePlanningState(
+                templates: queueTemplates,
+                schedulePolicy: queueSchedulePolicy
+            )
+        )
+        if !saved {
+            lastErrorMessage = "Queue planning persistence failed."
+            lastErrorCategory = .disk
+        }
+        return saved
     }
 
     private func requiresEJSRemoteComponents(url: String, snapshot: SiteCapabilitySnapshot?) -> Bool {
@@ -2029,6 +2382,9 @@ final class AppViewModel: ObservableObject {
             var effectiveSettings = settingsStore.model
             if let profile = siteProfile(for: snapshot, url: url) {
                 applySiteProfile(profile, to: &effectiveSettings)
+            }
+            if let template = scheduledQueueTemplate() {
+                applyQueueTemplate(template, to: &effectiveSettings)
             }
             if playlistDetected {
                 if effectiveSettings.playlistMode == .single {
@@ -2105,11 +2461,22 @@ final class AppViewModel: ObservableObject {
         }
         if queuedAny {
             if autoStart {
-                stopQueueAfterCurrent = false
-                isQueuePaused = false
-                settingsStore.model.pauseQueueAfterCurrent = false
-                isQueueRunning = true
-                startNextQueuedJobIfNeeded()
+                if queueScheduleAllowsAutoStart(at: nowProvider()) {
+                    queueSchedulingStatusMessage = nil
+                    stopQueueAfterCurrent = false
+                    isQueuePaused = false
+                    settingsStore.model.pauseQueueAfterCurrent = false
+                    isQueueRunning = true
+                    startNextQueuedJobIfNeeded()
+                } else {
+                    queueSchedulingStatusMessage = queueScheduleBlockMessage(at: nowProvider())
+                    stopQueueAfterCurrent = true
+                    isQueuePaused = true
+                    settingsStore.model.pauseQueueAfterCurrent = true
+                    if activeQueueID == nil {
+                        isQueueRunning = false
+                    }
+                }
             } else {
                 stopQueueAfterCurrent = true
                 isQueuePaused = true
@@ -2162,6 +2529,13 @@ final class AppViewModel: ObservableObject {
     }
 
     private func bindSettingsState() {
+        settingsStore.$model
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.normalizeTransferSettingsIfNeeded()
+            }
+            .store(in: &cancellables)
+
         settingsStore.$model
             .map(\.engineChannel)
             .removeDuplicates()
@@ -2265,6 +2639,46 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    private func normalizeTransferSettingsIfNeeded() {
+        var settings = settingsStore.model
+        var changed = false
+
+        let boundedFragments = max(1, min(settings.fragments, 8))
+        if settings.fragments != boundedFragments {
+            settings.fragments = boundedFragments
+            changed = true
+        }
+
+        let boundedAria2Connections = max(1, min(settings.aria2cConnections, 8))
+        if settings.aria2cConnections != boundedAria2Connections {
+            settings.aria2cConnections = boundedAria2Connections
+            changed = true
+        }
+
+        let boundedConnectionsCount = max(1, min(settings.connectionsCount, 8))
+        if settings.connectionsCount != boundedConnectionsCount {
+            settings.connectionsCount = boundedConnectionsCount
+            changed = true
+        }
+
+        if settings.appMode == .casual {
+            if settings.concurrentDownloads != 2 {
+                settings.concurrentDownloads = 2
+                changed = true
+            }
+        } else {
+            let boundedConcurrentDownloads = max(1, min(settings.concurrentDownloads, 4))
+            if settings.concurrentDownloads != boundedConcurrentDownloads {
+                settings.concurrentDownloads = boundedConcurrentDownloads
+                changed = true
+            }
+        }
+
+        if changed {
+            settingsStore.model = settings
+        }
+    }
+
     private func startNextQueuedJobIfNeeded() {
         if stopQueueAfterCurrent {
             if !queueItems.contains(where: { $0.state == .queued }) {
@@ -2275,6 +2689,16 @@ final class AppViewModel: ObservableObject {
             }
             isQueueRunning = false
             return
+        }
+        if queueSchedulePolicy.enabled && !queueScheduleAllowsAutoStart(at: nowProvider()) {
+            queueSchedulingStatusMessage = queueScheduleBlockMessage(at: nowProvider())
+            stopQueueAfterCurrent = true
+            isQueuePaused = true
+            settingsStore.model.pauseQueueAfterCurrent = true
+            isQueueRunning = false
+            return
+        } else if queueSchedulePolicy.enabled {
+            queueSchedulingStatusMessage = nil
         }
         guard runner.state == .idle || runner.state == .success || runner.state == .error || runner.state == .canceled || runner.state == .paused else {
             return
@@ -2844,14 +3268,14 @@ final class AppViewModel: ObservableObject {
             if job.videoQuality == .best || job.videoQuality == .max1440 {
                 scores[.bestQuality, default: 0] += 2
             }
-            if job.concurrentDownloads >= 3 || job.fragments >= 20 {
+            if job.concurrentDownloads >= 3 || job.fragments >= 8 {
                 scores[.bestQuality, default: 0] += 1
             }
 
             if job.videoQuality == .max720 || job.videoQuality == .max480 || job.videoQuality == .max360 {
                 scores[.fast, default: 0] += 2
             }
-            if job.rateLimit != nil || job.fragments <= 8 {
+            if job.rateLimit != nil || job.fragments <= 4 {
                 scores[.fast, default: 0] += 1
             }
         }
@@ -2986,6 +3410,14 @@ final class AppViewModel: ObservableObject {
         logRedactor.redact(input)
     }
 
+    private func escapeCSVField(_ raw: String) -> String {
+        let sanitized = sanitizeSensitiveText(raw)
+        if sanitized.contains(",") || sanitized.contains("\"") || sanitized.contains("\n") || sanitized.contains("\r") {
+            return "\"\(sanitized.replacingOccurrences(of: "\"", with: "\"\""))\""
+        }
+        return sanitized
+    }
+
     private func updateEngineUpdateConfiguration(for channel: EngineChannel, resetStatus: Bool = true) {
         guard engineUpdateService != nil else {
             engineUpdateConfigured = false
@@ -3090,14 +3522,14 @@ extension AppViewModel {
 
     func applyDetailsConnections(jobID: UUID, connectionsCount: Int, rememberOnResume: Bool) {
         guard var record = persistedJobRecords[jobID] else { return }
-        let normalizedConnections = max(1, min(connectionsCount, 32))
+        let normalizedConnections = max(1, min(connectionsCount, 8))
         record.connectionsCount = normalizedConnections
         record.rememberOnResume = rememberOnResume
         persistedJobRecords[jobID] = record
 
         if var job = queuedJobsByID[jobID] {
             job.fragments = normalizedConnections
-            job.aria2cConnections = min(16, normalizedConnections)
+            job.aria2cConnections = min(8, normalizedConnections)
             queuedJobsByID[jobID] = job
         }
 

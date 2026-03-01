@@ -164,6 +164,9 @@ final class SettingsStoreTests: XCTestCase {
         store.model.rememberOnResume = true
         store.model.showCompletionDialog = false
         store.model.connectionsCount = 12
+        store.model.fragments = 99
+        store.model.aria2cConnections = 99
+        store.model.concurrentDownloads = 99
         store.model.embedMetadata = false
         store.model.embedThumbnail = false
         store.model.embedSubtitles = true
@@ -176,7 +179,10 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(store2.model.bandwidthLimitKBps, 512)
         XCTAssertTrue(store2.model.rememberOnResume)
         XCTAssertFalse(store2.model.showCompletionDialog)
-        XCTAssertEqual(store2.model.connectionsCount, 12)
+        XCTAssertEqual(store2.model.connectionsCount, 8)
+        XCTAssertEqual(store2.model.fragments, 8)
+        XCTAssertEqual(store2.model.aria2cConnections, 8)
+        XCTAssertEqual(store2.model.concurrentDownloads, 2)
         XCTAssertFalse(store2.model.embedMetadata)
         XCTAssertFalse(store2.model.embedThumbnail)
         XCTAssertTrue(store2.model.embedSubtitles)

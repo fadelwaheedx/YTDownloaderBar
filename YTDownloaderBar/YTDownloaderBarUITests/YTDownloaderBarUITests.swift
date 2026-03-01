@@ -33,6 +33,25 @@ final class YTDownloaderBarUITests: XCTestCase {
         let message: String?
     }
 
+    private enum WaitBudget {
+        static let uiPollInterval: TimeInterval = 0.08
+        static let ioPollInterval: TimeInterval = 0.20
+        static let maxUIWait: TimeInterval = 12.0
+        static let maxIOWait: TimeInterval = 90.0
+    }
+
+    private func boundedUIWait(_ timeout: TimeInterval) -> TimeInterval {
+        min(max(0.1, timeout), WaitBudget.maxUIWait)
+    }
+
+    private func boundedIOWait(_ timeout: TimeInterval) -> TimeInterval {
+        min(max(0.1, timeout), WaitBudget.maxIOWait)
+    }
+
+    private func spinRunLoop(_ seconds: TimeInterval = WaitBudget.uiPollInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         terminateLingeringDebugServer()
@@ -49,18 +68,24 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     private func requireAccessibilityAuthorization() throws {
-        let options = [
-            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
-        ] as CFDictionary
-        guard AXIsProcessTrustedWithOptions(options) else {
-            XCTContext.runActivity(named: "Host AX trust unavailable") { _ in
-                NSLog(
-                    "Host accessibility authorization is unavailable for UI testing. " +
-                    "Continuing anyway to exercise best-effort UI flows."
-                )
-            }
+        if AXIsProcessTrusted() {
             return
         }
+
+        if ProcessInfo.processInfo.environment["UITEST_PROMPT_FOR_AX"] == "1" {
+            let options = [
+                kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
+            ] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+        }
+
+        XCTContext.runActivity(named: "Host AX trust unavailable") { _ in
+            NSLog(
+                "Host accessibility authorization is unavailable for UI testing. " +
+                "Skipping UI tests on this host."
+            )
+        }
+        throw XCTSkip("Host accessibility trust unavailable for UI testing.")
     }
 
     private func prepareForLaunch(_ app: XCUIApplication) {
@@ -196,17 +221,20 @@ final class YTDownloaderBarUITests: XCTestCase {
         in app: XCUIApplication,
         timeout: TimeInterval
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         while Date() < deadline {
             hideFinderIfRunning()
             if app.state == .notRunning {
                 return false
             }
-            if element.waitForExistence(timeout: 0.1) {
+            // Avoid repeated snapshot waits; on loaded hosts those can fail hard with
+            // "main thread busy" instead of returning false.
+            if element.exists {
                 return true
             }
+            spinRunLoop()
         }
-        return false
+        return element.exists
     }
 
     private func waitForElementToDisappear(
@@ -214,7 +242,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         in app: XCUIApplication,
         timeout: TimeInterval
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         while Date() < deadline {
             hideFinderIfRunning()
             if app.state == .notRunning {
@@ -223,7 +251,7 @@ final class YTDownloaderBarUITests: XCTestCase {
             if !element.exists {
                 return true
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            spinRunLoop()
         }
         return !element.exists
     }
@@ -262,7 +290,7 @@ final class YTDownloaderBarUITests: XCTestCase {
                 element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
                 return true
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            spinRunLoop()
         }
         return false
     }
@@ -360,10 +388,30 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     @discardableResult
-    private func dismissBlockingAlertsIfPresent(in app: XCUIApplication, timeout: TimeInterval = 2.0) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+    private func dismissBlockingAlertsIfPresent(in app: XCUIApplication, timeout: TimeInterval = 1.2) -> Bool {
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         var dismissed = false
         while Date() < deadline {
+            let securityAgent = XCUIApplication(bundleIdentifier: "com.apple.SecurityAgent")
+            let securityButtons: [XCUIElement] = [
+                securityAgent.buttons["Allow"],
+                securityAgent.buttons["Always Allow"],
+                securityAgent.buttons["OK"],
+                securityAgent.buttons["Continue"],
+                securityAgent.buttons["Don’t Allow"],
+                securityAgent.buttons["Don't Allow"],
+                securityAgent.buttons["Deny"],
+                securityAgent.buttons["Cancel"]
+            ]
+            for button in securityButtons where button.exists {
+                if button.isHittable {
+                    button.click()
+                } else {
+                    button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+                }
+                dismissed = true
+            }
+
             let alertButtons: [XCUIElement] = [
                 app.alerts["Action Required"].buttons["OK"],
                 app.alerts.buttons["OK"].firstMatch,
@@ -388,10 +436,10 @@ final class YTDownloaderBarUITests: XCTestCase {
             }
 
             if !dismissed {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+                spinRunLoop()
             } else {
                 // Give AppKit time to close modal loops before next query.
-                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                spinRunLoop(0.16)
             }
         }
         if ensureAppRunning(app, reportFailure: false) {
@@ -453,14 +501,14 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     private func waitForForeground(_ app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         while Date() < deadline {
             terminateAssistiveControlPanel()
             if app.state == .runningForeground {
                 return true
             }
             app.activate()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            spinRunLoop()
         }
         return app.state == .runningForeground
     }
@@ -488,14 +536,14 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     private func locateStatusItem(in app: XCUIApplication, timeout: TimeInterval) -> XCUIElement? {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         while Date() < deadline {
             for candidate in statusItemCandidates(in: app) {
                 if candidate.exists || candidate.waitForExistence(timeout: 0.1) {
                     return candidate
                 }
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            spinRunLoop()
         }
         return nil
     }
@@ -542,7 +590,7 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     private func waitForPanelReady(_ panel: XCUIElement, in app: XCUIApplication, timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedUIWait(timeout))
         while Date() < deadline {
             hideFinderIfRunning()
             guard ensureAppRunning(app, reportFailure: false),
@@ -562,7 +610,7 @@ final class YTDownloaderBarUITests: XCTestCase {
             if readySentinels.contains(where: { $0.exists }) {
                 return true
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            spinRunLoop()
         }
         // Real hosts can delay accessibility identifiers; treat an existing panel
         // as minimally ready and let later steps wait for specific controls.
@@ -580,20 +628,20 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         var panel = app.windows["YT Downloader"]
         if app.launchArguments.contains("--uitest-open-panel") {
-            if waitForElement(panel, in: app, timeout: 25.0) {
-                _ = waitForPanelReady(panel, in: app, timeout: 8.0)
+            if waitForElement(panel, in: app, timeout: 10.0) {
+                _ = waitForPanelReady(panel, in: app, timeout: 5.0)
                 return
             }
         }
-        if waitForElement(panel, in: app, timeout: 6.0),
-           waitForPanelReady(panel, in: app, timeout: 3.0) {
+        if waitForElement(panel, in: app, timeout: 4.0),
+           waitForPanelReady(panel, in: app, timeout: 2.5) {
             return
         }
         if openPanelViaShortcut(app, panel: panel) {
             return
         }
 
-        for _ in 0..<8 {
+        for _ in 0..<5 {
             terminateAssistiveControlPanel()
             hideFinderIfRunning()
             guard ensureAppRunning(app, reportFailure: false),
@@ -617,8 +665,8 @@ final class YTDownloaderBarUITests: XCTestCase {
                         guard clickElementAllowingCoordinateFallback(menuItem, in: app, timeout: 1.0) else {
                             continue
                         }
-                        if waitForElement(panel, in: app, timeout: 6.0),
-                           waitForPanelReady(panel, in: app, timeout: 3.0) {
+                        if waitForElement(panel, in: app, timeout: 4.0),
+                           waitForPanelReady(panel, in: app, timeout: 2.5) {
                             return
                         }
                     }
@@ -635,8 +683,8 @@ final class YTDownloaderBarUITests: XCTestCase {
                         guard clickElementAllowingCoordinateFallback(popoverOpenPanel, in: app, timeout: 1.0) else {
                             continue
                         }
-                        if waitForElement(panel, in: app, timeout: 6.0),
-                           waitForPanelReady(panel, in: app, timeout: 3.0) {
+                        if waitForElement(panel, in: app, timeout: 4.0),
+                           waitForPanelReady(panel, in: app, timeout: 2.5) {
                             return
                         }
                     }
@@ -661,8 +709,8 @@ final class YTDownloaderBarUITests: XCTestCase {
             guard clickElementAllowingCoordinateFallback(onboardingOpenPanel, in: app, timeout: 1.0) else {
                 continue
             }
-            if waitForElement(panel, in: app, timeout: 8.0),
-               waitForPanelReady(panel, in: app, timeout: 4.0) {
+            if waitForElement(panel, in: app, timeout: 5.0),
+               waitForPanelReady(panel, in: app, timeout: 3.0) {
                 return
             }
         }
@@ -885,6 +933,7 @@ final class YTDownloaderBarUITests: XCTestCase {
                     scrollSettingsSidebar(panel: panel, down: attempt % 2 == 0)
                 }
             } else {
+                _ = dismissBlockingAlertsIfPresent(in: app, timeout: 0.8)
                 // SwiftUI tab content can lag while building heavy sections (dependency scan, diagnostics).
                 RunLoop.current.run(until: Date().addingTimeInterval(0.25))
             }
@@ -1225,7 +1274,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         historyURL: URL,
         timeout: TimeInterval
     ) -> HistoryProbeEntry? {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedIOWait(timeout))
 
         while Date() < deadline {
             let entries = loadHistoryEntries(historyURL: historyURL)
@@ -1233,7 +1282,7 @@ final class YTDownloaderBarUITests: XCTestCase {
                ["completed", "failed", "canceled"].contains(match.lifecycleState) {
                 return match
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            spinRunLoop(WaitBudget.ioPollInterval)
         }
         return nil
     }
@@ -1297,7 +1346,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         jobsURL: URL,
         timeout: TimeInterval
     ) -> JobProbeEntry? {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedIOWait(timeout))
         while Date() < deadline {
             let jobs = loadJobs(jobsURL: jobsURL)
             if let match = jobs.first(where: { job in
@@ -1306,7 +1355,7 @@ final class YTDownloaderBarUITests: XCTestCase {
             }) {
                 return match
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            spinRunLoop(WaitBudget.ioPollInterval)
         }
         return nil
     }
@@ -1317,7 +1366,7 @@ final class YTDownloaderBarUITests: XCTestCase {
         timeout: TimeInterval
     ) -> JobProbeEntry? {
         let terminalStatuses: Set<String> = ["success", "failed", "canceled"]
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedIOWait(timeout))
         while Date() < deadline {
             let jobs = loadJobs(jobsURL: jobsURL)
             if let match = jobs.first(where: { $0.id == jobID }),
@@ -1325,7 +1374,7 @@ final class YTDownloaderBarUITests: XCTestCase {
                terminalStatuses.contains(status) {
                 return match
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            spinRunLoop(WaitBudget.ioPollInterval)
         }
         return nil
     }
@@ -1335,12 +1384,12 @@ final class YTDownloaderBarUITests: XCTestCase {
         jobsURL: URL,
         timeout: TimeInterval
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedIOWait(timeout))
         while Date() < deadline {
             if !loadJobs(jobsURL: jobsURL).contains(where: { $0.id == jobID }) {
                 return true
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            spinRunLoop(WaitBudget.ioPollInterval)
         }
         return !loadJobs(jobsURL: jobsURL).contains(where: { $0.id == jobID })
     }
@@ -1351,9 +1400,9 @@ final class YTDownloaderBarUITests: XCTestCase {
         panel: XCUIElement,
         app: XCUIApplication,
         jobsURL: URL,
-        timeout: TimeInterval = 10.0
+        timeout: TimeInterval = 6.0
     ) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
+        let deadline = Date().addingTimeInterval(boundedIOWait(timeout))
         while Date() < deadline {
             if !loadJobs(jobsURL: jobsURL).contains(where: { $0.id == jobID }) {
                 return true
@@ -1368,7 +1417,7 @@ final class YTDownloaderBarUITests: XCTestCase {
                     .firstMatch
                 _ = clickElement(fallbackButton, in: app, timeout: 0.8)
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+            spinRunLoop(WaitBudget.ioPollInterval)
         }
         return !loadJobs(jobsURL: jobsURL).contains(where: { $0.id == jobID })
     }
@@ -1460,7 +1509,7 @@ final class YTDownloaderBarUITests: XCTestCase {
             sourceURL: sourceURL,
             excludingIDs: knownIDs,
             historyURL: historyURL,
-            timeout: 180
+            timeout: 60
         )
     }
 
@@ -1471,12 +1520,12 @@ final class YTDownloaderBarUITests: XCTestCase {
         if popoverSurfaceVisible(app) {
             return true
         }
-        for _ in 0..<10 {
+        for _ in 0..<4 {
             guard ensureAppRunning(app, reportFailure: false),
                   waitForForeground(app, timeout: 1.5) else { return false }
             guard let statusItem = locateStatusItem(in: app, timeout: 1.5) else { continue }
             guard clickStatusItem(statusItem, in: app) else { continue }
-            if popoverSurfaceVisible(app, timeout: 2.0) {
+            if popoverSurfaceVisible(app, timeout: 1.2) {
                 return true
             }
             // Avoid keyboard events here: menu-bar agent apps can briefly appear "not running"
@@ -2159,6 +2208,11 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(panel.descendants(matching: .any)["advanced-reference-faq"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.descendants(matching: .any)["advanced-reference-plugins"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.descendants(matching: .any)["advanced-reference-ejs"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-queue-planning-card"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-queue-template-name"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-queue-template-save"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-queue-schedule-enabled"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["advanced-queue-schedule-save"].waitForExistence(timeout: 3.0))
     }
 
     func testNetworkTabShowsClipboardDomainFilters() throws {
@@ -2285,6 +2339,10 @@ final class YTDownloaderBarUITests: XCTestCase {
 
         let historySearch = panel.textFields["history-search"]
         XCTAssertTrue(waitForElement(historySearch, in: app, timeout: 3.0))
+        XCTAssertTrue(panel.textFields["history-site-filter"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["history-status-filter"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["history-date-filter"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["history-export-csv"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.buttons["history-clear"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.staticTexts["No history entries yet."].waitForExistence(timeout: 3.0))
     }
@@ -2336,6 +2394,8 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(detectedSiteText.waitForExistence(timeout: 3.0))
         XCTAssertTrue(extractorText.waitForExistence(timeout: 3.0))
         XCTAssertTrue(domainText.waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.staticTexts["Supported Sites"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.descendants(matching: .any)["sites-supported-search"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.staticTexts["Recent Domains"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.staticTexts["No recent domains yet."].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.staticTexts["Formats"].waitForExistence(timeout: 3.0))
@@ -2343,6 +2403,10 @@ final class YTDownloaderBarUITests: XCTestCase {
     }
 
     func testSafetyTabShowsRuleEditorsAndStrictPinControls() throws {
+        guard AXIsProcessTrusted() else {
+            throw XCTSkip("Host accessibility trust unavailable; Safety tab UI snapshot flow is unstable without AX trust.")
+        }
+
         let app = XCUIApplication()
         app.launchArguments.append(contentsOf: ["--uitest", "--uitest-open-panel"])
         prepareForLaunch(app)
@@ -2370,6 +2434,8 @@ final class YTDownloaderBarUITests: XCTestCase {
         XCTAssertTrue(panel.buttons["safety-set-pin"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.secureTextFields["safety-override-pin-input"].waitForExistence(timeout: 3.0))
         XCTAssertTrue(panel.buttons["safety-override-once"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["safety-export-policy-bundle"].waitForExistence(timeout: 3.0))
+        XCTAssertTrue(panel.buttons["safety-import-policy-bundle"].waitForExistence(timeout: 3.0))
 
         let auditEmpty = panel.staticTexts["No safety audit events yet."]
         let auditList = panel.descendants(matching: .any)["safety-audit-list"]

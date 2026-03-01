@@ -505,8 +505,8 @@ struct DownloadJob: Codable, Identifiable {
         self.extraYtDlpArguments = ""
 
         self.rateLimit = nil
-        self.fragments = 16
-        self.concurrentDownloads = 1
+        self.fragments = 4
+        self.concurrentDownloads = 2
         self.aria2cConnections = 8
 
         self.lifecycleState = .queued
@@ -751,8 +751,8 @@ struct SettingsModel: Codable {
             embedThumbnail: true,
             extraYtDlpArguments: "",
             rateLimit: nil,
-            fragments: 16,
-            concurrentDownloads: 1,
+            fragments: 4,
+            concurrentDownloads: 2,
             aria2cConnections: 8,
             bandwidthLimitKBps: 0,
             rememberOnResume: false,
@@ -880,13 +880,17 @@ struct SettingsModel: Codable {
         embedThumbnail = try container.decodeIfPresent(Bool.self, forKey: .embedThumbnail) ?? defaults.embedThumbnail
         extraYtDlpArguments = try container.decodeIfPresent(String.self, forKey: .extraYtDlpArguments) ?? defaults.extraYtDlpArguments
         rateLimit = try container.decodeIfPresent(String.self, forKey: .rateLimit)
-        fragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
-        concurrentDownloads = try container.decodeIfPresent(Int.self, forKey: .concurrentDownloads) ?? defaults.concurrentDownloads
-        aria2cConnections = try container.decodeIfPresent(Int.self, forKey: .aria2cConnections) ?? defaults.aria2cConnections
+        let decodedFragments = try container.decodeIfPresent(Int.self, forKey: .fragments) ?? defaults.fragments
+        fragments = max(1, min(8, decodedFragments))
+        let decodedConcurrentDownloads = try container.decodeIfPresent(Int.self, forKey: .concurrentDownloads) ?? defaults.concurrentDownloads
+        concurrentDownloads = max(1, min(4, decodedConcurrentDownloads))
+        let decodedAria2cConnections = try container.decodeIfPresent(Int.self, forKey: .aria2cConnections) ?? defaults.aria2cConnections
+        aria2cConnections = max(1, min(8, decodedAria2cConnections))
         bandwidthLimitKBps = try container.decodeIfPresent(Int.self, forKey: .bandwidthLimitKBps) ?? defaults.bandwidthLimitKBps
         rememberOnResume = try container.decodeIfPresent(Bool.self, forKey: .rememberOnResume) ?? defaults.rememberOnResume
         showCompletionDialog = try container.decodeIfPresent(Bool.self, forKey: .showCompletionDialog) ?? defaults.showCompletionDialog
-        connectionsCount = try container.decodeIfPresent(Int.self, forKey: .connectionsCount) ?? defaults.connectionsCount
+        let decodedConnectionsCount = try container.decodeIfPresent(Int.self, forKey: .connectionsCount) ?? defaults.connectionsCount
+        connectionsCount = max(1, min(8, decodedConnectionsCount))
         runInBackground = try container.decodeIfPresent(Bool.self, forKey: .runInBackground) ?? defaults.runInBackground
         openFolderWhenDone = try container.decodeIfPresent(Bool.self, forKey: .openFolderWhenDone) ?? defaults.openFolderWhenDone
         pauseQueueAfterCurrent = try container.decodeIfPresent(Bool.self, forKey: .pauseQueueAfterCurrent) ?? defaults.pauseQueueAfterCurrent

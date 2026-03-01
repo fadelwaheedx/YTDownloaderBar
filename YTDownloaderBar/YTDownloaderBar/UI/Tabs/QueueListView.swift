@@ -20,6 +20,9 @@ struct QueueListView: View {
                 queueControls
             }
             DSHelperText(text: "Queue runs one item at a time for deterministic recovery. Playlist parallelism is controlled inside each job.")
+            if let scheduleMessage = viewModel.queueSchedulingStatusMessage {
+                DSHelperText(text: scheduleMessage)
+            }
 
             if viewModel.queueItems.isEmpty {
                 DSHelperText(text: "No queued links yet.")

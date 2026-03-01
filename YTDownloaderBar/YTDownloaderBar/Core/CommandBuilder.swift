@@ -67,7 +67,7 @@ final class CommandBuilder {
         var base = [String]()
         let tempPath = temporaryPath(for: job)
         base.append(contentsOf: [
-            "--js-runtimes", "node,deno",
+            "--js-runtimes", "node",
             "--newline",
             "--progress",
             "--no-color",
@@ -473,7 +473,7 @@ final class CommandBuilder {
     }
 
     private func aria2Arguments(for job: DownloadJob) -> String {
-        let conn = max(1, min(job.aria2cConnections, 16))
+        let conn = max(1, min(job.aria2cConnections, 8))
         let profile = aria2Profile(connectionCount: conn)
 
         let segmentSize: String
@@ -507,7 +507,7 @@ final class CommandBuilder {
     }
 
     private func aria2Profile(connectionCount: Int) -> Aria2TuningProfile {
-        if connectionCount >= 12 {
+        if connectionCount >= 7 {
             return .fastLAN
         }
         if connectionCount <= 4 {

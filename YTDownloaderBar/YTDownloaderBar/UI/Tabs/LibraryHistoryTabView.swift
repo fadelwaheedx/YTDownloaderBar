@@ -3,9 +3,17 @@ import SwiftUI
 struct LibraryHistoryTabView: View {
     @ObservedObject var viewModel: AppViewModel
     @State private var query = ""
+    @State private var statusFilter: HistoryStatusFilter = .all
+    @State private var siteQuery = ""
+    @State private var dateScope: HistoryDateScope = .all
 
     private var filteredEntries: [DownloadHistoryEntry] {
-        viewModel.filteredHistoryEntries(query: query)
+        viewModel.filteredHistoryEntries(
+            query: query,
+            status: statusFilter,
+            siteQuery: siteQuery,
+            dateScope: dateScope
+        )
     }
 
     var body: some View {
@@ -15,11 +23,34 @@ struct LibraryHistoryTabView: View {
                     TextField("Search history", text: $query)
                         .accessibilityValue(query)
                         .accessibilityIdentifier("history-search")
+                    TextField("Site filter", text: $siteQuery)
+                        .accessibilityValue(siteQuery)
+                        .accessibilityIdentifier("history-site-filter")
                     Button("Clear history") {
                         viewModel.clearHistory()
                     }
                     .disabled(viewModel.historyEntries.isEmpty)
                     .accessibilityIdentifier("history-clear")
+                    Button("Export CSV…") {
+                        _ = viewModel.exportHistoryCSVViaPanel(entries: filteredEntries)
+                    }
+                    .disabled(filteredEntries.isEmpty)
+                    .accessibilityIdentifier("history-export-csv")
+                }
+                HStack {
+                    Picker("Status", selection: $statusFilter) {
+                        ForEach(HistoryStatusFilter.allCases) { filter in
+                            Text(filter.title).tag(filter)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("history-status-filter")
+                    Picker("Date", selection: $dateScope) {
+                        ForEach(HistoryDateScope.allCases) { scope in
+                            Text(scope.title).tag(scope)
+                        }
+                    }
+                    .accessibilityIdentifier("history-date-filter")
                 }
                 DSHelperText(text: "History keeps final state, source URL, output folder, and redacted command summary.")
             }

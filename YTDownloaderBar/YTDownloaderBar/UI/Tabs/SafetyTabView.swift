@@ -114,6 +114,26 @@ struct SafetyTabView: View {
                 }
             }
 
+            DSSectionCard(title: "Policy Bundle", subtitle: "Enterprise-style export/import of safety rules") {
+                HStack(spacing: DS.Spacing.md) {
+                    DSButton(title: "Export Policy…", icon: "square.and.arrow.up", style: .secondary) {
+                        _ = viewModel.exportSafetyPolicyBundleViaPanel()
+                    }
+                    .accessibilityIdentifier("safety-export-policy-bundle")
+
+                    DSButton(title: "Import Policy…", icon: "square.and.arrow.down", style: .secondary) {
+                        _ = viewModel.importSafetyPolicyBundleViaPanel()
+                    }
+                    .accessibilityIdentifier("safety-import-policy-bundle")
+                    Spacer()
+                }
+                if let status = viewModel.safetyPolicyBundleStatusMessage {
+                    DSHelperText(text: status)
+                } else {
+                    DSHelperText(text: "Bundles include safety mode + policy lists and can be applied across environments.")
+                }
+            }
+
             DSSectionCard(title: "Safety Audit", subtitle: "Most recent policy decisions") {
                 if viewModel.safetyAuditEvents.isEmpty {
                     DSHelperText(text: "No safety audit events yet.")

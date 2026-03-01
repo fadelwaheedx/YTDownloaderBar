@@ -107,7 +107,7 @@ Canonical source plan:
 | AC-034 | Sites/profiles | V1.1 Pro | Sites & Profiles tab | SiteProfileStore | N/A | local DB | P1 |
 | AC-035 | Pro advanced controls | V1.1 Pro | Downloads Pro sections | CommandBuilder, FormatInspector | `-F`, `-f`, `-S`, network/auth flags | yt-dlp | P1 |
 | AC-036 | Adaptive aria2 fallback | V1.1 Pro | Downloads > Network | QueueScheduler, CommandBuilder | aria2 downloader flags | aria2c | P1 |
-| AC-037 | V2 extras separation | V2 Extras | N/A (future features) | SchedulerService, PolicyBundleIO | N/A | filesystem | P2 |
+| AC-037 | V2 extras separation | V2 Extras | Advanced/Safety/Library tabs | QueuePlanningStore, SafetyPolicyBundleService, AppViewModel | N/A | filesystem | P2 |
 | AC-038 | Concurrency bounds/defaults | V1 Core | Settings + Queue header | QueueScheduler, SettingsStore | N/A | N/A | P0 |
 | AC-039 | Atomic Ask overwrite | V1 Core | Downloads > Output policy | FileManagerService, QueueScheduler | overwrite flags as selected | filesystem | P0 |
 | AC-040 | EJS trust rotation ops | V1 Core | Settings/Diagnostics trust panel | EJSComponentPolicy, DependencyUpdateService | `--remote-components ejs:github` | yt-dlp,deno | P0 |
@@ -516,14 +516,14 @@ Canonical source plan:
 
 ### AC-037
 - Title: V2 extras separation from core
-- Preconditions: V1/V1.1 release branch.
-- Given: scheduler/templates/policy bundle features are not yet shipped.
-- When: user uses stable releases.
-- Then: these features remain out-of-scope without degrading core flows.
-- Edge Cases: feature flags hidden in production.
-- Failure Modes & Recovery: accidental enablement blocked by release guard.
-- Telemetry/Logs: feature-flag activation audit.
-- Dedup Notes: merged repeated roadmap separation notes.
+- Preconditions: queue/safety/history tabs available.
+- Given: V2 extras are enabled.
+- When: user configures queue templates/schedules, exports/imports policy bundles, and uses advanced history filters/export.
+- Then: extras integrate without regressing V1/V1.1 core flows.
+- Edge Cases: malformed policy bundle and invalid weekday CSV are rejected safely.
+- Failure Modes & Recovery: schedule defers auto-start (keeps queue items queued); failed bundle import leaves active policy unchanged.
+- Telemetry/Logs: policy import/export and schedule deferral messages are local-only.
+- Dedup Notes: upgraded from roadmap separation note to shipped acceptance target.
 
 ### AC-038
 - Title: Explicit concurrency defaults and bounds
